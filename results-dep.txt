@@ -1,0 +1,42 @@
+MiniLean.Dep.Mutant.correct
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Dep.Mutant.typeInType
+  合格させるテストで落ちた: Type 0, Π の宇宙, Church 数の型, 恒等を CNat に
+  落とさせるテストで通った: Type 0 を Type 0 の恒等に, Π 型を Type 0 の恒等に
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Dep.Mutant.piNoMax
+  合格させるテストで落ちた: Π の宇宙, Church 数の型, 恒等を CNat に
+  落とさせるテストで通った: Π 型を Type 0 の恒等に
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Dep.Mutant.noArgCheck
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: Type 0 を Type 0 の恒等に, Π 型を Type 0 の恒等に, 引数の型違い
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Dep.Mutant.syntacticEq
+  合格させるテストで落ちた: 計算してから比べる
+  落とさせるテストで通った: -
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Dep.Mutant.varNoShift
+  合格させるテストで落ちた: 多相の恒等, Church の 0, Church の後者, 恒等を CNat に, 依存する適用, 計算してから比べる
+  落とさせるテストで通った: 引数の型違い
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Dep.Mutant.domNoSortCheck
+  合格させるテストで落ちた: Π の宇宙, Church 数の型, 恒等を CNat に
+  落とさせるテストで通った: Π 型を Type 0 の恒等に, 型でないものを引数の型に
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Dep.Mutant.substNoShift
+  合格させるテストで落ちた: Church の後者, 依存する適用
+  落とさせるテストで通った: -
+  計算で型が変わった:       -
+  正規形が違った:           後者 後者 0
+'MiniLean.Dep.correct_passes' depends on axioms: [propext]
+'MiniLean.Dep.substNoShift_caught_by_positives' depends on axioms: [propext]

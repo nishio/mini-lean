@@ -1,0 +1,69 @@
+# Lean のサブセットを自作する 1 段目: 単純型付きラムダ計算（Lean 4.36.0、2026-12-07）
+
+実行: `lean Stlc.lean`。出力は `results.txt`。同じものを Python で書き写した `stlc.py` があり、出力は `#print axioms` の 2 行を除いて同じ。読み比べは `compare.md`。計画は https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88%E3%82%92%E8%87%AA%E4%BD%9C%E3%81%97%E3%81%A6%E5%AD%A6%E3%81%B6%E8%A8%88%E7%94%BB。
+
+## 作ったもの
+
+- `Stlc.lean`（約 230 行）: 型は `nat` と矢印、項は de Bruijn 添字の変数・λ・適用・`zero`・`succ`
+- 型検査 `infer`、計算 `shift`・`subst`・`beta`・`step`・`normalize`
+- テスト 3 種
+  - 合格させるテスト 7 本（期待の型まで比べる）
+  - 落とさせるテスト 6 本（型が付いてはいけない）
+  - 計算のテスト（正規形まで計算して型が変わらないか 7 本、正規形が期待どおりか 3 本）
+- カーネルを 1 か所だけ壊した版（変異）を 6 つ
+
+## どのテストが変異を捕まえたか
+
+| 変異 | 合格させる | 落とさせる | 計算 |
+|---|---|---|---|
+| noArgCheck（引数の型を見ない） | - | 2 本 | - |
+| appAnyFun（関数でないものへの適用を通す） | - | 1 本 | - |
+| succNoCheck（succ の中身を見ない） | - | 1 本 | - |
+| lamNoExtend（λ の中で文脈を伸ばさない） | 6 本 | - | - |
+| varOffByOne（変数を 1 つずれて引く） | 6 本 | - | - |
+| substNoShift（代入で番号をずらさない） | - | - | 1 本 |
+
+- 正しい版は全部通った
+- 6 つの変異は全部どれかに捕まった。ただし、どの 1 種のテストだけでも半分以上を見逃す
+  - 合格させるテストだけなら、6 つのうち 4 つを見逃す（通すべきものを通すだけのテストは、通しすぎるカーネルを捕まえない）
+  - 落とさせるテストだけなら、3 つを見逃す
+  - `substNoShift` は型検査のテストでは捕まらず、「λz. (λx. λy. x) z」の 1 本の計算だけが捕まえた。正しくは λz. λy. z、変異では λz. λy. y（z が y に捕まる）になり、型が `nat → (nat → nat) → nat` から `nat → (nat → nat) → (nat → nat)` に変わった
+
+## カーネルの decide での確かめ
+
+正しい版が全部通ることと、表のうち 4 行（noArgCheck・appAnyFun・succNoCheck は合格させるテストでは捕まらず落とさせるテストで捕まる、substNoShift は計算のテストでだけ捕まる）を定理にし、`native_decide` ではなく `decide`（Lean のカーネルが計算する）で通した。ファイル全体の実行は約 7 秒。
+
+`#print axioms` は `[propext]`。出どころを小さなファイルで切り分けた。
+- `ctx[i]?`（List の `getElem?`）を使う関数に propext が付いた。`infer` の変数の引き当てがこれ
+- `| _, _ => false` のように、前の行と重なる受け皿のパターンを書いた関数にも付いた（`sameResult`、`step`）。重ならないように全部の場合を書くと付かなかった
+- `Except` の do 記法、構造的な再帰、`if b = true` だけでは付かなかった
+
+## 途中で踏んだもの
+
+- 1 回目は通らなかった。`Except String Ty` に DecidableEq が無く、型検査の結果を `=` で比べられない。結果を比べる Bool の関数 `sameResult` を足した
+
+## step2: 依存型（Dep.lean・dep.py、2026-12-07）
+
+実行: `lean Dep.lean`（出力は `results-dep.txt`）と `python3 dep.py`。出力は `#print axioms` の行を除いて同じ（diff で確かめた）。燃料の代わりに `partial def` にした場合は `Partial.lean`。
+
+結果と読みは https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step2_%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB、https://scrapbox.io/etude-verification/%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%A7%E3%81%AF%E4%BB%A3%E5%85%A5%E3%81%AE%E8%AA%A4%E3%82%8A%E3%81%8C%E5%9E%8B%E6%A4%9C%E6%9F%BB%E3%81%A7%E6%8D%95%E3%81%BE%E3%82%8B、https://scrapbox.io/etude-verification/partial%E3%81%AB%E3%81%97%E3%81%9F%E9%96%A2%E6%95%B0%E3%81%AFdecide%E3%81%A7%E8%A8%88%E7%AE%97%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%84。
+
+- 初め、正しい版でも「計算の前後で型が変わった」が 1 本出た。型を字面で比べていたため。isDefEq で比べるように直した
+- 燃料: 1 だと正しい版が「計算してから比べる」を拒んだ（落とさせるテストを通すことは無かった）。2 で型検査のテストは全部通った。正規形のテストは 5 では足りず 10 で通った。本番は 1000
+
+## step3〜6（2026-12-07）
+
+| step | Lean | Python | 出力 | 解説（Cosense） |
+|---|---|---|---|---|
+| 3 定義と公理 | Defs.lean（330 行） | defs.py（483 行） | results-defs.txt | [Leanのサブセット step3 定義と公理](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step3_%E5%AE%9A%E7%BE%A9%E3%81%A8%E5%85%AC%E7%90%86) |
+| 4 帰納型 | Ind.lean（492 行） | ind.py（939 行） | results-ind.txt | [Leanのサブセット step4 帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step4_%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
+| 5 Prop | Props.lean（569 行） | props.py（862 行） | results-props.txt | [Leanのサブセット step5 Prop](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step5_Prop) |
+| 6 表面の言語 | Surface.lean（957 行） | surface.py（1,753 行） | results-surface.txt | [Leanのサブセット step6 表面の言語](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step6_%E8%A1%A8%E9%9D%A2%E3%81%AE%E8%A8%80%E8%AA%9E) |
+
+- Python 版は、AI の別の作業者（サブエージェント）が Lean 版から写し、`#print axioms` の行を除いて出力が Lean と一字も違わないことを diff で確かめた。こちらでも diff を取り直して確かめた
+- ind.py・surface.py の行数の多くは、Lean の Repr の表示（120 桁で折り返す整形）を写した部分
+- step4: 初めの再帰子の型の生成に誤り（succ の場合の結果が motive (succ ih)）。正しい版で「0 + n = n を帰納法で」だけが落ちたことで気づき、生成した Nat.rec の型を表示して直した
+- step3: String の `==` で `#print axioms` に Classical.choice が付いたので、`decide (a = b)` に替えた
+- step5: Prop : Prop の版で、命題 `LEq Nat 0 1` が「Prop の証明」と判定され、TrueP と FalseP が等しくなることを、proofType と isDefEq を直接呼んで確かめた
+- step6: エラボレータは partial def なので、結果を decide で定理にしていない（#eval だけ）
+

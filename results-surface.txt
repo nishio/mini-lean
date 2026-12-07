@@ -1,0 +1,40 @@
+MiniLean.Surface.EMutant.correct
+  カーネルあり: 合格させるテストで落ちた: -
+  カーネルあり: 落とさせるテストで通った: -
+  カーネルなし: 落とさせるテストで通った: -
+MiniLean.Surface.EMutant.nameOffByOne
+  カーネルあり: 合格させるテストで落ちた: 暗黙の引数, 穴を単一化で埋める, intro と exact, apply, 2 + 2 = 4 を計算で
+  カーネルあり: 落とさせるテストで通った: -
+  カーネルなし: 落とさせるテストで通った: -
+MiniLean.Surface.EMutant.skipImplicit
+  カーネルあり: 合格させるテストで落ちた: 暗黙の引数
+  カーネルあり: 落とさせるテストで通った: -
+  カーネルなし: 落とさせるテストで通った: -
+MiniLean.Surface.EMutant.exactNoCheck
+  カーネルあり: 合格させるテストで落ちた: -
+  カーネルあり: 落とさせるテストで通った: -
+  カーネルなし: 落とさせるテストで通った: 命題を証明の代わりに, 取り違えた仮定
+MiniLean.Surface.EMutant.unifyAlwaysTrue
+  カーネルあり: 合格させるテストで落ちた: apply
+  カーネルあり: 落とさせるテストで通った: -
+  カーネルなし: 落とさせるテストで通った: 命題を証明の代わりに, 0 = 1, 取り違えた仮定
+MiniLean.Surface.EMutant.introNoExtend
+  カーネルあり: 合格させるテストで落ちた: intro と exact, apply
+  カーネルあり: 落とさせるテストで通った: -
+  カーネルなし: 落とさせるテストで通った: -
+MiniLean.Surface.Term.app
+  (MiniLean.Surface.Term.app
+    (MiniLean.Surface.Term.app (MiniLean.Surface.Term.const "LEq" 0) (MiniLean.Surface.Term.const "Nat" 0))
+    (MiniLean.Surface.Term.app
+      (MiniLean.Surface.Term.app (MiniLean.Surface.Term.const "id" 0) (MiniLean.Surface.Term.const "Nat" 0))
+      (MiniLean.Surface.Term.const "zero" 0)))
+  (MiniLean.Surface.Term.const "zero" 0)
+some (MiniLean.Surface.Term.lam
+  (MiniLean.Surface.Term.sort 0)
+  (MiniLean.Surface.Term.lam
+    (MiniLean.Surface.Term.sort 0)
+    (MiniLean.Surface.Term.lam
+      (MiniLean.Surface.Term.pi (MiniLean.Surface.Term.var 1) (MiniLean.Surface.Term.var 1))
+      (MiniLean.Surface.Term.lam
+        (MiniLean.Surface.Term.var 2)
+        (MiniLean.Surface.Term.app (MiniLean.Surface.Term.var 1) (MiniLean.Surface.Term.var 0))))))

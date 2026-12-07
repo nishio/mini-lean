@@ -1,0 +1,37 @@
+MiniLean.Stlc.Mutant.correct
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Stlc.Mutant.noArgCheck
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 引数の型違い, 自己適用
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Stlc.Mutant.appAnyFun
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 0 に適用
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Stlc.Mutant.succNoCheck
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 関数の succ
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Stlc.Mutant.lamNoExtend
+  合格させるテストで落ちた: 恒等, 定数, 2 回適用, succ を適用, K を 2 回適用, λ の下の代入
+  落とさせるテストで通った: -
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Stlc.Mutant.varOffByOne
+  合格させるテストで落ちた: 恒等, 定数, 2 回適用, succ を適用, K を 2 回適用, λ の下の代入
+  落とさせるテストで通った: -
+  計算で型が変わった:       -
+  正規形が違った:           -
+MiniLean.Stlc.Mutant.substNoShift
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+  計算で型が変わった:       λ の下の代入
+  正規形が違った:           λ の下の代入
+'MiniLean.Stlc.correct_passes' depends on axioms: [propext]
+'MiniLean.Stlc.substNoShift_only_by_computation' depends on axioms: [propext]

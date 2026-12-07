@@ -1,0 +1,22 @@
+MiniLean.Defs.Mutant.correct
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+MiniLean.Defs.Mutant.selfRef
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 自分を参照する定義
+MiniLean.Defs.Mutant.noValueCheck
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 偽の定理
+MiniLean.Defs.Mutant.noTypeSortCheck
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 型でないものを axiom の型に
+MiniLean.Defs.Mutant.dupNames
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 定義し直して偽を示す
+MiniLean.Defs.Mutant.noDelta
+  合格させるテストで落ちた: 1 + 1 = 2 を計算で, 等しさの反射律, 等しさの推移律, axiom を使った定理, axiom を間接に使った定理
+  落とさせるテストで通った: -
+MiniLean.Defs.Mutant.axiomsShallow
+  合格させるテストで落ちた: axiom を間接に使った定理
+  落とさせるテストで通った: -
+'MiniLean.Defs.correct_passes' depends on axioms: [propext]

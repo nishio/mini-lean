@@ -1,0 +1,37 @@
+MiniLean.Ind.Mutant.correct
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+MiniLean.Ind.Mutant.noPositivity
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 正でない帰納型から矛盾
+MiniLean.Ind.Mutant.noUnivCheck
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 宇宙に収まらない構成子
+MiniLean.Ind.Mutant.noCodomainCheck
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 結果が別の型の構成子
+MiniLean.Ind.Mutant.noIota
+  合格させるテストで落ちた: 2 + 2 = 4 を計算で, 0 ≠ 1 を大きな除去で, 0 + n = n を帰納法で, Bool の否定, 無限に枝分かれする木
+  落とさせるテストで通った: -
+MiniLean.Ind.Mutant.iotaWrongMinor
+  合格させるテストで落ちた: 2 + 2 = 4 を計算で, 0 ≠ 1 を大きな除去で, 0 + n = n を帰納法で, Bool の否定, 無限に枝分かれする木
+  落とさせるテストで通った: -
+MiniLean.Ind.Mutant.iotaNoIH
+  合格させるテストで落ちた: 2 + 2 = 4 を計算で, 0 + n = n を帰納法で, 無限に枝分かれする木
+  落とさせるテストで通った: -
+MiniLean.Ind.Term.pi
+  (MiniLean.Ind.Term.pi (MiniLean.Ind.Term.const "Nat" 0) (MiniLean.Ind.Term.sort 0))
+  (MiniLean.Ind.Term.pi
+    (MiniLean.Ind.Term.app (MiniLean.Ind.Term.var 0) (MiniLean.Ind.Term.const "zero" 0))
+    (MiniLean.Ind.Term.pi
+      (MiniLean.Ind.Term.pi
+        (MiniLean.Ind.Term.const "Nat" 0)
+        (MiniLean.Ind.Term.pi
+          (MiniLean.Ind.Term.app (MiniLean.Ind.Term.var 2) (MiniLean.Ind.Term.var 0))
+          (MiniLean.Ind.Term.app
+            (MiniLean.Ind.Term.var 3)
+            (MiniLean.Ind.Term.app (MiniLean.Ind.Term.const "succ" 0) (MiniLean.Ind.Term.var 1)))))
+      (MiniLean.Ind.Term.pi
+        (MiniLean.Ind.Term.const "Nat" 0)
+        (MiniLean.Ind.Term.app (MiniLean.Ind.Term.var 3) (MiniLean.Ind.Term.var 0)))))
+'MiniLean.Ind.correct_passes' depends on axioms: [propext]

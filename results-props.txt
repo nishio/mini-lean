@@ -1,0 +1,22 @@
+MiniLean.Props.Mutant.correct
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+MiniLean.Props.Mutant.predicativeProp
+  合格させるテストで落ちた: Π の非可述性, 2 + 2 = 4 を計算で, 等しさの対称律, 証明の無関係性, 部分単一の型からの大きな除去, 偽からは何でも, 0 ≠ 1
+  落とさせるテストで通った: -
+MiniLean.Props.Mutant.noProofIrrel
+  合格させるテストで落ちた: 証明の無関係性
+  落とさせるテストで通った: -
+MiniLean.Props.Mutant.proofIrrelAll
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: Nat に証明の無関係性
+MiniLean.Props.Mutant.largeElimAll
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: Prop の Bool から矛盾
+MiniLean.Props.Mutant.largeElimNone
+  合格させるテストで落ちた: 部分単一の型からの大きな除去, 偽からは何でも
+  落とさせるテストで通った: -
+MiniLean.Props.Mutant.propInProp
+  合格させるテストで落ちた: 0 ≠ 1
+  落とさせるテストで通った: Nat に証明の無関係性, Prop : Prop
+'MiniLean.Props.correct_passes' depends on axioms: [propext]
