@@ -1,0 +1,47 @@
+correct
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+  Init.Prelude で通った宣言: 74
+noZeroCase
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: imax を max に書き換えた
+  Init.Prelude で通った宣言: 74
+cumulative
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: Type を Type 2 の値にした, imax を max に書き換えた
+  Init.Prelude で通った宣言: 74
+noInstOnUnfold
+  合格させるテストで落ちた: 宇宙変数を使う定義と定理
+  落とさせるテストで通った: -
+  Init.Prelude で通った宣言: 74
+観察
+  正しいカーネルで univ-fixtures/fx8-arity.ndjson の useId: カーネルが拒んだ（myid に当てはめた宇宙の数が合わない）
+  正しいカーネルで univ-fixtures/fx8-cumul.ndjson の tt: カーネルが拒んだ（tt の値の型が合わない）
+  正しいカーネルで univ-fixtures/fx8-imax.ndjson の allA: カーネルが拒んだ（allA の値の型が合わない）
+  正しいカーネルで univ-fixtures/fx8-undecl.ndjson の myid: カーネルが拒んだ（myid に宣言していない宇宙変数 u がある）
+  正しいカーネルで export-fixtures/fx-swap.ndjson の snd_eq: カーネルが拒んだ（snd_eq の値の型が合わない）
+  正しいカーネルで export-fixtures/fx-neg.ndjson の Nat: カーネルが拒んだ（Nat.succ の引数に Nat が正でない位置に出る）
+Init.Prelude（prelude.ndjson、65406 行）を正しいカーネルで
+宣言 1840 個のうち、通ったもの 74 個
+  帰納型 126 個のうち 8: Bool, PUnit, Nat, False, True, String.Pos.Raw, Empty, PEmpty
+  定義 1536 個のうち 65: Unit, Bool.casesOn, Unit.unit, Bool.Internal.and.match_1, Bool.not, Bool.beq, Nat.casesOn, False.elim, Nat.beq.match_1, _private.Init.Prelude.0.noConfusion_of_Nat.aux.match_1_1, outParam, Nat.add.match_1, Bool.Reflects.match_1, Not, Bool.Reflects, Nat.ble.match_1, _private.Init.Prelude.0.Nat.zero_le.match_1_1, absurd, Bool.noConfusionType, _private.Init.Prelude.0.Nat.pred_le.match_1_1, id, _private.Init.Prelude.0.Nat.lt_or_ge.match_1_5, optParam, semiOutParam, Bool.or, ReaderT, Lean.MacroScope, Function.comp, Function.const, instInhabitedBool.default, cond.match_1, Bool.Internal.not, cond, Empty.casesOn, Empty.noConfusionType, Bool.decEq.match_1, Bool.and, False.casesOn, Bool.Internal.and, _private.Init.Prelude.0.Bool.and_eq_internalAnd.match_1_1, PEmpty.casesOn, PUnit.recOn, True.casesOn, True.recOn, String.Pos.Raw.casesOn, inferInstanceAs, ReaderT.mk, inferInstance, EStateM.dummySave, EStateM.dummyRestore, PEmpty.noConfusionType, String.Pos.Raw.recOn, Bool.Internal.or, Lean.Name.append.match_1, Nat.recOn, ReaderT.run, False.recOn, _private.Init.Prelude.0.Bool.not_eq_internalNot.match_1_1, PUnit.casesOn, Empty.recOn, _private.Init.Prelude.0.Bool.or_eq_internalOr.match_1_1, PEmpty.recOn, instDecidableEqRaw.match_3, ReaderT.adapt, Bool.recOn
+  定理 161 個のうち 0: -
+  opaque 10 個のうち 0: -
+  公理 3 個のうち 1: sorryAx
+  商型 4 個のうち 0: -
+自分の形で落ちたもの（理由ごと）
+  型の引数 99
+  入れ子 1
+  let 17
+  射影 173
+  数の値 357
+  文字列の値 23
+  商型 4
+  opaque 10
+依存先が落ちて落ちたもの（元の理由ごと）
+  型の引数 980
+  入れ子 49
+  射影 35
+  数の値 17
+  商型 1
+カーネルが拒んだもの 0

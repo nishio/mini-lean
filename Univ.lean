@@ -1,0 +1,833 @@
+/-
+Lean のサブセットを自作する、の step8: 宇宙変数（2026-12-09）。
+実行: lean Univ.lean（リポジトリの根で）
+  読む書き出しは prelude.ndjson。作り方:
+  leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
+Python 版: univ.py
+解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step8_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0
+
+step7（Export.lean）からの違い
+  - 宇宙を数でなく式（zero・succ・max・imax・宇宙変数）で持つ。Sort u の u、定数に当てはめる宇宙の並び
+  - 宇宙の式が等しいか・以下かを、宇宙変数が 0 のときと 0 でないときに分けて調べる
+  - 宣言は宇宙変数の名前の並びを持ち、定数を使うたびに宇宙を当てはめる。数が合わなければ拒む
+  - 再帰子の動機の宇宙を、ふつうの宇宙変数にする（Prop にしか除去できない帰納型では、動機の宇宙を持たない）
+  - step5 のカーネルの変異（predicativeProp など）は外し、step8 の変異に入れ替えた。読み込みの変異（step7）も外した
+読み込みはファイルを読む（IO）ので、結果を decide で定理にはしていない。
+-/
+import Lean.Data.Json
+
+open Lean (Json)
+
+namespace MiniLean.Univ
+
+/-! ## 1. 宇宙の式・項・宣言・環境 -/
+
+inductive Level where
+  | zero
+  | succ (a : Level)
+  | max (a b : Level)
+  | imax (a b : Level)
+  | param (n : String)
+  deriving DecidableEq, Repr, Inhabited
+
+inductive Term where
+  | var (i : Nat)
+  | sort (u : Level)                  -- Sort u。Sort 0 が Prop、Sort (u+1) が Type u
+  | pi (a b : Term)
+  | lam (a b : Term)
+  | app (f x : Term)
+  | const (n : String) (us : List Level)  -- 当てはめる宇宙の並び
+  deriving DecidableEq, Repr, Inhabited
+
+inductive Kind where
+  | defn | thm | ax
+  | ind (ctors : List String)        -- 帰納型。構成子の名前を順に
+  | ctor (ind : String) (idx : Nat)  -- 構成子。何番目か
+  | recur (ind : String) (large : Bool)  -- 再帰子。large なら動機の宇宙を宇宙変数として持つ
+  deriving DecidableEq, Repr
+
+structure Decl where
+  name : String
+  kind : Kind
+  type : Term
+  value : Option Term
+  lparams : List String := []        -- 宇宙変数の名前
+  deriving Repr
+
+/-- inductive 宣言の入力: 名前、宇宙変数、入る宇宙 Sort univ、構成子の名前と型 -/
+structure IndDecl where
+  name : String
+  lparams : List String
+  univ : Level
+  ctors : List (String × Term)
+  deriving Repr
+
+inductive Item where
+  | decl (d : Decl)
+  | ind (i : IndDecl)
+  deriving Repr
+
+abbrev Env := List Decl
+
+def Env.get? (env : Env) (n : String) : Option Decl := env.find? (fun d => decide (d.name = n))
+
+/-! ## 2. わざと壊す場所（変異） -/
+
+inductive Mutant where
+  | correct
+  | noZeroCase      -- 宇宙の比べ方で、宇宙変数が 0 の場合を調べない
+  | cumulative      -- Sort u が来る所に、u 以上の Sort v も受け付ける（累積する）
+  | noInstOnUnfold  -- 定義を展開するとき、宇宙を当てはめない
+  deriving DecidableEq, Repr
+
+open Mutant
+
+def Mutant.name : Mutant → String
+  | .correct => "correct"
+  | .noZeroCase => "noZeroCase"
+  | .cumulative => "cumulative"
+  | .noInstOnUnfold => "noInstOnUnfold"
+
+/-! ## 3. 宇宙の式を比べる
+
+宇宙変数は 0 以上の数。宇宙変数ごとに「0 のとき」と「1 以上のとき」に分け、1 以上のときは
+u を succ u' に置き換える（u' は 0 以上）。分けた後は、どの部分も「いつも 0」か「いつも 1 以上」の
+どちらかに決まるので、imax u v は v がいつも 0 なら 0、そうでなければ max u v と計算できる。
+計算した式は「max (定数 k、u + k、v + k …)」の形（nf）になり、大小は項ごとに比べられる。 -/
+
+def paramsOf : Level → List String
+  | .zero => []
+  | .succ a => paramsOf a
+  | .max a b | .imax a b =>
+    let pa := paramsOf a
+    pa ++ (paramsOf b).filter (fun p => !pa.contains p)
+  | .param n => [n]
+
+def substL (sub : List (String × Level)) : Level → Level
+  | .zero => .zero
+  | .succ a => .succ (substL sub a)
+  | .max a b => .max (substL sub a) (substL sub b)
+  | .imax a b => .imax (substL sub a) (substL sub b)
+  | .param n => (sub.lookup n).getD (.param n)
+
+def alwaysZero (s : List (Option String × Nat)) : Bool :=
+  s.all fun (p, k) => p.isNone && k == 0
+
+/-- max の項の並び。(none, k) は定数 k、(some u, k) は u + k -/
+def nf : Level → List (Option String × Nat)
+  | .zero => [(none, 0)]
+  | .succ a => (nf a).map fun (p, k) => (p, k + 1)
+  | .max a b => nf a ++ nf b
+  | .imax a b =>
+    let nb := nf b
+    if alwaysZero nb then [(none, 0)] else nf a ++ nb
+  | .param n => [(some n, 0)]
+
+def leqNF (s t : List (Option String × Nat)) : Bool :=
+  s.all fun (p, k) =>
+    match p with
+    | none => t.any fun (_, k2) => k2 ≥ k
+    | some q => t.any fun (p2, k2) => p2 == some q && k2 ≥ k
+
+/-- 宇宙変数ごとに 0 か 1 以上かを決めた、全部の場合 -/
+def cases (m : Mutant) (ps : List String) : List (List (String × Level)) :=
+  if m = noZeroCase then [[]]
+  else ps.foldr (fun p acc =>
+    acc.flatMap fun c => [(p, Level.zero) :: c, (p, .succ (.param p)) :: c]) [[]]
+
+def leqL (m : Mutant) (a b : Level) : Bool :=
+  (cases m (paramsOf (.max a b))).all fun c => leqNF (nf (substL c a)) (nf (substL c b))
+
+def eqL (m : Mutant) (a b : Level) : Bool := leqL m a b && leqL m b a
+def isZero (m : Mutant) (l : Level) : Bool := leqL m l .zero
+def isNotZero (m : Mutant) (l : Level) : Bool := leqL m (.succ .zero) l
+
+/-! ## 4. 番号のずらしと代入、宇宙の当てはめ -/
+
+def shift (d : Int) (c : Nat) : Term → Term
+  | .var i => if i < c then .var i else .var (Int.toNat (i + d))
+  | .sort u => .sort u
+  | .pi a b => .pi (shift d c a) (shift d (c + 1) b)
+  | .lam a b => .lam (shift d c a) (shift d (c + 1) b)
+  | .app f x => .app (shift d c f) (shift d c x)
+  | .const n us => .const n us
+
+def subst (j : Nat) (s : Term) : Term → Term
+  | .var i => if i = j then s else .var i
+  | .sort u => .sort u
+  | .pi a b => .pi (subst j s a) (subst (j + 1) (shift 1 0 s) b)
+  | .lam a b => .lam (subst j s a) (subst (j + 1) (shift 1 0 s) b)
+  | .app f x => .app (subst j s f) (subst j s x)
+  | .const n us => .const n us
+
+def instUnivWith (sub : List (String × Level)) : Term → Term
+  | .var i => .var i
+  | .sort u => .sort (substL sub u)
+  | .const n vs => .const n (vs.map (substL sub))
+  | .pi a b => .pi (instUnivWith sub a) (instUnivWith sub b)
+  | .lam a b => .lam (instUnivWith sub a) (instUnivWith sub b)
+  | .app f x => .app (instUnivWith sub f) (instUnivWith sub x)
+
+/-- 宇宙変数 ps に宇宙の式 us を当てはめる -/
+def instUniv (ps : List String) (us : List Level) (t : Term) : Term :=
+  if ps.isEmpty then t else instUnivWith (ps.zip us) t
+
+def addNew (out : List String) (ps : List String) : List String :=
+  ps.foldl (fun acc p => if acc.contains p then acc else acc ++ [p]) out
+
+/-- 項に出てくる宇宙変数を集める（宣言していない宇宙変数を見つけるため） -/
+def univParamsOf : Term → List String → List String
+  | .sort u, out => addNew out (paramsOf u)
+  | .const _ vs, out => vs.foldl (fun acc v => addNew acc (paramsOf v)) out
+  | .pi a b, out => univParamsOf b (univParamsOf a out)
+  | .lam a b, out => univParamsOf b (univParamsOf a out)
+  | .app f x, out => univParamsOf x (univParamsOf f out)
+  | .var _, out => out
+
+def inst (body arg : Term) : Term :=
+  shift (-1) 0 (subst 0 (shift 1 0 arg) body)
+
+def ap (f : Term) (xs : List Term) : Term := xs.foldl .app f
+
+/-- Π の列をほどく: Π (a1 : A1) … (ak : Ak), B ↦ ([A1, …, Ak], B) -/
+def unpi : Term → List Term × Term
+  | .pi a b => let r := unpi b; (a :: r.1, r.2)
+  | t => ([], t)
+
+def piAll (as : List Term) (b : Term) : Term := as.foldr .pi b
+def lamAll (as : List Term) (b : Term) : Term := as.foldr .lam b
+
+/-- 適用の列をほどく: f a1 … ak ↦ (f, [a1, …, ak]) -/
+def spine : Term → Term × List Term
+  | .app f x => let r := spine f; (r.1, r.2 ++ [x])
+  | t => (t, [])
+
+/-- `[var (n-1), …, var 0]` -/
+def vars (n : Nat) : List Term := (List.range n).reverse.map .var
+
+def mentions (n : String) : Term → Bool
+  | .const m _ => decide (m = n)
+  | .var _ => false
+  | .sort _ => false
+  | .pi a b => mentions n a || mentions n b
+  | .lam a b => mentions n a || mentions n b
+  | .app a b => mentions n a || mentions n b
+
+def isConst (n : String) : Term → Bool
+  | .const m _ => decide (m = n)
+  | _ => false
+
+/-! ## 5. 構成子の引数の分類と、厳密正値性
+
+構成子の引数の型は次のどれか。
+  - plain: 帰納型を含まない
+  - direct: 帰納型そのもの（`succ : Nat → Nat` の引数）
+  - func: `Π (x1 : B1) … (xn : Bn), I` で、B に帰納型を含まない（無限に枝分かれする木）
+  - bad: それ以外で帰納型を含む（`(Bad → Empty) → Bad` の引数）。厳密正値性を破る -/
+
+inductive ArgKind where
+  | plain | direct | func (n : Nat) | bad
+  deriving DecidableEq, Repr
+
+def classify (I : String) (a : Term) : ArgKind :=
+  if !mentions I a then .plain
+  else
+    let (bs, r) := unpi a
+    if isConst I r && bs.all (fun b => !mentions I b) then
+      if bs.isEmpty then .direct else .func bs.length
+    else .bad
+
+/-! ## 6. 再帰子の型を作る
+
+`I.rec.{w, us} : Π (motive : I.{us} → Sort w), minor_0 → … → minor_{n-1} → Π (t : I.{us}), motive t`
+どこへでも除去できる帰納型では、動機の宇宙 w を宇宙変数として先頭に持つ（Lean と同じ並び）。
+Prop にしか除去できない帰納型では w を持たず、動機は I → Prop。 -/
+
+/-- i 番目の構成子の場合の型。外側に motive と、前の場合 i 個が束縛されている -/
+def minorType (I c : String) (cty : Term) (i : Nat) (indUs : List Level) : Term :=
+  let (args, _) := unpi cty
+  let k := args.length
+  -- 再帰する引数の位置
+  let recs := (List.range k).filter fun p =>
+    match args[p]? with
+    | some a => match classify I a with | .direct => true | .func _ => true | _ => false
+    | none => false
+  let R := recs.length
+  -- 帰納法の仮定の型（r 個目。k 個の引数と r 個の仮定の内側で書く）
+  let ihType (r p : Nat) : Term :=
+    let a := match args[p]? with | some a => a | none => .sort .zero
+    let (bs, _) := unpi (shift (Int.ofNat (k - p + r)) 0 a)
+    let n := bs.length
+    piAll bs (.app (.var (i + k + r + n)) (ap (.var (k - 1 - p + r + n)) (vars n)))
+  let ihs := (List.range R).map fun r => ihType r (recs.getD r 0)
+  let result := .app (.var (i + k + R)) (ap (.const c indUs) ((vars (k + R)).take k))
+  piAll args (piAll ihs result)
+
+def ctorsOf (env : Env) (I : String) : List String :=
+  match env.get? I with
+  | some d => match d.kind with | .ind cs => cs | _ => []
+  | none => []
+
+/-- 構成子の型に、帰納型の宇宙を当てはめたもの -/
+def ctorType (env : Env) (c : String) (indUs : List Level) : Term :=
+  match env.get? c with
+  | some d => instUniv d.lparams indUs d.type
+  | none => .sort .zero
+
+def isLarge (env : Env) (I : String) : Bool :=
+  match env.get? (I ++ ".rec") with
+  | some d => match d.kind with | .recur _ large => large | _ => false
+  | none => false
+
+/-- 再帰子が受け取る宇宙の数 -/
+def recArity (env : Env) (I : String) : Nat :=
+  let n := match env.get? I with | some d => d.lparams.length | none => 0
+  if isLarge env I then n + 1 else n
+
+/-- 再帰子に当てはめた宇宙を、動機の宇宙と帰納型の宇宙に分ける -/
+def recLevels (env : Env) (I : String) (us : List Level) : Level × List Level :=
+  if isLarge env I then (us.headD .zero, us.drop 1) else (.zero, us)
+
+def recType (env : Env) (I : String) (us : List Level) : Term :=
+  let (w, indUs) := recLevels env I us
+  let cs := ctorsOf env I
+  let n := cs.length
+  let minors := (List.range n).map fun i =>
+    let c := cs.getD i ""
+    minorType I c (ctorType env c indUs) i indUs
+  .pi (.pi (.const I indUs) (.sort w))
+    (piAll minors (.pi (.const I indUs) (.app (.var (n + 1)) (.var 0))))
+
+/-! ## 7. ι 簡約
+
+`I.rec motive minor_0 … minor_{n-1} (c_i a1 … ak)` を
+`minor_i a1 … ak (帰納法の仮定 …)` に置き換える。帰納法の仮定は再帰子をもう一度呼んだもの。 -/
+
+/-- 構成子の i 番目の引数の型に、実際の引数 a_0 … a_{i-1} を入れる -/
+def instArgs (t : Term) (as : List Term) : Term :=
+  (List.range as.length).reverse.foldl (fun t j => inst t (shift (Int.ofNat j) 0 (as.getD j (.sort .zero)))) t
+
+def iotaStep (env : Env) (I : String) (us : List Level) (args : List Term) (major : Term) :
+    Option Term :=
+  let cs := ctorsOf env I
+  let n := cs.length
+  let motive := args.getD 0 (.sort .zero)
+  let minors := (args.drop 1).take n
+  let indUs := (recLevels env I us).2
+  match spine major with
+  | (.const c _, cargs) =>
+    match env.get? c with
+    | some d =>
+      match d.kind with
+      | .ctor I' i =>
+        if decide (I' = I) then
+          let (atys, _) := unpi (ctorType env c indUs)
+          if cargs.length = atys.length then
+            let minor := minors.getD i (.sort .zero)
+            let recApp (shiftBy : Nat) (x : Term) : Term :=
+              ap (.const (I ++ ".rec") us) ((motive :: minors).map (shift (Int.ofNat shiftBy) 0) ++ [x])
+            let ihs := (List.range atys.length).filterMap fun p =>
+              let a := atys.getD p (.sort .zero)
+              let x := cargs.getD p (.sort .zero)
+              match classify I a with
+              | .direct => some (recApp 0 x)
+              | .func _ =>
+                let (bs, _) := unpi (instArgs a (cargs.take p))
+                let k := bs.length
+                some (lamAll bs (recApp k (ap (shift (Int.ofNat k) 0 x) (vars k))))
+              | _ => none
+            some (ap minor (cargs ++ ihs))
+          else none
+        else none
+      | _ => none
+    | none => none
+  | _ => none
+
+/-! ## 8. 計算 -/
+
+def recInfo (env : Env) : Term → Option (String × List Level)
+  | .const n us =>
+    match env.get? n with
+    | some d => match d.kind with | .recur I _ => some (I, us) | _ => none
+    | none => none
+  | _ => none
+
+def whnf (m : Mutant) (env : Env) : Nat → Term → Term
+  | 0, t => t
+  | fuel + 1, .app f x =>
+    match whnf m env fuel f with
+    | .lam _ b => whnf m env fuel (inst b x)
+    | f' =>
+      let t' := Term.app f' x
+      let (h, args) := spine t'
+      match recInfo env h with
+      | some (I, us) =>
+        if args.length = (ctorsOf env I).length + 2 then
+          match iotaStep env I us args (whnf m env fuel x) with
+          | some r => whnf m env fuel r
+          | none => t'
+        else t'
+      | none => t'
+  | fuel + 1, .const n us =>
+    match env.get? n with
+    | some d =>
+      match d.kind, d.value with
+      | .defn, some v =>
+        whnf m env fuel (if m = noInstOnUnfold then v else instUniv d.lparams us v)
+      | _, _ => .const n us
+    | none => .const n us
+  | _ + 1, t => t
+
+def asSortW (m : Mutant) (env : Env) (fuel : Nat) (t : Term) : Except String Level :=
+  match whnf m env fuel t with
+  | .sort u => .ok u
+  | _ => .error "型でないもの"
+
+/-- 定数の型に宇宙を当てはめたもの。宇宙の数は確かめない -/
+def constType (env : Env) (n : String) (us : List Level) : Except String Term :=
+  match env.get? n with
+  | some d =>
+    match d.kind with
+    | .recur I _ => .ok (recType env I us)
+    | _ => .ok (instUniv d.lparams us d.type)
+  | none => .error s!"知らない名前 {n}"
+
+def arity (env : Env) (n : String) : Nat :=
+  match env.get? n with
+  | some d => match d.kind with | .recur I _ => recArity env I | _ => d.lparams.length
+  | none => 0
+
+/-! ## 9. 検査せずに型だけを求める（inferOnly） -/
+
+def inferOnly (m : Mutant) (env : Env) (fuel : Nat) : List Term → Term → Except String Term
+  | ctx, .var i =>
+    match ctx[i]? with
+    | some t => .ok (shift (i + 1) 0 t)
+    | none => .error "束縛されていない変数"
+  | _, .sort u => .ok (.sort (.succ u))
+  | ctx, .pi a b => do
+    let u ← asSortW m env fuel (← inferOnly m env fuel ctx a)
+    let v ← asSortW m env fuel (← inferOnly m env fuel (a :: ctx) b)
+    pure (.sort (.imax u v))
+  | ctx, .lam a b => do
+    let tb ← inferOnly m env fuel (a :: ctx) b
+    pure (.pi a tb)
+  | ctx, .app f x => do
+    let tf ← inferOnly m env fuel ctx f
+    match whnf m env fuel tf with
+    | .pi _ b => pure (inst b x)
+    | _ => throw "関数でないものに適用した"
+  | _, .const n us => constType env n us
+
+/-- t が証明なら（型の型が Prop なら）、その型を返す -/
+def proofType (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (t : Term) : Option Term :=
+  match inferOnly m env fuel ctx t with
+  | .ok ty =>
+    match inferOnly m env fuel ctx ty with
+    | .ok s => match whnf m env fuel s with
+      | .sort u => if isZero m u then some ty else none
+      | _ => none
+    | .error _ => none
+  | .error _ => none
+
+/-! ## 10. 等しさ（宇宙は式として比べる） -/
+
+def eqLs (m : Mutant) : List Level → List Level → Bool
+  | [], [] => true
+  | u :: us, v :: vs => eqL m u v && eqLs m us vs
+  | _, _ => false
+
+def isDefEq (m : Mutant) (env : Env) : Nat → List Term → Term → Term → Bool
+  | 0, _, _, _ => false
+  | fuel + 1, ctx, s, t =>
+    if s = t then true
+    else
+      let irrel : Bool :=
+        match proofType m env fuel ctx s, proofType m env fuel ctx t with
+        | some ts, some tt => isDefEq m env fuel ctx ts tt
+        | _, _ => false
+      if irrel then true
+      else
+        match whnf m env fuel s, whnf m env fuel t with
+        | .var i, .var j => i = j
+        | .sort u, .sort v => eqL m u v
+        | .const a us, .const b vs => a = b && eqLs m us vs
+        | .pi a b, .pi a' b' => isDefEq m env fuel ctx a a' && isDefEq m env fuel (a :: ctx) b b'
+        | .lam a b, .lam a' b' => isDefEq m env fuel ctx a a' && isDefEq m env fuel (a :: ctx) b b'
+        | .app f x, .app f' x' => isDefEq m env fuel ctx f f' && isDefEq m env fuel ctx x x'
+        | _, _ => false
+
+/-- 型 actual の値を、型 expected の所に置けるか。Lean では等しいときだけ（累積しない） -/
+def fits (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (actual expected : Term) : Bool :=
+  let sub : Bool :=
+    if m = cumulative then
+      match whnf m env fuel actual, whnf m env fuel expected with
+      | .sort u, .sort v => leqL m u v
+      | _, _ => false
+    else false
+  sub || isDefEq m env fuel ctx actual expected
+
+/-! ## 11. どこへ除去できるか
+
+入る宇宙がいつも 1 以上の帰納型は、どこへでも除去できる。0（Prop）になりうる帰納型は、
+部分単一（構成子が無いか、構成子が 1 つで引数が全部証明）のときだけ、どこへでも除去できる。
+Lean の再帰子では、これが「動機の宇宙を宇宙変数として持つか」に表れる。 -/
+
+def argsAllProp (m : Mutant) (env : Env) (fuel : Nat) : List Term → List Term → Bool
+  | _, [] => true
+  | ctx, a :: rest =>
+    (match inferOnly m env fuel ctx a with
+     | .ok s => (match whnf m env fuel s with | .sort u => isZero m u | _ => false)
+     | .error _ => false)
+    && argsAllProp m env fuel (a :: ctx) rest
+
+def largeElim (m : Mutant) (env : Env) (fuel : Nat) (i : IndDecl) : Bool :=
+  if isNotZero m i.univ then true
+  else match i.ctors with
+    | [] => true
+    | [(_, cty)] => argsAllProp m env fuel [] (unpi cty).1
+    | _ => false
+
+/-! ## 12. 型検査 -/
+
+def infer (m : Mutant) (env : Env) (fuel : Nat) : List Term → Term → Except String Term
+  | ctx, .var i =>
+    match ctx[i]? with
+    | some t => .ok (shift (i + 1) 0 t)
+    | none => .error "束縛されていない変数"
+  | _, .sort u => .ok (.sort (.succ u))
+  | ctx, .pi a b => do
+    let u ← asSortW m env fuel (← infer m env fuel ctx a)
+    let v ← asSortW m env fuel (← infer m env fuel (a :: ctx) b)
+    pure (.sort (.imax u v))
+  | ctx, .lam a b => do
+    let _ ← asSortW m env fuel (← infer m env fuel ctx a)
+    let tb ← infer m env fuel (a :: ctx) b
+    pure (.pi a tb)
+  | ctx, .app f x => do
+    let tf ← infer m env fuel ctx f
+    let tx ← infer m env fuel ctx x
+    match whnf m env fuel tf with
+    | .pi a b =>
+      if fits m env fuel ctx tx a then pure (inst b x)
+      else throw "引数の型が合わない"
+    | _ => throw "関数でないものに適用した"
+  | _, .const n us =>
+    if (env.get? n).isNone then .error s!"知らない名前 {n}"
+    else if us.length ≠ arity env n then .error s!"{n} に当てはめた宇宙の数が合わない"
+    else constType env n us
+
+/-! ## 13. 宣言を足す -/
+
+def fuel : Nat := 1000
+
+def checkUnivParams (lparams : List String) (ts : List Term) (name : String) : Except String Unit :=
+  let used := ts.foldl (fun acc t => univParamsOf t acc) []
+  match used.find? (fun p => !lparams.contains p) with
+  | some p => .error s!"{name} に宣言していない宇宙変数 {p} がある"
+  | none => .ok ()
+
+def addDecl (m : Mutant) (env : Env) (d : Decl) : Except String Env := do
+  if (env.get? d.name).isSome then throw s!"{d.name} はもうある"
+  checkUnivParams d.lparams (d.type :: d.value.toList) d.name
+  let _ ← asSortW m env fuel (← infer m env fuel [] d.type)
+  match d.kind, d.value with
+  | .ax, none => pure ()
+  | _, some v =>
+    let tv ← infer m env fuel [] v
+    if !fits m env fuel [] tv d.type then throw s!"{d.name} の値の型が合わない"
+  | _, _ => throw "宣言の形がおかしい"
+  pure (d :: env)
+
+def addInd (m : Mutant) (env : Env) (i : IndDecl) : Except String Env := do
+  let names := i.name :: (i.name ++ ".rec") :: i.ctors.map (·.1)
+  for n in names do
+    if (env.get? n).isSome then throw s!"{n} はもうある"
+  checkUnivParams i.lparams (.sort i.univ :: i.ctors.map (·.2)) i.name
+  let indDecl : Decl := ⟨i.name, .ind (i.ctors.map (·.1)), .sort i.univ, none, i.lparams⟩
+  let env1 := indDecl :: env
+  for (c, cty) in i.ctors do
+    let (args, r) := unpi cty
+    if !isConst i.name r then throw s!"{c} の結果が {i.name} でない"
+    let u ← asSortW m env1 fuel (← infer m env1 fuel [] cty)
+    if !eqL m u i.univ then throw s!"{c} の引数が {i.name} の宇宙に収まらない"
+    if args.any (fun a => classify i.name a = .bad) then
+      throw s!"{c} の引数に {i.name} が正でない位置に出る"
+  let ctorDecls := (List.range i.ctors.length).map fun j =>
+    let (c, cty) := i.ctors.getD j ("", .sort .zero)
+    (⟨c, .ctor i.name j, cty, none, i.lparams⟩ : Decl)
+  let large := largeElim m env1 fuel i
+  let recDecl : Decl := ⟨i.name ++ ".rec", .recur i.name large, .sort .zero, none, []⟩
+  pure (recDecl :: ctorDecls.reverse ++ env1)
+
+def addItem (m : Mutant) (env : Env) : Item → Except String Env
+  | .decl d => addDecl m env d
+  | .ind i => addInd m env i
+
+/-! ## 14. 書き出しを読む（step7 から。宇宙を式として読む） -/
+
+/-- 落ちた理由。並びは、step9 以降で扱う順 -/
+def reasons : List String :=
+  ["型の引数", "添字", "入れ子", "相互", "let", "射影", "数の値", "文字列の値", "商型", "opaque"]
+
+/-- 項か、直せない理由 -/
+abbrev Read := Except String Term
+
+structure Tables where
+  names : Std.HashMap Nat String := ({} : Std.HashMap Nat String).insert 0 ""
+  levels : Std.HashMap Nat Level := ({} : Std.HashMap Nat Level).insert 0 .zero
+  exprs : Std.HashMap Nat Read := {}
+
+def jget (j : Json) (k : String) : Json := j.getObjValD k
+def jnat (j : Json) : Nat := (j.getNat?).toOption.getD 0
+def jstr (j : Json) : String := (j.getStr?).toOption.getD ""
+def jarr (j : Json) : Array Json := (j.getArr?).toOption.getD #[]
+def jhas (j : Json) (k : String) : Bool := (j.getObjVal? k).toOption.isSome
+
+def readName (t : Tables) (o : Json) : String :=
+  let (pre, s) :=
+    if jhas o "str" then (jnat (jget (jget o "str") "pre"), jstr (jget (jget o "str") "str"))
+    else (jnat (jget (jget o "num") "pre"), toString (jnat (jget (jget o "num") "i")))
+  let p := t.names.getD pre ""
+  if p.isEmpty then s else p ++ "." ++ s
+
+def lookLevel (t : Tables) (i : Json) : Level := t.levels.getD (jnat i) .zero
+
+def readLevel (t : Tables) (o : Json) : Level :=
+  if jhas o "succ" then .succ (lookLevel t (jget o "succ"))
+  else if jhas o "max" then
+    let ab := jarr (jget o "max")
+    .max (lookLevel t ab[0]!) (lookLevel t ab[1]!)
+  else if jhas o "imax" then
+    let ab := jarr (jget o "imax")
+    .imax (lookLevel t ab[0]!) (lookLevel t ab[1]!)
+  else if jhas o "param" then .param (t.names.getD (jnat (jget o "param")) "")
+  else .zero
+
+def lookExpr (t : Tables) (i : Json) : Read :=
+  t.exprs.getD (jnat i) (.error "知らない式")
+
+def readExpr (t : Tables) (o : Json) : Read :=
+  if jhas o "bvar" then .ok (.var (jnat (jget o "bvar")))
+  else if jhas o "sort" then .ok (.sort (lookLevel t (jget o "sort")))
+  else if jhas o "const" then
+    let v := jget o "const"
+    .ok (.const (t.names.getD (jnat (jget v "name")) "") ((jarr (jget v "us")).toList.map (lookLevel t)))
+  else if jhas o "app" then do
+    let v := jget o "app"
+    let f ← lookExpr t (jget v "fn")
+    let x ← lookExpr t (jget v "arg")
+    return .app f x
+  else if jhas o "lam" || jhas o "forallE" then do
+    let isLam := jhas o "lam"
+    let v := jget o (if isLam then "lam" else "forallE")
+    let a ← lookExpr t (jget v "type")
+    let b ← lookExpr t (jget v "body")
+    return if isLam then .lam a b else .pi a b
+  else if jhas o "letE" then .error "let"
+  else if jhas o "proj" then .error "射影"
+  else if jhas o "natVal" then .error "数の値"
+  else if jhas o "strVal" then .error "文字列の値"
+  else .error "知らない式の形"
+
+/-! ## 15. 依存の順に検査する（step7 と同じ。カーネルの変異を渡せるようにした） -/
+
+structure Result where
+  kind : String           -- 帰納型・定義・定理・opaque・公理・商型
+  name : String
+  own : Option String     -- 自分の形で落ちた理由
+  dep : Option String     -- 落ちた依存先
+  root : Option String    -- 落ちた元の理由。通れば none、カーネルが拒めば "カーネル"
+  msg : String := ""
+  deriving Inhabited
+
+structure State where
+  tables : Tables := {}
+  env : Env := []
+  status : Std.HashMap String Result := {}
+  results : Array Result := #[]
+
+/-- 項に出る定数を、前から順に（一度ずつ）集める -/
+def constsOf : Term → Array String × Std.HashSet String → Array String × Std.HashSet String
+  | .const n _, (out, seen) => if seen.contains n then (out, seen) else (out.push n, seen.insert n)
+  | .pi a b, acc => constsOf b (constsOf a acc)
+  | .lam a b, acc => constsOf b (constsOf a acc)
+  | .app f x, acc => constsOf x (constsOf f acc)
+  | _, acc => acc
+
+def firstReason (xs : List Read) : Option String :=
+  xs.findSome? fun x => match x with | .error e => some e | .ok _ => none
+
+def settle (m : Mutant) (st : State) (kind : String) (names : List String) (own : Option String)
+    (terms : List Read) (mkItem : Unit → Item) : State :=
+  let name := names.headD ""
+  let own := own <|> firstReason terms
+  let (res, env) : Result × Env :=
+    match own with
+    | some w => (⟨kind, name, some w, none, some w, ""⟩, st.env)
+    | none =>
+      let ts := terms.filterMap (·.toOption)
+      let deps := (ts.foldl (fun acc t => constsOf t acc) (#[], Std.HashSet.ofList names)).1
+      let failed := deps.toList.find? fun d =>
+        match st.status.get? d with
+        | some r => r.root.isSome
+        | none => false
+      match failed with
+      | some d => (⟨kind, name, none, some d, (st.status.getD d default).root, ""⟩, st.env)
+      | none =>
+        match addItem m st.env (mkItem ()) with
+        | .ok env => (⟨kind, name, none, none, none, ""⟩, env)
+        | .error e => (⟨kind, name, none, none, some "カーネル", e⟩, st.env)
+  { st with env := env,
+            status := names.foldl (fun m n => m.insert n res) st.status,
+            results := st.results.push res }
+
+def orSort (x : Read) : Term := x.toOption.getD (.sort .zero)
+
+def readDecl (m : Mutant) (st : State) (o : Json) : State :=
+  let t := st.tables
+  let nm (j : Json) : String := t.names.getD (jnat j) ""
+  let simple : List (String × String × Kind) :=
+    [("def", "定義", .defn), ("thm", "定理", .thm), ("axiom", "公理", .ax)]
+  match simple.find? (fun (key, _, _) => jhas o key) with
+  | some (key, kind, k) =>
+    let v := jget o key
+    let name := nm (jget v "name")
+    let ps := (jarr (jget v "levelParams")).toList.map nm
+    let ty := lookExpr t (jget v "type")
+    let val : Option Read := if jhas v "value" then some (lookExpr t (jget v "value")) else none
+    let terms := match val with | some x => [ty, x] | none => [ty]
+    settle m st kind [name] none terms fun _ => .decl ⟨name, k, orSort ty, val.map orSort, ps⟩
+  | none =>
+    if jhas o "opaque" then
+      settle m st "opaque" [nm (jget (jget o "opaque") "name")] (some "opaque") [] fun _ => .ind ⟨"", [], .zero, []⟩
+    else if jhas o "quot" then
+      settle m st "商型" [nm (jget (jget o "quot") "name")] (some "商型") [] fun _ => .ind ⟨"", [], .zero, []⟩
+    else if jhas o "inductive" then
+      let v := jget o "inductive"
+      let types := jarr (jget v "types")
+      let ty0 := types[0]!
+      let I := nm (jget ty0 "name")
+      let names := (types.toList.map fun x => nm (jget x "name"))
+        ++ ((jarr (jget v "ctors")).toList.map fun c => nm (jget c "name"))
+        ++ ((jarr (jget v "recs")).toList.map fun x => nm (jget x "name"))
+      let ps := (jarr (jget ty0 "levelParams")).toList.map nm
+      let own : Option String :=
+        if types.size > 1 then some "相互"
+        else if jnat (jget ty0 "numParams") > 0 then some "型の引数"
+        else if jnat (jget ty0 "numIndices") > 0 then some "添字"
+        else if jnat (jget ty0 "numNested") > 0 then some "入れ子"
+        else none
+      let ity := lookExpr t (jget ty0 "type")
+      let ctors := (jarr (jget v "ctors")).toList.map fun c => (nm (jget c "name"), lookExpr t (jget c "type"))
+      let terms := ity :: ctors.map (·.2)
+      let univ : Option Level := match ity with | .ok (.sort u) => some u | _ => none
+      let own := if own.isNone && (firstReason terms).isNone && univ.isNone then some "型の形" else own
+      settle m st "帰納型" names own terms fun _ =>
+        .ind ⟨I, ps, univ.getD .zero, ctors.map fun (c, x) => (c, orSort x)⟩
+    else st
+
+def readLine (m : Mutant) (st : State) (o : Json) : State :=
+  let t := st.tables
+  if jhas o "in" then
+    { st with tables := { t with names := t.names.insert (jnat (jget o "in")) (readName t o) } }
+  else if jhas o "il" then
+    { st with tables := { t with levels := t.levels.insert (jnat (jget o "il")) (readLevel t o) } }
+  else if jhas o "ie" then
+    { st with tables := { t with exprs := t.exprs.insert (jnat (jget o "ie")) (readExpr t o) } }
+  else if jhas o "meta" then st
+  else readDecl m st o
+
+def readExport (m : Mutant) (lines : Array String) : State :=
+  lines.foldl (fun st l => match Json.parse l with
+    | .ok o => readLine m st o
+    | .error _ => st) {}
+
+def passed (st : State) (n : String) : Bool :=
+  match st.status.get? n with
+  | some x => x.root.isNone
+  | none => false
+
+/-! ## 16. テストと、カーネルを壊した版 -/
+
+def positives : List (String × String × List String) :=
+  [ ("宇宙変数を使う定義と定理", "univ-fixtures/fx8.ndjson",
+      ["myid", "useId", "useIdProp", "constFn", "useConst", "allA", "MyType", "natIn",
+       "MyPUnit", "fromUnit", "fromUnit_eq", "tt"])
+  , ("step7 で落とさせた宇宙変数の書き出し", "export-fixtures/fx-univ.ndjson", ["myid", "useId"])
+  , ("step7 の自分で書いた定義と定理", "export-fixtures/fx.ndjson", ["Nat", "fst", "snd", "LEqN", "snd_eq"]) ]
+
+def negatives : List (String × String × String) :=
+  [ ("宇宙を 1 つ多く当てはめた", "univ-fixtures/fx8-arity.ndjson", "useId")
+  , ("Type を Type 2 の値にした", "univ-fixtures/fx8-cumul.ndjson", "tt")
+  , ("imax を max に書き換えた", "univ-fixtures/fx8-imax.ndjson", "allA")
+  , ("宇宙変数の宣言を消した", "univ-fixtures/fx8-undecl.ndjson", "myid")
+  , ("step7: snd の値を fst にすり替えた", "export-fixtures/fx-swap.ndjson", "snd_eq")
+  , ("step7: Nat.succ を正でない型にした", "export-fixtures/fx-neg.ndjson", "Nat") ]
+
+def showList (l : List String) : String :=
+  if l.isEmpty then "-" else ", ".intercalate l
+
+def describe (st : State) (n : String) : String :=
+  let x := st.status.getD n default
+  match x.root, x.own, x.dep with
+  | none, _, _ => "通った"
+  | _, some w, _ => s!"自分の形（{w}）で落ちた"
+  | _, _, some d => s!"依存先 {d} が落ちた"
+  | _, _, _ => s!"カーネルが拒んだ（{x.msg}）"
+
+/-! ## 17. Init.Prelude を何割通せるか -/
+
+def kinds : List String := ["帰納型", "定義", "定理", "opaque", "公理", "商型"]
+
+def report (st : State) : List String := Id.run do
+  let rs := st.results.toList
+  let ok := rs.filter (·.root.isNone)
+  let mut out := [s!"宣言 {rs.length} 個のうち、通ったもの {ok.length} 個"]
+  for k in kinds do
+    let allK := rs.filter (·.kind = k)
+    let okK := (allK.filter (·.root.isNone)).map (·.name)
+    out := out ++ [s!"  {k} {allK.length} 個のうち {okK.length}: {showList okK}"]
+  out := out ++ ["自分の形で落ちたもの（理由ごと）"]
+  for why in reasons ++ ["型の形"] do
+    let n := (rs.filter (·.own = some why)).length
+    if n > 0 then out := out ++ [s!"  {why} {n}"]
+  out := out ++ ["依存先が落ちて落ちたもの（元の理由ごと）"]
+  for why in reasons ++ ["型の形", "カーネル"] do
+    let n := (rs.filter fun x => x.dep.isSome && x.root = some why).length
+    if n > 0 then out := out ++ [s!"  {why} {n}"]
+  let kern := rs.filter fun x => x.root = some "カーネル" && x.dep.isNone
+  out := out ++ [s!"カーネルが拒んだもの {kern.length}"]
+  for x in kern do
+    out := out ++ [s!"  {x.name}: {x.msg}"]
+  return out
+
+def main : IO Unit := do
+  let base : System.FilePath := "experiments/mini-lean"
+  let dir ← do
+    if ← (base / "univ-fixtures").pathExists then pure base else pure "."
+  let fixture (f : String) : IO (Array String) := IO.FS.lines (dir / f)
+  let prelude ← IO.FS.lines (dir / "prelude.ndjson")
+  for m in [Mutant.correct, .noZeroCase, .cumulative, .noInstOnUnfold] do
+    IO.println m.name
+    let mut posF : List String := []
+    for (n, f, names) in positives do
+      let st := readExport m (← fixture f)
+      if !names.all (passed st) then posF := posF ++ [n]
+    let mut negF : List String := []
+    for (n, f, x) in negatives do
+      if passed (readExport m (← fixture f)) x then negF := negF ++ [n]
+    IO.println s!"  合格させるテストで落ちた: {showList posF}"
+    IO.println s!"  落とさせるテストで通った: {showList negF}"
+    let st := readExport m prelude
+    IO.println s!"  Init.Prelude で通った宣言: {(st.results.toList.filter (·.root.isNone)).length}"
+  IO.println "観察"
+  for (_, f, x) in negatives do
+    IO.println s!"  正しいカーネルで {f} の {x}: {describe (readExport .correct (← fixture f)) x}"
+  IO.println s!"Init.Prelude（prelude.ndjson、{prelude.size} 行）を正しいカーネルで"
+  for l in report (readExport .correct prelude) do
+    IO.println l
+
+#eval main
+
+end MiniLean.Univ

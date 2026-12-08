@@ -1,0 +1,1183 @@
+"""
+Lean のサブセットを自作する、の step8: 宇宙変数（2026-12-09）。Univ.lean を Python で書き写したもの。
+実行: python3 univ.py [書き出しのファイル]
+  書き出しのファイルを渡さないと、同じディレクトリの prelude.ndjson を読む。作り方:
+  leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
+解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step8_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0
+
+step7（export.py）からの違い
+  - 宇宙を数でなく式（zero・succ・max・imax・宇宙変数）で持つ。Sort u の u、定数に当てはめる宇宙の並び
+  - 宇宙の式が等しいか・以下かを、宇宙変数が 0 のときと 0 でないときに分けて調べる
+  - 宣言は宇宙変数の名前の並びを持ち、定数を使うたびに宇宙を当てはめる。数が合わなければ拒む
+  - 再帰子の動機の宇宙を、ふつうの宇宙変数にする（Prop にしか除去できない帰納型では、動機の宇宙を持たない）
+  - step5 のカーネルの変異（predicativeProp など）は外し、step8 の変異に入れ替えた。読み込みの変異（step7）も外した
+"""
+
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from enum import Enum, auto
+from itertools import product
+
+sys.setrecursionlimit(20000)
+
+
+# ## 1. 宇宙の式・項・宣言・環境
+
+
+@dataclass(frozen=True)
+class LZero:
+    pass
+
+
+@dataclass(frozen=True)
+class LSucc:
+    a: Level
+
+
+@dataclass(frozen=True)
+class LMax:
+    a: Level
+    b: Level
+
+
+@dataclass(frozen=True)
+class LIMax:
+    a: Level
+    b: Level
+
+
+@dataclass(frozen=True)
+class LParam:
+    n: str
+
+
+Level = LZero | LSucc | LMax | LIMax | LParam
+
+
+@dataclass(frozen=True)
+class Var:
+    i: int
+
+
+@dataclass(frozen=True)
+class Sort:
+    u: Level  # Sort u。Sort 0 が Prop、Sort (u+1) が Type u
+
+
+@dataclass(frozen=True)
+class Pi:
+    a: Term  # Π (x : a), b
+    b: Term
+
+
+@dataclass(frozen=True)
+class Lam:
+    a: Term  # λ (x : a), b
+    b: Term
+
+
+@dataclass(frozen=True)
+class App:
+    f: Term
+    x: Term
+
+
+@dataclass(frozen=True)
+class Const:
+    n: str
+    us: tuple  # 当てはめる宇宙の並び（tuple[Level, ...]）
+
+
+Term = Var | Sort | Pi | Lam | App | Const
+
+
+class Kind(Enum):
+    defn = auto()
+    thm = auto()
+    ax = auto()
+
+
+@dataclass(frozen=True)
+class Ind:
+    """帰納型。構成子の名前を順に"""
+    ctors: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Ctor:
+    """構成子。何番目か"""
+    ind: str
+    idx: int
+
+
+@dataclass(frozen=True)
+class Recur:
+    """再帰子。large なら動機の宇宙を宇宙変数として持つ（どこへでも除去できる）"""
+    ind: str
+    large: bool
+
+
+AnyKind = Kind | Ind | Ctor | Recur
+
+
+@dataclass(frozen=True)
+class Decl:
+    name: str
+    kind: AnyKind
+    type: Term
+    value: Term | None
+    lparams: tuple[str, ...] = ()  # 宇宙変数の名前
+
+
+@dataclass(frozen=True)
+class IndDecl:
+    """inductive 宣言の入力: 名前、宇宙変数、入る宇宙 Sort univ、構成子の名前と型"""
+    name: str
+    lparams: tuple[str, ...]
+    univ: Level
+    ctors: list[tuple[str, Term]]
+
+
+Item = Decl | IndDecl
+
+# 環境。後から足した宣言が先頭
+Env = list[Decl]
+
+
+def env_get(env: Env, n: str) -> Decl | None:
+    for d in env:
+        if d.name == n:
+            return d
+    return None
+
+
+def getD(l: list, i: int, default):
+    return l[i] if 0 <= i < len(l) else default
+
+
+# ## 2. わざと壊す場所（変異）
+
+
+class Mutant(Enum):
+    correct = auto()
+    noZeroCase = auto()      # 宇宙の比べ方で、宇宙変数が 0 の場合を調べない
+    cumulative = auto()      # Sort u が来る所に、u 以上の Sort v も受け付ける（累積する）
+    noInstOnUnfold = auto()  # 定義を展開するとき、宇宙を当てはめない
+
+
+(correct, noZeroCase, cumulative, noInstOnUnfold) = Mutant
+
+
+# ## 3. 宇宙の式を比べる
+#
+# 宇宙変数は 0 以上の数。宇宙変数ごとに「0 のとき」と「1 以上のとき」に分け、1 以上のときは
+# u を succ u' に置き換える（u' は 0 以上）。分けた後は、どの部分も「いつも 0」か「いつも 1 以上」の
+# どちらかに決まるので、imax u v は v がいつも 0 なら 0、そうでなければ max u v と計算できる。
+# 計算した式は「max (定数 k、u + k、v + k …)」の形（nf）になり、大小は項ごとに比べられる。
+
+
+def paramsOf(l: Level) -> list[str]:
+    match l:
+        case LZero():
+            return []
+        case LSucc(a):
+            return paramsOf(a)
+        case LMax(a, b) | LIMax(a, b):
+            return paramsOf(a) + [p for p in paramsOf(b) if p not in paramsOf(a)]
+        case LParam(n):
+            return [n]
+    raise AssertionError(l)
+
+
+def substL(sub: dict, l: Level) -> Level:
+    match l:
+        case LZero():
+            return l
+        case LSucc(a):
+            return LSucc(substL(sub, a))
+        case LMax(a, b):
+            return LMax(substL(sub, a), substL(sub, b))
+        case LIMax(a, b):
+            return LIMax(substL(sub, a), substL(sub, b))
+        case LParam(n):
+            return sub.get(n, l)
+    raise AssertionError(l)
+
+
+def nf(l: Level) -> list[tuple[str | None, int]]:
+    """max の項の並び。(None, k) は定数 k、(u, k) は u + k"""
+    match l:
+        case LZero():
+            return [(None, 0)]
+        case LSucc(a):
+            return [(p, k + 1) for p, k in nf(a)]
+        case LMax(a, b):
+            return nf(a) + nf(b)
+        case LIMax(a, b):
+            nb = nf(b)
+            return [(None, 0)] if alwaysZero(nb) else nf(a) + nb
+        case LParam(n):
+            return [(n, 0)]
+    raise AssertionError(l)
+
+
+def alwaysZero(s: list[tuple[str | None, int]]) -> bool:
+    return all(p is None and k == 0 for p, k in s)
+
+
+def leqNF(s: list, t: list) -> bool:
+    for p, k in s:
+        if p is None:
+            if not any(k2 >= k for _, k2 in t):
+                return False
+        elif not any(p2 == p and k2 >= k for p2, k2 in t):
+            return False
+    return True
+
+
+def cases(m: Mutant, ps: list[str]) -> list[dict]:
+    """宇宙変数ごとに 0 か 1 以上かを決めた、全部の場合"""
+    if m == noZeroCase:
+        return [{}]
+    return [{p: (LZero() if z else LSucc(LParam(p))) for p, z in zip(ps, zs)}
+            for zs in product([True, False], repeat=len(ps))]
+
+
+def leqL(m: Mutant, a: Level, b: Level) -> bool:
+    ps = paramsOf(LMax(a, b))
+    return all(leqNF(nf(substL(c, a)), nf(substL(c, b))) for c in cases(m, ps))
+
+
+def eqL(m: Mutant, a: Level, b: Level) -> bool:
+    return leqL(m, a, b) and leqL(m, b, a)
+
+
+def isZero(m: Mutant, l: Level) -> bool:
+    return leqL(m, l, LZero())
+
+
+def isNotZero(m: Mutant, l: Level) -> bool:
+    return leqL(m, LSucc(LZero()), l)
+
+
+def lit(n: int) -> Level:
+    l: Level = LZero()
+    for _ in range(n):
+        l = LSucc(l)
+    return l
+
+
+# ## 4. 番号のずらしと代入、宇宙の当てはめ
+
+
+def shift(d: int, c: int, t: Term) -> Term:
+    match t:
+        case Var(i):
+            return Var(i) if i < c else Var(max(0, i + d))
+        case Sort(_) | Const(_, _):
+            return t
+        case Pi(a, b):
+            return Pi(shift(d, c, a), shift(d, c + 1, b))
+        case Lam(a, b):
+            return Lam(shift(d, c, a), shift(d, c + 1, b))
+        case App(f, x):
+            return App(shift(d, c, f), shift(d, c, x))
+    raise AssertionError(t)
+
+
+def subst(j: int, s: Term, t: Term) -> Term:
+    match t:
+        case Var(i):
+            return s if i == j else Var(i)
+        case Sort(_) | Const(_, _):
+            return t
+        case Pi(a, b):
+            return Pi(subst(j, s, a), subst(j + 1, shift(1, 0, s), b))
+        case Lam(a, b):
+            return Lam(subst(j, s, a), subst(j + 1, shift(1, 0, s), b))
+        case App(f, x):
+            return App(subst(j, s, f), subst(j, s, x))
+    raise AssertionError(t)
+
+
+def instUniv(ps: tuple, us: tuple, t: Term) -> Term:
+    """宇宙変数 ps に宇宙の式 us を当てはめる"""
+    sub = dict(zip(ps, us))
+    if not sub:
+        return t
+
+    def go(t: Term) -> Term:
+        match t:
+            case Var(_):
+                return t
+            case Sort(u):
+                return Sort(substL(sub, u))
+            case Const(n, vs):
+                return Const(n, tuple(substL(sub, v) for v in vs))
+            case Pi(a, b):
+                return Pi(go(a), go(b))
+            case Lam(a, b):
+                return Lam(go(a), go(b))
+            case App(f, x):
+                return App(go(f), go(x))
+        raise AssertionError(t)
+    return go(t)
+
+
+def univParamsOf(t: Term, out: list[str]) -> None:
+    """項に出てくる宇宙変数を集める（宣言していない宇宙変数を見つけるため）"""
+    match t:
+        case Sort(u):
+            out += [p for p in paramsOf(u) if p not in out]
+        case Const(_, vs):
+            for v in vs:
+                out += [p for p in paramsOf(v) if p not in out]
+        case Pi(a, b) | Lam(a, b):
+            univParamsOf(a, out)
+            univParamsOf(b, out)
+        case App(f, x):
+            univParamsOf(f, out)
+            univParamsOf(x, out)
+        case _:
+            pass
+
+
+def inst(body: Term, arg: Term) -> Term:
+    return shift(-1, 0, subst(0, shift(1, 0, arg), body))
+
+
+def ap(f: Term, xs: list[Term]) -> Term:
+    for x in xs:
+        f = App(f, x)
+    return f
+
+
+def unpi(t: Term) -> tuple[list[Term], Term]:
+    """Π の列をほどく: Π (a1 : A1) … (ak : Ak), B ↦ ([A1, …, Ak], B)"""
+    match t:
+        case Pi(a, b):
+            r = unpi(b)
+            return [a, *r[0]], r[1]
+        case _:
+            return [], t
+
+
+def piAll(as_: list[Term], b: Term) -> Term:
+    for a in reversed(as_):
+        b = Pi(a, b)
+    return b
+
+
+def lamAll(as_: list[Term], b: Term) -> Term:
+    for a in reversed(as_):
+        b = Lam(a, b)
+    return b
+
+
+def spine(t: Term) -> tuple[Term, list[Term]]:
+    """適用の列をほどく: f a1 … ak ↦ (f, [a1, …, ak])"""
+    match t:
+        case App(f, x):
+            r = spine(f)
+            return r[0], r[1] + [x]
+        case _:
+            return t, []
+
+
+def vars_(n: int) -> list[Term]:
+    """`[var (n-1), …, var 0]`（Lean の vars。Python の組み込み vars と名前がぶつかるので _ を付けた）"""
+    return [Var(i) for i in reversed(range(n))]
+
+
+def mentions(n: str, t: Term) -> bool:
+    match t:
+        case Const(m, _):
+            return m == n
+        case Var(_):
+            return False
+        case Sort(_):
+            return False
+        case Pi(a, b):
+            return mentions(n, a) or mentions(n, b)
+        case Lam(a, b):
+            return mentions(n, a) or mentions(n, b)
+        case App(a, b):
+            return mentions(n, a) or mentions(n, b)
+    raise AssertionError(t)
+
+
+def isConst(n: str, t: Term) -> bool:
+    match t:
+        case Const(m, _):
+            return m == n
+        case _:
+            return False
+
+
+# ## 4. 構成子の引数の分類と、厳密正値性
+#
+# 構成子の引数の型は次のどれか。
+#   - plain: 帰納型を含まない
+#   - direct: 帰納型そのもの（`succ : Nat → Nat` の引数）
+#   - func: `Π (x1 : B1) … (xn : Bn), I` で、B に帰納型を含まない（無限に枝分かれする木）
+#   - bad: それ以外で帰納型を含む（`(Bad → Empty) → Bad` の引数）。厳密正値性を破る
+
+
+class ArgKind(Enum):
+    plain = auto()
+    direct = auto()
+    func = auto()  # Lean では func (n : Nat)。n はどこでも使っていないので持たせなかった
+    bad = auto()
+
+
+def classify(I: str, a: Term) -> ArgKind:
+    if not mentions(I, a):
+        return ArgKind.plain
+    bs, r = unpi(a)
+    if isConst(I, r) and all(not mentions(I, b) for b in bs):
+        return ArgKind.direct if not bs else ArgKind.func
+    return ArgKind.bad
+
+
+# ## 6. 再帰子の型を作る
+#
+# `I.rec.{w, us} : Π (motive : I.{us} → Sort w), minor_0 → … → minor_{n-1} → Π (t : I.{us}), motive t`
+# どこへでも除去できる帰納型では、動機の宇宙 w を宇宙変数として先頭に持つ（Lean と同じ並び）。
+# Prop にしか除去できない帰納型では w を持たず、動機は I → Prop。
+
+
+def minorType(I: str, c: str, cty: Term, i: int, indUs: tuple) -> Term:
+    """i 番目の構成子の場合の型。外側に motive と、前の場合 i 個が束縛されている"""
+    args, _ = unpi(cty)
+    k = len(args)
+    # 再帰する引数の位置
+    recs = [p for p in range(k)
+            if p < len(args) and classify(I, args[p]) in (ArgKind.direct, ArgKind.func)]
+    R = len(recs)
+
+    # 帰納法の仮定の型（r 個目。k 個の引数と r 個の仮定の内側で書く）
+    def ihType(r: int, p: int) -> Term:
+        a = args[p] if p < len(args) else Sort(LZero())
+        bs, _ = unpi(shift(max(0, k - p) + r, 0, a))
+        n = len(bs)
+        return piAll(bs, App(Var(i + k + r + n), ap(Var(max(0, k - 1 - p) + r + n), vars_(n))))
+
+    ihs = [ihType(r, getD(recs, r, 0)) for r in range(R)]
+    result = App(Var(i + k + R), ap(Const(c, indUs), vars_(k + R)[:k]))
+    return piAll(args, piAll(ihs, result))
+
+
+def ctorsOf(env: Env, I: str) -> list[str]:
+    d = env_get(env, I)
+    if d is not None and isinstance(d.kind, Ind):
+        return list(d.kind.ctors)
+    return []
+
+
+def ctorType(env: Env, c: str, indUs: tuple) -> Term:
+    """構成子の型に、帰納型の宇宙を当てはめたもの"""
+    d = env_get(env, c)
+    return instUniv(d.lparams, indUs, d.type) if d is not None else Sort(LZero())
+
+
+def recArity(env: Env, I: str) -> int:
+    """再帰子が受け取る宇宙の数"""
+    d = env_get(env, I)
+    r = env_get(env, I + ".rec")
+    n = len(d.lparams) if d is not None else 0
+    return n + 1 if r is not None and isinstance(r.kind, Recur) and r.kind.large else n
+
+
+def recLevels(env: Env, I: str, us: tuple) -> tuple[Level, tuple]:
+    """再帰子に当てはめた宇宙を、動機の宇宙と帰納型の宇宙に分ける"""
+    r = env_get(env, I + ".rec")
+    if r is not None and isinstance(r.kind, Recur) and r.kind.large:
+        return (us[0] if us else LZero()), tuple(us[1:])
+    return LZero(), tuple(us)
+
+
+def recType(env: Env, I: str, us: tuple) -> Term:
+    w, indUs = recLevels(env, I, us)
+    cs = ctorsOf(env, I)
+    n = len(cs)
+    minors = []
+    for i in range(n):
+        c = getD(cs, i, "")
+        minors.append(minorType(I, c, ctorType(env, c, indUs), i, indUs))
+    return Pi(Pi(Const(I, indUs), Sort(w)),
+              piAll(minors, Pi(Const(I, indUs), App(Var(n + 1), Var(0)))))
+
+
+# ## 7. ι 簡約
+#
+# `I.rec motive minor_0 … minor_{n-1} (c_i a1 … ak)` を
+# `minor_i a1 … ak (帰納法の仮定 …)` に置き換える。帰納法の仮定は再帰子をもう一度呼んだもの。
+
+
+def instArgs(t: Term, as_: list[Term]) -> Term:
+    """構成子の i 番目の引数の型に、実際の引数 a_0 … a_{i-1} を入れる"""
+    for j in reversed(range(len(as_))):
+        t = inst(t, shift(j, 0, getD(as_, j, Sort(LZero()))))
+    return t
+
+
+def iotaStep(env: Env, I: str, us: tuple, args: list[Term], major: Term) -> Term | None:
+    cs = ctorsOf(env, I)
+    n = len(cs)
+    motive = getD(args, 0, Sort(LZero()))
+    minors = args[1:][:n]
+    _, indUs = recLevels(env, I, us)
+    match spine(major):
+        case (Const(c, _), cargs):
+            d = env_get(env, c)
+            match d:
+                case Decl(_, Ctor(I2, i), _, _, _):
+                    if I2 != I:
+                        return None
+                    atys, _ = unpi(ctorType(env, c, indUs))
+                    if len(cargs) != len(atys):
+                        return None
+                    minor = getD(minors, i, Sort(LZero()))
+
+                    def recApp(shiftBy: int, x: Term) -> Term:
+                        return ap(Const(I + ".rec", us), [shift(shiftBy, 0, t) for t in [motive, *minors]] + [x])
+
+                    ihs = []
+                    for p in range(len(atys)):
+                        a = getD(atys, p, Sort(LZero()))
+                        x = getD(cargs, p, Sort(LZero()))
+                        match classify(I, a):
+                            case ArgKind.direct:
+                                ihs.append(recApp(0, x))
+                            case ArgKind.func:
+                                bs, _ = unpi(instArgs(a, cargs[:p]))
+                                k = len(bs)
+                                ihs.append(lamAll(bs, recApp(k, ap(shift(k, 0, x), vars_(k)))))
+                            case _:
+                                pass
+                    return ap(minor, cargs + ihs)
+                case _:
+                    return None
+        case _:
+            return None
+
+
+# ## 8. 計算
+
+
+def recInfo(env: Env, t: Term) -> tuple[str, tuple] | None:
+    match t:
+        case Const(n, us):
+            d = env_get(env, n)
+            if d is not None and isinstance(d.kind, Recur):
+                return d.kind.ind, us
+            return None
+        case _:
+            return None
+
+
+def whnf(m: Mutant, env: Env, fuel: int, t: Term) -> Term:
+    if fuel == 0:
+        return t
+    f1 = fuel - 1
+    match t:
+        case App(f, x):
+            match whnf(m, env, f1, f):
+                case Lam(_, b):
+                    return whnf(m, env, f1, inst(b, x))
+                case f2:
+                    t2 = App(f2, x)
+                    h, args = spine(t2)
+                    info = recInfo(env, h)
+                    if info is None:
+                        return t2
+                    I, us = info
+                    if len(args) != len(ctorsOf(env, I)) + 2:
+                        return t2
+                    r = iotaStep(env, I, us, args, whnf(m, env, f1, x))
+                    if r is None:
+                        return t2
+                    return whnf(m, env, f1, r)
+        case Const(n, us):
+            d = env_get(env, n)
+            if d is not None and d.kind == Kind.defn and d.value is not None:
+                v = d.value if m == noInstOnUnfold else instUniv(d.lparams, us, d.value)
+                return whnf(m, env, f1, v)
+            return t
+        case _:
+            return t
+
+
+class TypeCheckError(Exception):
+    pass
+
+
+def asSortW(m: Mutant, env: Env, fuel: int, t: Term) -> Level:
+    match whnf(m, env, fuel, t):
+        case Sort(u):
+            return u
+        case _:
+            raise TypeCheckError("型でないもの")
+
+
+def constType(env: Env, n: str, us: tuple) -> Term:
+    """定数の型に宇宙を当てはめたもの。宇宙の数は確かめない"""
+    d = env_get(env, n)
+    if d is None:
+        raise TypeCheckError(f"知らない名前 {n}")
+    if isinstance(d.kind, Recur):
+        return recType(env, d.kind.ind, us)
+    return instUniv(d.lparams, us, d.type)
+
+
+def arity(env: Env, n: str) -> int:
+    d = env_get(env, n)
+    if d is not None and isinstance(d.kind, Recur):
+        return recArity(env, d.kind.ind)
+    return len(d.lparams) if d is not None else 0
+
+
+# ## 9. 検査せずに型だけを求める（inferOnly）
+
+
+def inferOnly(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term:
+    match t:
+        case Var(i):
+            if i < len(ctx):
+                return shift(i + 1, 0, ctx[i])
+            raise TypeCheckError("束縛されていない変数")
+        case Sort(u):
+            return Sort(LSucc(u))
+        case Pi(a, b):
+            u = asSortW(m, env, fuel, inferOnly(m, env, fuel, ctx, a))
+            v = asSortW(m, env, fuel, inferOnly(m, env, fuel, [a, *ctx], b))
+            return Sort(LIMax(u, v))
+        case Lam(a, b):
+            tb = inferOnly(m, env, fuel, [a, *ctx], b)
+            return Pi(a, tb)
+        case App(f, x):
+            tf = inferOnly(m, env, fuel, ctx, f)
+            match whnf(m, env, fuel, tf):
+                case Pi(_, b):
+                    return inst(b, x)
+                case _:
+                    raise TypeCheckError("関数でないものに適用した")
+        case Const(n, us):
+            return constType(env, n, us)
+    raise AssertionError(t)
+
+
+def proofType(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term | None:
+    """t が証明なら（型の型が Prop なら）、その型を返す"""
+    try:
+        ty = inferOnly(m, env, fuel, ctx, t)
+        s = inferOnly(m, env, fuel, ctx, ty)
+    except TypeCheckError:
+        return None
+    match whnf(m, env, fuel, s):
+        case Sort(u) if isZero(m, u):
+            return ty
+        case _:
+            return None
+
+
+# ## 10. 等しさ（宇宙は式として比べる）
+
+
+def isDefEq(m: Mutant, env: Env, fuel: int, ctx: list[Term], s: Term, t: Term) -> bool:
+    if fuel == 0:
+        return False
+    if s == t:
+        return True
+    f = fuel - 1
+    match proofType(m, env, f, ctx, s), proofType(m, env, f, ctx, t):
+        case ts, tt if ts is not None and tt is not None:
+            if isDefEq(m, env, f, ctx, ts, tt):
+                return True
+        case _:
+            pass
+    match whnf(m, env, f, s), whnf(m, env, f, t):
+        case Var(i), Var(j):
+            return i == j
+        case Sort(u), Sort(v):
+            return eqL(m, u, v)
+        case Const(a, us), Const(b, vs):
+            return a == b and len(us) == len(vs) and all(eqL(m, u, v) for u, v in zip(us, vs))
+        case Pi(a, b), Pi(a2, b2):
+            return isDefEq(m, env, f, ctx, a, a2) and isDefEq(m, env, f, [a, *ctx], b, b2)
+        case Lam(a, b), Lam(a2, b2):
+            return isDefEq(m, env, f, ctx, a, a2) and isDefEq(m, env, f, [a, *ctx], b, b2)
+        case App(g, x), App(g2, x2):
+            return isDefEq(m, env, f, ctx, g, g2) and isDefEq(m, env, f, ctx, x, x2)
+        case _:
+            return False
+
+
+def fits(m: Mutant, env: Env, fuel: int, ctx: list[Term], actual: Term, expected: Term) -> bool:
+    """型 actual の値を、型 expected の所に置けるか。Lean では等しいときだけ（累積しない）"""
+    if m == cumulative:
+        match whnf(m, env, fuel, actual), whnf(m, env, fuel, expected):
+            case Sort(u), Sort(v) if leqL(m, u, v):
+                return True
+            case _:
+                pass
+    return isDefEq(m, env, fuel, ctx, actual, expected)
+
+
+# ## 11. どこへ除去できるか
+#
+# 入る宇宙がいつも 1 以上の帰納型は、どこへでも除去できる。0（Prop）になりうる帰納型は、
+# 部分単一（構成子が無いか、構成子が 1 つで引数が全部証明）のときだけ、どこへでも除去できる。
+# Lean の再帰子では、これが「動機の宇宙を宇宙変数として持つか」に表れる。
+
+
+def argsAllProp(m: Mutant, env: Env, fuel: int, ctx: list[Term], as_: list[Term]) -> bool:
+    if not as_:
+        return True
+    a, rest = as_[0], as_[1:]
+    try:
+        s = inferOnly(m, env, fuel, ctx, a)
+    except TypeCheckError:
+        isProp = False
+    else:
+        match whnf(m, env, fuel, s):
+            case Sort(u) if isZero(m, u):
+                isProp = True
+            case _:
+                isProp = False
+    return isProp and argsAllProp(m, env, fuel, [a, *ctx], rest)
+
+
+def largeElim(m: Mutant, env: Env, fuel: int, i: IndDecl) -> bool:
+    if isNotZero(m, i.univ):
+        return True
+    match i.ctors:
+        case []:
+            return True
+        case [(_, cty)]:
+            return argsAllProp(m, env, fuel, [], unpi(cty)[0])
+        case _:
+            return False
+
+
+# ## 12. 型検査
+
+
+def infer(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term:
+    match t:
+        case Var(i):
+            if i < len(ctx):
+                return shift(i + 1, 0, ctx[i])
+            raise TypeCheckError("束縛されていない変数")
+        case Sort(u):
+            return Sort(LSucc(u))
+        case Pi(a, b):
+            u = asSortW(m, env, fuel, infer(m, env, fuel, ctx, a))
+            v = asSortW(m, env, fuel, infer(m, env, fuel, [a, *ctx], b))
+            return Sort(LIMax(u, v))
+        case Lam(a, b):
+            asSortW(m, env, fuel, infer(m, env, fuel, ctx, a))
+            tb = infer(m, env, fuel, [a, *ctx], b)
+            return Pi(a, tb)
+        case App(f, x):
+            tf = infer(m, env, fuel, ctx, f)
+            tx = infer(m, env, fuel, ctx, x)
+            match whnf(m, env, fuel, tf):
+                case Pi(a, b):
+                    if fits(m, env, fuel, ctx, tx, a):
+                        return inst(b, x)
+                    raise TypeCheckError("引数の型が合わない")
+                case _:
+                    raise TypeCheckError("関数でないものに適用した")
+        case Const(n, us):
+            if env_get(env, n) is None:
+                raise TypeCheckError(f"知らない名前 {n}")
+            if len(us) != arity(env, n):
+                raise TypeCheckError(f"{n} に当てはめた宇宙の数が合わない")
+            return constType(env, n, us)
+    raise AssertionError(t)
+
+
+# ## 13. 宣言を足す
+
+fuel = 1000
+
+
+def checkUnivParams(lparams: tuple, ts: list[Term], name: str) -> None:
+    used: list[str] = []
+    for t in ts:
+        univParamsOf(t, used)
+    for p in used:
+        if p not in lparams:
+            raise TypeCheckError(f"{name} に宣言していない宇宙変数 {p} がある")
+
+
+def addDecl(m: Mutant, env: Env, d: Decl) -> Env:
+    if env_get(env, d.name) is not None:
+        raise TypeCheckError(f"{d.name} はもうある")
+    checkUnivParams(d.lparams, [d.type] + ([d.value] if d.value is not None else []), d.name)
+    asSortW(m, env, fuel, infer(m, env, fuel, [], d.type))
+    match d.kind, d.value:
+        case Kind.ax, None:
+            pass
+        case _, v if v is not None:
+            tv = infer(m, env, fuel, [], v)
+            if not fits(m, env, fuel, [], tv, d.type):
+                raise TypeCheckError(f"{d.name} の値の型が合わない")
+        case _:
+            raise TypeCheckError("宣言の形がおかしい")
+    return [d, *env]
+
+
+def addInd(m: Mutant, env: Env, i: IndDecl) -> Env:
+    names = [i.name, i.name + ".rec", *(c for c, _ in i.ctors)]
+    for n in names:
+        if env_get(env, n) is not None:
+            raise TypeCheckError(f"{n} はもうある")
+    checkUnivParams(i.lparams, [Sort(i.univ)] + [cty for _, cty in i.ctors], i.name)
+    indDecl = Decl(i.name, Ind(tuple(c for c, _ in i.ctors)), Sort(i.univ), None, i.lparams)
+    env1 = [indDecl, *env]
+    for c, cty in i.ctors:
+        args, r = unpi(cty)
+        if not isConst(i.name, r):
+            raise TypeCheckError(f"{c} の結果が {i.name} でない")
+        u = asSortW(m, env1, fuel, infer(m, env1, fuel, [], cty))
+        if not eqL(m, u, i.univ):
+            raise TypeCheckError(f"{c} の引数が {i.name} の宇宙に収まらない")
+        if any(classify(i.name, a) == ArgKind.bad for a in args):
+            raise TypeCheckError(f"{c} の引数に {i.name} が正でない位置に出る")
+    ctorDecls = []
+    for j in range(len(i.ctors)):
+        c, cty = getD(i.ctors, j, ("", Sort(LZero())))
+        ctorDecls.append(Decl(c, Ctor(i.name, j), cty, None, i.lparams))
+    large = largeElim(m, env1, fuel, i)
+    recDecl = Decl(i.name + ".rec", Recur(i.name, large), Sort(LZero()), None)
+    return [recDecl, *reversed(ctorDecls), *env1]
+
+
+def addItem(m: Mutant, env: Env, it: Item) -> Env:
+    match it:
+        case Decl():
+            return addDecl(m, env, it)
+        case IndDecl():
+            return addInd(m, env, it)
+    raise AssertionError(it)
+
+
+# ## 14. 書き出しを読む（step7 から。宇宙を式として読む）
+
+import json
+import pathlib
+
+# 落ちた理由。並びは、step9 以降で扱う順
+REASONS = ["型の引数", "添字", "入れ子", "相互", "let", "射影", "数の値", "文字列の値", "商型", "opaque"]
+
+Read = Term | str  # 項か、直せない理由
+
+
+@dataclass
+class Tables:
+    names: dict[int, str]
+    levels: dict[int, Level]
+    exprs: dict[int, Read]
+
+
+def readName(t: Tables, o: dict) -> str:
+    if "str" in o:
+        pre, s = o["str"]["pre"], o["str"]["str"]
+    else:
+        pre, s = o["num"]["pre"], str(o["num"]["i"])
+    p = t.names[pre]
+    return p + "." + s if p else s
+
+
+def readLevel(t: Tables, o: dict) -> Level:
+    lv = t.levels
+    if "succ" in o:
+        return LSucc(lv[o["succ"]])
+    if "max" in o:
+        a, b = o["max"]
+        return LMax(lv[a], lv[b])
+    if "imax" in o:
+        a, b = o["imax"]
+        return LIMax(lv[a], lv[b])
+    if "param" in o:
+        return LParam(t.names[o["param"]])
+    raise ValueError(o)
+
+
+def firstReason(xs: list) -> str | None:
+    for x in xs:
+        if isinstance(x, str):
+            return x
+    return None
+
+
+def readExpr(t: Tables, o: dict) -> Read:
+    e = t.exprs
+    if "bvar" in o:
+        return Var(o["bvar"])
+    if "sort" in o:
+        return Sort(t.levels[o["sort"]])
+    if "const" in o:
+        return Const(t.names[o["const"]["name"]], tuple(t.levels[i] for i in o["const"]["us"]))
+    if "app" in o:
+        f, x = e[o["app"]["fn"]], e[o["app"]["arg"]]
+        return firstReason([f, x]) or App(f, x)
+    if "lam" in o or "forallE" in o:
+        v = o.get("lam", o.get("forallE"))
+        a, b = e[v["type"]], e[v["body"]]
+        bad = firstReason([a, b])
+        if bad is not None:
+            return bad
+        return Lam(a, b) if "lam" in o else Pi(a, b)
+    if "letE" in o:
+        return "let"
+    if "proj" in o:
+        return "射影"
+    if "natVal" in o:
+        return "数の値"
+    if "strVal" in o:
+        return "文字列の値"
+    raise ValueError(o)
+
+
+# ## 15. 依存の順に検査する（step7 と同じ。カーネルの変異を渡せるようにした）
+
+
+@dataclass
+class Result:
+    kind: str            # 帰納型・定義・定理・opaque・公理・商型
+    name: str
+    own: str | None      # 自分の形で落ちた理由
+    dep: str | None      # 落ちた依存先
+    root: str | None     # 落ちた元の理由。通れば None、カーネルが拒めば "カーネル"
+    msg: str = ""
+
+
+@dataclass
+class State:
+    tables: Tables
+    env: Env
+    status: dict[str, Result]
+    results: list[Result]
+
+
+def constsOf(t: Term, out: list[str], seen: set[str]) -> None:
+    stack = [t]
+    while stack:
+        x = stack.pop()
+        match x:
+            case Const(n, _):
+                if n not in seen:
+                    seen.add(n)
+                    out.append(n)
+            case Pi(a, b) | Lam(a, b):
+                stack += [b, a]
+            case App(f, y):
+                stack += [y, f]
+            case _:
+                pass
+
+
+def settle(m: Mutant, st: State, kind: str, names: list[str], own: str | None, terms: list[Read], mkItem) -> None:
+    if own is None:
+        own = firstReason(terms)
+    if own is not None:
+        res = Result(kind, names[0], own, None, own)
+    else:
+        deps: list[str] = []
+        seen = set(names)
+        for x in terms:
+            constsOf(x, deps, seen)
+        failed = [d for d in deps if d in st.status and st.status[d].root is not None]
+        if failed:
+            res = Result(kind, names[0], None, failed[0], st.status[failed[0]].root)
+        else:
+            try:
+                st.env = addItem(m, st.env, mkItem())
+                res = Result(kind, names[0], None, None, None)
+            except TypeCheckError as ex:
+                res = Result(kind, names[0], None, None, "カーネル", str(ex))
+    for n in names:
+        st.status[n] = res
+    st.results.append(res)
+
+
+def readDecl(m: Mutant, st: State, o: dict) -> None:
+    t = st.tables
+    e = t.exprs
+    for key, kind, k in [("def", "定義", Kind.defn), ("thm", "定理", Kind.thm), ("axiom", "公理", Kind.ax)]:
+        if key in o:
+            v = o[key]
+            name = t.names[v["name"]]
+            ps = tuple(t.names[x] for x in v["levelParams"])
+            ty = e[v["type"]]
+            val = e[v["value"]] if "value" in v else None
+            terms = [ty] if val is None else [ty, val]
+            settle(m, st, kind, [name], None, terms, lambda: Decl(name, k, ty, val, ps))
+            return
+    if "opaque" in o:
+        settle(m, st, "opaque", [t.names[o["opaque"]["name"]]], "opaque", [], None)
+        return
+    if "quot" in o:
+        settle(m, st, "商型", [t.names[o["quot"]["name"]]], "商型", [], None)
+        return
+    if "inductive" in o:
+        v = o["inductive"]
+        ty0 = v["types"][0]
+        I = t.names[ty0["name"]]
+        names = [t.names[x["name"]] for x in v["types"]] + [t.names[c["name"]] for c in v["ctors"]] + \
+                [t.names[x["name"]] for x in v["recs"]]
+        ps = tuple(t.names[x] for x in ty0["levelParams"])
+        own = None
+        if len(v["types"]) > 1:
+            own = "相互"
+        elif ty0["numParams"] > 0:
+            own = "型の引数"
+        elif ty0["numIndices"] > 0:
+            own = "添字"
+        elif ty0["numNested"] > 0:
+            own = "入れ子"
+        ity = e[ty0["type"]]
+        ctors = [(t.names[c["name"]], e[c["type"]]) for c in v["ctors"]]
+        terms = [ity] + [cty for _, cty in ctors]
+        if own is None and firstReason(terms) is None and not isinstance(ity, Sort):
+            own = "型の形"
+        settle(m, st, "帰納型", names, own, terms, lambda: IndDecl(I, ps, ity.u, ctors))
+        return
+    raise ValueError(o)
+
+
+def readExport(m: Mutant, lines: list[str]) -> State:
+    st = State(Tables({0: ""}, {0: LZero()}, {}), [], {}, [])
+    t = st.tables
+    for line in lines:
+        o = json.loads(line)
+        if "in" in o:
+            t.names[o["in"]] = readName(t, o)
+        elif "il" in o:
+            t.levels[o["il"]] = readLevel(t, o)
+        elif "ie" in o:
+            t.exprs[o["ie"]] = readExpr(t, o)
+        elif "meta" in o:
+            pass
+        else:
+            readDecl(m, st, o)
+    return st
+
+
+def passed(st: State, n: str) -> bool:
+    return n in st.status and st.status[n].root is None
+
+
+# ## 16. テストと、カーネルを壊した版
+
+here = pathlib.Path(__file__).resolve().parent
+
+
+def fixture(name: str) -> list[str]:
+    return (here / name).read_text().splitlines()
+
+
+positives = [
+    ("宇宙変数を使う定義と定理", "univ-fixtures/fx8.ndjson",
+     ["myid", "useId", "useIdProp", "constFn", "useConst", "allA", "MyType", "natIn",
+      "MyPUnit", "fromUnit", "fromUnit_eq", "tt"]),
+    ("step7 で落とさせた宇宙変数の書き出し", "export-fixtures/fx-univ.ndjson", ["myid", "useId"]),
+    ("step7 の自分で書いた定義と定理", "export-fixtures/fx.ndjson", ["Nat", "fst", "snd", "LEqN", "snd_eq"]),
+]
+
+negatives = [
+    ("宇宙を 1 つ多く当てはめた", "univ-fixtures/fx8-arity.ndjson", "useId"),
+    ("Type を Type 2 の値にした", "univ-fixtures/fx8-cumul.ndjson", "tt"),
+    ("imax を max に書き換えた", "univ-fixtures/fx8-imax.ndjson", "allA"),
+    ("宇宙変数の宣言を消した", "univ-fixtures/fx8-undecl.ndjson", "myid"),
+    ("step7: snd の値を fst にすり替えた", "export-fixtures/fx-swap.ndjson", "snd_eq"),
+    ("step7: Nat.succ を正でない型にした", "export-fixtures/fx-neg.ndjson", "Nat"),
+]
+
+
+def posFailures(m: Mutant) -> list[str]:
+    out = []
+    for n, f, names in positives:
+        st = readExport(m, fixture(f))
+        if not all(passed(st, x) for x in names):
+            out.append(n)
+    return out
+
+
+def negFailures(m: Mutant) -> list[str]:
+    out = []
+    for n, f, x in negatives:
+        if passed(readExport(m, fixture(f)), x):
+            out.append(n)
+    return out
+
+
+def showList(l: list[str]) -> str:
+    return ", ".join(l) if l else "-"
+
+
+def describe(st: State, n: str) -> str:
+    x = st.status[n]
+    if x.root is None:
+        return "通った"
+    if x.own is not None:
+        return f"自分の形（{x.own}）で落ちた"
+    if x.dep is not None:
+        return f"依存先 {x.dep} が落ちた"
+    return f"カーネルが拒んだ（{x.msg}）"
+
+
+# ## 17. Init.Prelude を何割通せるか
+
+KINDS = ["帰納型", "定義", "定理", "opaque", "公理", "商型"]
+
+
+def report(st: State) -> list[str]:
+    rs = st.results
+    ok = [x for x in rs if x.root is None]
+    out = [f"宣言 {len(rs)} 個のうち、通ったもの {len(ok)} 個"]
+    for k in KINDS:
+        all_k = [x for x in rs if x.kind == k]
+        ok_k = [x.name for x in all_k if x.root is None]
+        out.append(f"  {k} {len(all_k)} 個のうち {len(ok_k)}: {showList(ok_k)}")
+    out.append("自分の形で落ちたもの（理由ごと）")
+    for why in REASONS + ["型の形"]:
+        n = len([x for x in rs if x.own == why])
+        if n:
+            out.append(f"  {why} {n}")
+    out.append("依存先が落ちて落ちたもの（元の理由ごと）")
+    for why in REASONS + ["型の形", "カーネル"]:
+        n = len([x for x in rs if x.dep is not None and x.root == why])
+        if n:
+            out.append(f"  {why} {n}")
+    kern = [x for x in rs if x.root == "カーネル" and x.dep is None]
+    out.append(f"カーネルが拒んだもの {len(kern)}")
+    for x in kern:
+        out.append(f"  {x.name}: {x.msg}")
+    return out
+
+
+def main() -> None:
+    path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else here / "prelude.ndjson"
+    prelude = path.read_text().splitlines()
+    for m in Mutant:
+        print(m.name)
+        print(f"  合格させるテストで落ちた: {showList(posFailures(m))}")
+        print(f"  落とさせるテストで通った: {showList(negFailures(m))}")
+        st = readExport(m, prelude)
+        print(f"  Init.Prelude で通った宣言: {len([x for x in st.results if x.root is None])}")
+    print("観察")
+    for f, x in [(f, x) for _, f, x in negatives]:
+        print(f"  正しいカーネルで {f} の {x}: {describe(readExport(correct, fixture(f)), x)}")
+    print(f"Init.Prelude（{path.name}、{len(prelude)} 行）を正しいカーネルで")
+    for line in report(readExport(correct, prelude)):
+        print(line)
+
+
+if __name__ == "__main__":
+    main()
