@@ -1,0 +1,56 @@
+correct
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: -
+  Init.Prelude で通った宣言: 12
+bvarPlusOne
+  合格させるテストで落ちた: 自分で書いた定義と定理
+  落とさせるテストで通った: -
+  Init.Prelude で通った宣言: 8
+levelParamAsZero
+  合格させるテストで落ちた: -
+  落とさせるテストで通った: 宇宙変数を使う定義
+  Init.Prelude で通った宣言: 44
+観察
+  正しい読み込みで、落とさせるテストの書き出し
+    fx-swap.ndjson の snd_eq: カーネルが拒んだ（snd_eq の値の型が合わない）
+    fx-order.ndjson の snd_eq: カーネルが拒んだ（知らない名前 snd）
+    fx-neg.ndjson の Nat: カーネルが拒んだ（Nat.succ の引数に Nat が正でない位置に出る）
+    fx-univ.ndjson の myid: 自分の形（宇宙変数）で落ちた
+    fx-univ.ndjson の useId: 依存先 myid が落ちた
+  Nat を Prop に置き、snd を fst にすり替えた書き出し
+    fx-prop.ndjson の Nat: 通った
+    fx-prop.ndjson の snd: 通った
+    fx-prop.ndjson の snd_eq: 通った
+  番号を 1 つずらして読む
+    fx.ndjson の Nat: 通った
+    fx.ndjson の fst: カーネルが拒んだ（束縛されていない変数）
+    fx.ndjson の snd: 通った
+    fx.ndjson の LEqN: カーネルが拒んだ（束縛されていない変数）
+    fx.ndjson の snd_eq: 依存先 LEqN が落ちた
+  宇宙変数を 0 と読む
+    fx-univ.ndjson の myid: 通った
+    fx-univ.ndjson の useId: カーネルが拒んだ（引数の型が合わない）
+Init.Prelude（prelude.ndjson、65406 行）を正しい読み込みで
+宣言 1840 個のうち、通ったもの 12 個
+  帰納型 126 個のうち 6: Bool, Nat, False, True, String.Pos.Raw, Empty
+  定義 1536 個のうち 6: Bool.not, Not, Bool.or, Lean.MacroScope, instInhabitedBool.default, Bool.and
+  定理 161 個のうち 0: -
+  opaque 10 個のうち 0: -
+  公理 3 個のうち 0: -
+  商型 4 個のうち 0: -
+自分の形で落ちたもの（理由ごと）
+  宇宙変数 1304
+  型の引数 13
+  入れ子 1
+  let 11
+  射影 50
+  数の値 154
+  文字列の値 23
+  商型 4
+  opaque 10
+依存先が落ちて落ちたもの（元の理由ごと）
+  宇宙変数 172
+  型の引数 59
+  入れ子 18
+  数の値 9
+カーネルが拒んだもの 0

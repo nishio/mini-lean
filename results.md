@@ -67,3 +67,17 @@
 - step5: Prop : Prop の版で、命題 `LEq Nat 0 1` が「Prop の証明」と判定され、TrueP と FalseP が等しくなることを、proofType と isDefEq を直接呼んで確かめた
 - step6: エラボレータは partial def なので、結果を decide で定理にしていない（#eval だけ）
 
+
+## step7: 本物の Lean の宣言を読む（Export.lean・export.py、2026-12-09）
+
+実行: `leanexport Init.Prelude > prelude.ndjson` で書き出しを作ってから（4 MB、git には入れない）、`lean Export.lean` と `python3 export.py`。出力は `results-export.txt`。Lean 版と Python 版の出力は一字も違わない（diff で確かめた）。
+
+| step | Lean | Python | 出力 | 解説（Cosense） |
+|---|---|---|---|---|
+| 7 本物の Lean の宣言を読む | Export.lean（750 行） | export.py（1,055 行） | results-export.txt | [Leanのサブセット step7 本物の Lean の宣言を読む](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step7_%E6%9C%AC%E7%89%A9%E3%81%AE_Lean_%E3%81%AE%E5%AE%A3%E8%A8%80%E3%82%92%E8%AA%AD%E3%82%80) |
+
+- 1〜12 節は step5 のカーネルの写し。新しいのは書き出しの読み込みと、依存の順の検査
+- テストの書き出しは `export-fixtures/`。`Fx.lean` を書き出したものと、それを書き換えたもの（`make_fixtures.py` で作る。toolchain の `lean`・`leanexport` を使う）
+- `Init.Prelude` の宣言 1,840 個のうち通ったのは 12 個。カーネルが拒んだものは 0 個
+- 1 回目で Python 版は「定理を使う定義より前に置いた」書き出しで落ちた（宣言の行を、それが使う名前の表の行より前に動かしていた）。名前・式の表の行は動かさず、`snd` の宣言を最後に動かす形に直した
+- 読み込みを壊した版 2 つ（束縛の番号を 1 つずらす、宇宙変数を 0 と読む）は、どちらもテストに捕まった。番号のずれでは `snd`（`λ x y, y`）が `λ x y, x` として通った。型が合うので、カーネルには見えない
