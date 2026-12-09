@@ -115,7 +115,7 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 10 添字のある帰納型 | Indices.lean（1006 行） | indices.py（1380 行） | results-indices.txt | `Leanのサブセット_step10_添字のある帰納型.md` |
+| 10 添字のある帰納型 | Indices.lean（1006 行） | indices.py（1380 行） | results-indices.txt | [Leanのサブセット step10 添字のある帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step10_%E6%B7%BB%E5%AD%97%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
 
 - 帰納型が添字を持てるようにした。動機は添字も受け取り、場合の型と帰納法の仮定に添字を渡す
 - Prop に入りうる帰納型の除去: 構成子 1 つで、フィールドがどれも証明か、結果の添字にそのまま出るなら、どこへでも除去できる（W5 で確かめた）
@@ -123,3 +123,31 @@
 - 1 回目は、型の引数がそのまま当たっているかの検査（step9 の uniformAt）が添字まで比べていて、MyLe と Vec を拒んだ。型の引数の分だけ比べるように直した
 - `Init.Prelude` で通る宣言は 414 → 563（定理 11 → 30。Eq.symm・Eq.trans・congrArg など）。カーネルが拒んだものは 0。書き出しの再帰子とは 98 個とも同じ
 - 変異 4 つはどれもテストに捕まった。K を外した版と、ι 簡約で添字を数えない版は、`Init.Prelude` で通る数を変えなかった（563 のまま）
+
+## step11: カーネルの細部（Details.lean・details.py、2026-12-09）
+
+実行: step7 と同じ `prelude.ndjson` を置いてから、`lean Details.lean` と `python3 details.py`。出力は `results-details.txt`。Lean 版と Python 版の出力は一字も違わない（Lean の警告の行を除いて diff で確かめた）。Lean 版は約 2 分半、Python 版は約 2 分かかる。
+
+| step | Lean | Python | 出力 | 解説（Cosense） |
+|---|---|---|---|---|
+| 11 カーネルの細部 | Details.lean（1263 行） | details.py（1658 行） | results-details.txt | [Leanのサブセット step11 カーネルの細部](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step11_%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AB%E3%81%AE%E7%B4%B0%E9%83%A8) |
+
+- 項に let・射影・数の値・文字列の値を足した。数の値は Nat.succ を重ねた値とみなし、Nat.add などは多倍長整数で計算する。文字列の値は String.ofList の形とみなす。等しさに関数の η と構造体の η を足した
+- 測りながら見つけて直したもの 3 つ: (1) 構造体の値が変数のままでも、構成子に射影を並べた形とみなして ι 簡約を進める（BitVec.decEq._proof_1 で見つけた） (2) 再帰子のフィールドの型からも optParam・autoParam の印を外す（Lean.SourceInfo.rec・Lean.ParserDescr.rec が書き出しと違った） (3) 数の値に当てた Nat.succ を数の値に計算する（isValidChar_UInt32 で 55296 < UInt32.size を確かめる計算が燃料を使い切った）
+- `Init.Prelude` で通る宣言は 563 → 1,618（定理 30 → 149）。カーネルが拒んだものは 0。書き出しの再帰子とは 116 個とも同じ。残りの理由は入れ子・opaque・商型だけ
+- 変異 5 つはどれもテストに捕まった。「数の値を 1 つずれてほどく」版は、`Init.Prelude` の計算が 1 時間近くたっても終わらなかったので、`Init.Prelude` では測らない
+- 計画の 11.6「展開の目安（hints）」は作らなかった。速さにだけ効くもので、入れなくても全部の宣言を判定できた
+
+## step12: Init.Prelude を通す（Finish.lean・finish.py、2026-12-09）
+
+実行: step7 と同じ `prelude.ndjson` を置いてから、`lean Finish.lean` と `python3 finish.py`。出力は `results-finish.txt`。Lean 版と Python 版の出力は一字も違わない（diff で確かめた）。Lean 版は約 3 分半、Python 版は約 3 分かかる。別に書かれた検査器 nanoda_bin との突き合わせは `python3 nanoda_compare.py`（出力は `results-nanoda.txt`）。
+
+| step | Lean | Python | 出力 | 解説（Cosense） |
+|---|---|---|---|---|
+| 12 Init.Prelude を通す | Finish.lean（1542 行） | finish.py（1924 行） | results-finish.txt・results-nanoda.txt | [Leanのサブセット step12 Init.Prelude を通す](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step12_Init.Prelude_%E3%82%92%E9%80%9A%E3%81%99) |
+
+- 商型（組み込みの Quot・Quot.mk・Quot.lift・Quot.ind と、Quot.lift・Quot.ind の計算）、opaque（値の型は確かめ、計算では展開しない）、相互の帰納型（型の数だけ動機を受け取る再帰子）、入れ子の帰納型（`List Rose` などを補助の型に置き換えて相互の帰納型として検査し、再帰子の型を元の形に戻す）を足した
+- `Init.Prelude` で通る宣言は 1,618 → 1,840（全部）。カーネルが拒んだものは 0。書き出しの再帰子とは 128 個とも同じ。`Init.Prelude` に相互の帰納型は無く、入れ子は `Lean.Syntax` の 1 つ（`Array Syntax` の中の `List Syntax` と 2 段の入れ子で、再帰子は `Lean.Syntax.rec`・`rec_1`・`rec_2`）。これが通ったことで、依存先が落ちていた 152 個が通った
+- 変異 5 つはどれもテストに捕まった。「相互で自分の型だけを再帰と見る」と「入れ子の再帰子の型を元の形に戻さない」は、`Init.Prelude` でも書き出しの再帰子と 3 個違った。「入れ子を補助の型に置き換えない」は `Lean.Syntax` を正でない位置の出現として拒んだ
+- nanoda_bin（Lean 4.36.0 の toolchain に入っている、Rust で書かれた検査器）にも、テストの書き出しと `Init.Prelude` を検査させた。合格させる書き出し 6 つと `Init.Prelude` は通し、落とさせる書き出し 15 個はどれも拒んだ。ただし nanoda_bin は書き出しの全部を検査し、どれか 1 つを拒むと全体を拒むので、拒んだ宣言が連載の検査器と同じとまでは言えない。実際、step10 の `fx10-loose`・step11 の `fx11-propproj`・観察用の `fx-prop` の 3 本は、書き出しを書き換えた帰納型の行までで切って渡しても同じ所（`src/expr.rs:403`、宇宙変数の数が合わない）で拒んだので、狙った宣言より前の、書き出しの再帰子を確かめる所で止まっている。ほかの落とさせる書き出し 13 本は、狙った宣言の手前までで切って渡すと通したので、狙った宣言かその後ろで拒んでいる
+- 違いが 1 つ見つかった。step7 の観察用の書き出し `fx-prop.ndjson`（Nat の型を Prop に書き換え、再帰子は書き出しのまま残したもの）を、連載の検査器は通し、nanoda_bin は拒む。Prop に置いた Nat は構成子が 2 つなので、再帰子は動機の宇宙を宇宙変数として持たない。書き出しの再帰子は宇宙変数を 1 つ持ったままなので、作り直した再帰子と食い違う。連載の検査器は再帰子を自分で作り、書き出しの再帰子とは比べて記録するだけだが、nanoda_bin は書き出しの再帰子が自分で作ったものと同じことを確かめ、宇宙変数の数（1 と 0）が合わないとして拒む

@@ -1,0 +1,23 @@
+合格させる	export-fixtures/fx.ndjson	通した	
+合格させる	univ-fixtures/fx8.ndjson	通した	
+合格させる	params-fixtures/fx9.ndjson	通した	
+合格させる	index-fixtures/fx10.ndjson	通した	
+合格させる	detail-fixtures/fx11.ndjson	通した	
+合格させる	finish-fixtures/fx12.ndjson	通した	
+落とさせる	export-fixtures/fx-swap.ndjson	拒んだ	src/tc.rs:955:71: assertion failed: self.def_eq(u, v)
+落とさせる	export-fixtures/fx-order.ndjson	拒んだ	src/tc.rs:230:13: declaration not found in infer_const, snd
+落とさせる	export-fixtures/fx-neg.ndjson	拒んだ	src/inductive.rs:765:25: non-positive occurrence
+落とさせる	univ-fixtures/fx8-arity.ndjson	拒んだ	src/expr.rs:403:9: assertion `left == right` failed
+落とさせる	univ-fixtures/fx8-cumul.ndjson	拒んだ	src/tc.rs:955:71: assertion failed: self.def_eq(u, v)
+落とさせる	univ-fixtures/fx8-imax.ndjson	拒んだ	src/tc.rs:955:71: assertion failed: self.def_eq(u, v)
+落とさせる	univ-fixtures/fx8-undecl.ndjson	拒んだ	src/tc.rs:554:13: assertion failed: self.ctx.all_uparams_defined(l, declar_info.uparams)
+落とさせる	params-fixtures/fx9-nonuniform.ndjson	拒んだ	src/inductive.rs:773:21: assertion failed: self.which_valid_ind_app(st, ctor_type_cursor).is_some()
+落とさせる	params-fixtures/fx9-fieldlevel.ndjson	拒んだ	src/inductive.rs:905:17: Constructor argument was too large for the corresponding inductive type
+落とさせる	index-fixtures/fx10-loose.ndjson	拒んだ	src/expr.rs:403:9: assertion `left == right` failed
+落とさせる	detail-fixtures/fx11-letbad.ndjson	拒んだ	src/tc.rs:955:71: assertion failed: self.def_eq(u, v)
+落とさせる	detail-fixtures/fx11-propproj.ndjson	拒んだ	src/expr.rs:403:9: assertion `left == right` failed
+落とさせる	finish-fixtures/fx12-opaque.ndjson	拒んだ	src/tc.rs:955:71: assertion failed: self.def_eq(u, v)
+落とさせる	finish-fixtures/fx12-mutualneg.ndjson	拒んだ	src/inductive.rs:765:25: non-positive occurrence
+落とさせる	finish-fixtures/fx12-nestedneg.ndjson	拒んだ	src/inductive.rs:765:25: non-positive occurrence
+観察	export-fixtures/fx-prop.ndjson	拒んだ	src/expr.rs:403:9: assertion `left == right` failed
+Init.Prelude	prelude.ndjson	通した	
