@@ -4,9 +4,10 @@
 leanchecker は、拒むと「どの宣言を検査していて拒んだか」を出す。落とさせる書き出しは、それが狙った宣言かも見る。
 nanoda_bin と違い、書き出しの番号の振り直しは要らなかったので、書き出しをそのまま渡す。
 """
-import subprocess, pathlib, re
-from nanoda_compare import FIXTURES_POS, FIXTURES_NEG, FIXTURES_OBS
+import subprocess, pathlib, re, sys
 here = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(here))   # 隣の nanoda_compare.py からテストの書き出しの一覧を借りる
+from nanoda_compare import FIXTURES_POS, FIXTURES_NEG, FIXTURES_OBS
 
 # 落とさせる書き出しの狙った宣言（finish.py の negatives と、step7 の fx-order）
 TARGET = {'export-fixtures/fx-swap.ndjson': 'snd_eq', 'export-fixtures/fx-order.ndjson': 'snd_eq',
