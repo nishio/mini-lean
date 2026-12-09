@@ -1,0 +1,23 @@
+合格させる	export-fixtures/fx.ndjson	通した		
+合格させる	univ-fixtures/fx8.ndjson	通した		
+合格させる	params-fixtures/fx9.ndjson	通した		
+合格させる	index-fixtures/fx10.ndjson	通した		
+合格させる	detail-fixtures/fx11.ndjson	通した		
+合格させる	finish-fixtures/fx12.ndjson	通した		
+落とさせる	export-fixtures/fx-swap.ndjson	拒んだ	snd_eq で拒んだ（狙った宣言）	(kernel) declaration type mismatch, 'snd_eq' has type
+落とさせる	export-fixtures/fx-order.ndjson	通した		
+落とさせる	export-fixtures/fx-neg.ndjson	拒んだ	Nat で拒んだ（狙った宣言）	(kernel) arg #1 of 'Nat.succ' has a non positive occurrence of the datatypes being declared
+落とさせる	univ-fixtures/fx8-arity.ndjson	拒んだ	useId で拒んだ（狙った宣言）	(kernel) incorrect number of universe levels parameters for 'myid', #1 expected, #2 provided
+落とさせる	univ-fixtures/fx8-cumul.ndjson	拒んだ	tt で拒んだ（狙った宣言）	(kernel) declaration type mismatch, 'tt' has type
+落とさせる	univ-fixtures/fx8-imax.ndjson	拒んだ	allA で拒んだ（狙った宣言）	(kernel) declaration type mismatch, 'allA' has type
+落とさせる	univ-fixtures/fx8-undecl.ndjson	拒んだ	myid で拒んだ（狙った宣言）	(kernel) invalid reference to undefined universe level parameter 'u'
+落とさせる	params-fixtures/fx9-nonuniform.ndjson	拒んだ	MyList0 で拒んだ（狙った宣言）	(kernel) invalid occurrence of datatype 'MyList0' being declared: it must be applied to the parameters and universe leve
+落とさせる	params-fixtures/fx9-fieldlevel.ndjson	拒んだ	Box1 で拒んだ（狙った宣言）	(kernel) universe level of type_of(arg #2) of 'Box1.mk' is too big for the corresponding inductive datatype
+落とさせる	index-fixtures/fx10-loose.ndjson	拒んだ	w5snd で拒んだ（狙った宣言）	(kernel) incorrect number of universe levels parameters for 'W5.rec', #0 expected, #1 provided
+落とさせる	detail-fixtures/fx11-letbad.ndjson	拒んだ	letUnused で拒んだ（狙った宣言）	(kernel) let-declaration type mismatch 'x'
+落とさせる	detail-fixtures/fx11-propproj.ndjson	拒んだ	MyBox.n で拒んだ（狙った宣言）	(kernel) invalid projection
+落とさせる	finish-fixtures/fx12-opaque.ndjson	拒んだ	secret_refl で拒んだ（狙った宣言）	(kernel) declaration type mismatch, 'secret_refl' has type
+落とさせる	finish-fixtures/fx12-mutualneg.ndjson	拒んだ	Tree で拒んだ（狙った宣言）	(kernel) arg #1 of 'Forest.cons' has a non positive occurrence of the datatypes being declared
+落とさせる	finish-fixtures/fx12-nestedneg.ndjson	拒んだ	Rose で拒んだ（狙った宣言）	(kernel) arg #1 of 'Rose.node' has a non positive occurrence of the datatypes being declared
+観察	export-fixtures/fx-prop.ndjson	拒んだ	宣言の名前なし	Invalid recursor Nat.rec
+Init.Prelude	prelude.ndjson	通した		
