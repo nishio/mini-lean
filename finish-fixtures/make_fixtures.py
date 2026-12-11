@@ -86,4 +86,21 @@ extra = [{'ie': n, 'forallE': {'binderInfo': 'default', 'name': 0, 'type': f1['f
 node['type'] = n + 1
 rn[j:j] = extra
 write('fx12-nestedneg.ndjson', rn)
+# 4. List.nil の型の引数 {α : Type u} を {α : Type (u+1)} にする。構成子の型の引数が、帰納型の型の引数と違う（12.8 の 1）
+cp = export(['roseSize_ex'])
+j = find_ind(cp, 'List')
+t = names(cp)
+nil = next(c for c in cp[j]['inductive']['ctors'] if t[c['name']] == 'List.nil')
+f1 = by_ie(cp, nil['type'])               # Π {α : Type u}, List α
+lv = next(o for o in cp if o.get('ie') == f1['forallE']['type'])['sort']   # Type u の宇宙 u+1
+il = new_index(cp, 'il')
+n = new_index(cp, 'ie')
+extra = [{'il': il, 'succ': lv}, {'ie': n, 'sort': il},
+         {'ie': n + 1, 'forallE': dict(f1['forallE'], type=n)}]
+nil['type'] = n + 1
+cp[j:j] = extra
+write('fx12-ctorparam.ndjson', cp)
+
+# 5. step13: インスタンスを通した 2 ^ 64 など（通るはず。直す前の連載の検査器は、計算の深さの上限に届いて拒んでいた）
+write('fx13-natpow.ndjson', export(['pow64', 'sub_add_pow32']))
 print('ok')

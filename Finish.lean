@@ -317,6 +317,12 @@ block の型 I_0 … I_{T-1}（型の引数 ps は共通、添字 is_j は型ご
 再帰するフィールド a : I_k ps e' の帰納法の仮定は `motive_k e' a`。
 型が 1 つなら（T = 1）、step10 までの再帰子と同じ形になる。 -/
 
+/-- t の外側の Π を n 個そのまま残し、中身を body にする（Π が n 個ないときは t のまま）。12.7 で足した -/
+def keepPis : Nat → Term → Term → Term
+  | 0, _, body => body
+  | n + 1, .pi a b, body => .pi a (keepPis n b body)
+  | _, t, _ => t
+
 /-- 外側の Π を n 個はがした中身（はがした束縛は、中身の 0 … n-1 番として残る） -/
 def stripPis : Nat → Term → Term
   | 0, t => t
@@ -604,6 +610,9 @@ def natPred : String → Option (Nat → Nat → Bool)
   | "Nat.ble" => some (· ≤ ·)
   | _ => none
 
+/-- reduceNat で計算する関数か -/
+def isNatOp (n : String) : Bool := (natBinop n).isSome || (natPred n).isSome
+
 /-- 数の値を 1 段ほどく: 0 は Nat.zero、n + 1 は Nat.succ n -/
 def natLitToCtor (_m : Mutant) (n : Nat) : Term :=
   if n = 0 then .const "Nat.zero" []
@@ -660,6 +669,8 @@ partial def whnf (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (t : Te
       | f' =>
         let t' := Term.app f' x
         let (h, args) := spine t'
+        let natOp := match h with | .const n _ => isNatOp n | _ => false
+        if natOp then whnfNatOp m env fuel ctx t t' h args else
         match quotReduce m env fuel ctx h args with
         | some q => whnf m env fuel ctx q
         | none =>
@@ -696,6 +707,7 @@ partial def whnf (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (t : Te
       else .proj I k s
     | _ => .proj I k s
   | fuel + 1, .const n us =>
+    if isNatOp n then .const n us else  -- 引数がそろうまで展開しない（whnfNatOp で展開する）
     match env.get? n with
     | some d =>
       match d.kind, d.value with
@@ -704,6 +716,27 @@ partial def whnf (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (t : Te
       | _, _ => .const n us
     | none => .const n us
   | _ + 1, t => t
+
+/-- whnf で、関数の側を計算したら頭が Nat.add などになったとき。引数が 2 つそろってから、多倍長整数で計算できるかを見る。
+計算できないときだけ定義を展開する（引数がそろう前に展開すると、1 ずつ数えることになる）。fuel は 1 減らしたもの -/
+partial def whnfNatOp (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (t t' h : Term)
+    (args : List Term) : Term :=
+  match h with
+  | .const n us =>
+    if args.length < 2 then t'
+    else
+      let again := match (spine t).1 with   -- t の頭が同じなら、reduceNat はもう試した
+        | .const n0 _ => n0 != n
+        | _ => true
+      match (if again then reduceNat m env fuel ctx t' else none) with
+      | some r => r
+      | none =>
+        match env.get? n with
+        | some d => match d.value with
+          | some v => whnf m env fuel ctx (ap (instUniv d.lparams us v) args)
+          | none => t'
+        | none => t'
+  | _ => t'
 
 /-- 商型の計算: Quot.lift f h (Quot.mk r a) は f a、Quot.ind h (Quot.mk r a) は h a -/
 partial def quotReduce (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (h : Term) (args : List Term) :
@@ -844,6 +877,7 @@ partial def isDefEq (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (s t
   | 0 => false
   | fuel + 1 =>
     if s = t then true
+    else if sameHeadArgs m env fuel ctx s t then true
     else
       let irrel : Bool :=
         match proofType m env fuel ctx s, proofType m env fuel ctx t with
@@ -871,6 +905,24 @@ partial def isDefEq (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (s t
         | some r => r
         | none => defEqFallback m env fuel ctx s2 t2 || defEqFallback m env fuel ctx t2 s2
 
+/-- 両側が、同じ定義の定数を頭にした関数適用なら、展開する前に引数どうしを比べる。等しければ両側は等しい。
+等しくなくても、まだ等しくないとは言えない（展開すれば等しくなることがある）ので、false は「この近道では決まらない」 -/
+partial def sameHeadArgs (m : Mutant) (env : Env) (f : Nat) (ctx : List Term) (s t : Term) : Bool :=
+  match s, t with
+  | .app _ _, .app _ _ =>
+    match spine s, spine t with
+    | (.const a us, xs), (.const b vs, ys) =>
+      if a = b && xs.length = ys.length && us.length = vs.length then
+        match env.get? a with
+        | some d =>
+          match d.kind, d.value with
+          | .defn, some _ => eqLs m us vs && (xs.zip ys).all fun (x, y) => isDefEq m env f ctx x y
+          | _, _ => false
+        | none => false
+      else false
+    | _, _ => false
+  | _, _ => false
+
 /-- 形がそろわないときに試す: 数と文字列の値をほどく、関数の η、構造体の η -/
 partial def defEqFallback (m : Mutant) (env : Env) (f : Nat) (ctx : List Term) (s t : Term) : Bool :=
   match s, t with
@@ -885,7 +937,7 @@ partial def defEqFallback (m : Mutant) (env : Env) (f : Nat) (ctx : List Term) (
     match t with
     | .lam _ _ => false
     | _ => isDefEq m env f (a :: ctx) b (.app (shift 1 0 t) (.var 0))
-  | s, t => structEta m env f ctx s t
+  | s, t => structEta m env f ctx s t || unitLike m env f ctx s t
 
 /-- 構造体の η: c ps a1 … ak と t は、各 aj と「t の j 番目の射影」が等しければ等しい -/
 partial def structEta (m : Mutant) (env : Env) (f : Nat) (ctx : List Term) (s t : Term) : Bool :=
@@ -910,6 +962,26 @@ partial def structEta (m : Mutant) (env : Env) (f : Nat) (ctx : List Term) (s t 
               | _ => false
         | _ => false
       | none => false
+    | _ => false
+
+/-- フィールドの無い構造体（Unit など）の値は、型が等しければどれも等しい。
+本物の Lean のカーネルの is_def_eq_unit_like（src/kernel/type_checker.cpp）にあたる。12.7 で足した -/
+partial def unitLike (m : Mutant) (env : Env) (f : Nat) (ctx : List Term) (s t : Term) : Bool :=
+  match inferOnly m env f ctx s with
+  | .error _ => false
+  | .ok ts0 =>
+    let ts := whnf m env f ctx ts0
+    match spine ts with
+    | (.const I _, _) =>
+      if !structLike env I then false
+      else
+        match (ctorsOf env I).head? >>= env.get? with
+        | none => false
+        | some c =>
+          if (unpi c.type).1.length != numParams env I then false
+          else match inferOnly m env f ctx t with
+            | .error _ => false
+            | .ok tt => isDefEq m env f ctx ts tt
     | _ => false
 
 end
@@ -1018,7 +1090,32 @@ def checkUnivParams (lparams : List String) (ts : List Term) (name : String) : E
   | some p => .error s!"{name} に宣言していない宇宙変数 {p} がある"
   | none => .ok ()
 
-def addDecl (m : Mutant) (env : Env) (d : Decl) : Except String Env := do
+/-- 商型の 4 つの定数の宇宙変数と型。本物の Lean のカーネルは、これを自分で組み立て、書き出しの型は使わない
+（Lean 4.36.0 の src/kernel/quot.cpp の add_quot）。12.7 で足した -/
+def quotType (kind : String) : Except String (List String × Term) :=
+  let u := Level.param "u"; let v := Level.param "v"; let prop := Term.sort .zero
+  let rel := Term.pi (.var 0) (.pi (.var 1) prop)            -- α → α → Prop（α は 0 番）
+  let quot (a r : Term) := Term.app (.app (.const "Quot" [u]) a) r
+  match kind with
+  | "type" => .ok (["u"], .pi (.sort u) (.pi rel (.sort u)))
+  | "ctor" => .ok (["u"], .pi (.sort u) (.pi rel (.pi (.var 1) (quot (.var 2) (.var 1)))))
+  | "lift" =>
+    let h := Term.pi (.var 3) (.pi (.var 4) (.pi (.app (.app (.var 4) (.var 1)) (.var 0))
+      (.app (.app (.app (.const "Eq" [v]) (.var 4)) (.app (.var 3) (.var 2))) (.app (.var 3) (.var 1)))))
+    .ok (["u", "v"], .pi (.sort u) (.pi rel (.pi (.sort v) (.pi (.pi (.var 2) (.var 1)) (.pi h (.pi (quot (.var 4) (.var 3)) (.var 3)))))))
+  | "ind" =>
+    let mk := Term.pi (.var 2) (.app (.var 1) (.app (.app (.app (.const "Quot.mk" [u]) (.var 3)) (.var 2)) (.var 0)))
+    .ok (["u"], .pi (.sort u) (.pi rel (.pi (.pi (quot (.var 1) (.var 0)) prop) (.pi mk (.pi (quot (.var 3) (.var 2)) (.app (.var 2) (.var 0)))))))
+  | k => .error s!"商型の組み込みに {k} は無い"
+
+def addDecl (m : Mutant) (env : Env) (d0 : Decl) : Except String Env := do
+  -- 商型の 4 つは、書き出しの型を使わず、本物の Lean のカーネルと同じ型を自分で組み立てる。Eq が先に要る
+  let d ← match d0.kind with
+    | .quot k => do
+      if (env.get? "Eq").isNone then throw "商型を足す前に Eq が要る"
+      let (ps, ty) ← quotType k
+      pure { d0 with type := ty, lparams := ps }
+    | _ => pure d0
   if (env.get? d.name).isSome then throw s!"{d.name} はもうある"
   checkUnivParams d.lparams (d.type :: d.value.toList) d.name
   let _ ← asSortW m env fuel [] (← infer m env fuel [] d.type)
@@ -1110,7 +1207,8 @@ def elimNested (m : Mutant) (env : Env) (i : IndDecl) : Except String (IndDecl �
     for (c, cty) in t.ctors do
       let (r, aux') ← replaceNested env names selfUs np auxes np (stripPis np cty)
       auxes := aux'
-      ctors := ctors ++ [(c, piAll pts r)]
+      -- 構成子の型の引数は、構成子の型のものを残す（帰納型の型の引数と同じかは addInd が確かめる）
+      ctors := ctors ++ [(c, keepPis np cty r)]
     newTypes := newTypes ++ [⟨t.name, t.ni, t.type, ctors⟩]
   let mut infos : List (String × AuxOf) := []
   let mut k := 0
@@ -1135,6 +1233,14 @@ def elimNested (m : Mutant) (env : Env) (i : IndDecl) : Except String (IndDecl �
     k := k + 1
   return (⟨i.lparams, np, newTypes⟩, infos)
 
+/-- 型の引数の型 bs を、帰納型の型の引数の型 pts と（計算して）比べ、最初に違う番号を返す。
+本物の Lean のカーネルは is_def_eq で比べる（src/kernel/inductive.cpp）。12.7 で字面の比べから変えた -/
+def paramMismatch (m : Mutant) (env : Env) (bs pts : List Term) : Option Nat :=
+  (List.range pts.length).find? fun j =>
+    match bs[j]?, pts[j]? with
+    | some b, some p => !isDefEq m env fuel (pts.take j).reverse b p
+    | _, _ => true
+
 def addInd (m : Mutant) (env : Env) (i0 : IndDecl) : Except String Env := do
   let (i, auxes) ← elimNested m env i0
   let block := i.types.map (·.name)
@@ -1158,7 +1264,7 @@ def addInd (m : Mutant) (env : Env) (i0 : IndDecl) : Except String Env := do
       pts? := some (allBs.take i.np)
       univ := u
     | some p =>
-      if allBs.take i.np != p || !eqL m u univ then throw s!"{t.name} の型の引数か入る宇宙が、{I0} と違う"
+      if (paramMismatch m env (allBs.take i.np) p).isSome || !eqL m u univ then throw s!"{t.name} の型の引数か入る宇宙が、{I0} と違う"
     let recName := if jdx < nOrig then t.name ++ ".rec" else s!"{I0}.rec_{jdx - nOrig + 1}"
     indDecls := indDecls ++ [⟨t.name, .ind (t.ctors.map (·.1)) i.np t.ni block recName (auxes.lookup t.name),
       t.type, none, i.lparams⟩]
@@ -1171,8 +1277,7 @@ def addInd (m : Mutant) (env : Env) (i0 : IndDecl) : Except String Env := do
       let (bs, r) := unpi cty
       if bs.length < i.np then throw s!"{c} が型の引数を受け取らない"
       -- 型の引数の型が、帰納型の型の引数と同じか
-      for j in List.range i.np do
-        if bs[j]? != pts[j]? then throw s!"{c} の {j} 番目の型の引数が {t.name} と違う"
+      if let some j := paramMismatch m env1 bs pts then throw s!"{c} の {j} 番目の型の引数が {t.name} と違う"
       let fields := bs.drop i.np
       let k := fields.length
       -- 結果が I ps e1 … e_ni（型の引数はそのまま、添字は block の型を含まない式）か
@@ -1349,7 +1454,7 @@ def passed (st : State) (n : String) : Bool :=
   | some x => x.root.isNone
   | none => false
 
-/-- 自分で作った再帰子の型を、書き出しの再帰子の型と比べる（一字一句同じか） -/
+/-- 自分で作った再帰子を、書き出しの再帰子と比べる（型が一字一句同じか、k の印が同じか） -/
 def compareRecs (m : Mutant) (st : State) (I : String) (recs : List Json) : State :=
   let t := st.tables
   recs.foldl (fun st r =>
@@ -1359,7 +1464,13 @@ def compareRecs (m : Mutant) (st : State) (I : String) (recs : List Json) : Stat
     -- 再帰子の名前から、block のどの型の再帰子かを探す（Rose.rec_1 は補助の型の再帰子）
     let same := match (blockOf st.env I).find? (fun Ij => recNameOf st.env Ij == rn) with
       | some Ik => us.length == recArity st.env Ik &&
-        (match theirs with | .ok th => recType m st.env Ik us == th | .error _ => false)
+        (match theirs with | .ok th => recType m st.env Ik us == th | .error _ => false) &&
+        -- K のような簡約をしてよいかの印も比べる（本物の Lean は再帰子を丸ごと比べる。12.7 で足した）
+        (match st.env.get? rn with
+          | some d => match d.kind with
+            | .recur _ _ k => k == ((jget r "k").getBool?.toOption.getD false)
+            | _ => false
+          | none => false)
       | none => false
     { st with recChecks := st.recChecks.push (rn, same) }) st
 
@@ -1390,7 +1501,8 @@ def readDecl (m : Mutant) (st : State) (o : Json) : State :=
       let name := nm (jget v "name")
       let ps := (jarr (jget v "levelParams")).toList.map nm
       let ty := lookExpr t (jget v "type")
-      settle m st "商型" [name] none [ty] fun _ => .decl ⟨name, .quot (jstr (jget v "kind")), orSort ty, none, ps⟩
+      -- 型は addDecl が組み立てるので、書き出しの型の中の定数には依存しない（12.7 で [ty] から変えた）
+      settle m st "商型" [name] none [] fun _ => .decl ⟨name, .quot (jstr (jget v "kind")), orSort ty, none, ps⟩
     else if jhas o "inductive" then
       let v := jget o "inductive"
       let types := jarr (jget v "types")
@@ -1432,7 +1544,8 @@ def readExport (m : Mutant) (lines : Array String) : State :=
 /-! ## 16. テストと、カーネルを壊した版 -/
 
 def positives : List (String × String × List String) :=
-  [ ("商型・opaque・相互・入れ子を使う定義と定理", "finish-fixtures/fx12.ndjson",
+  [ ("インスタンスを通した 2 ^ 64 などの数の計算", "finish-fixtures/fx13-natpow.ndjson", ["pow64", "sub_add_pow32"])
+  , ("商型・opaque・相互・入れ子を使う定義と定理", "finish-fixtures/fx12.ndjson",
       ["Quot", "Quot.mk", "Quot.lift", "Quot.ind", "isOdd", "isOdd_mk", "quot_ind_ex", "secret", "secret_refl",
        "IsEven", "IsOdd", "even_two", "Tree", "Forest", "treeSize", "treeSize_ex", "Rose", "roseSize", "roseSize_ex",
        "IsEven.casesOn", "Tree.casesOn", "Rose.casesOn"])
@@ -1455,6 +1568,7 @@ def negatives : List (String × String × String) :=
   [ ("opaque を展開しないと示せない定理", "finish-fixtures/fx12-opaque.ndjson", "secret_refl")
   , ("相互の帰納型で、別の型が正でない位置に出る", "finish-fixtures/fx12-mutualneg.ndjson", "Tree")
   , ("入れ子の所が正でない位置に出る", "finish-fixtures/fx12-nestedneg.ndjson", "Rose")
+  , ("構成子の型の引数が、帰納型の型の引数と違う", "finish-fixtures/fx12-ctorparam.ndjson", "List")
   , ("step11: let の値の型が合わない", "detail-fixtures/fx11-letbad.ndjson", "letUnused")
   , ("step11: 命題の構造体から数を射影する", "detail-fixtures/fx11-propproj.ndjson", "MyBox.n")
   , ("step10: フィールドが添字にそのまま出ない命題からの除去", "index-fixtures/fx10-loose.ndjson", "w5snd")
@@ -1531,7 +1645,7 @@ def main : IO Unit := do
     let same := (st.recChecks.toList.filter (·.2)).length
     IO.println s!"  Init.Prelude で通った宣言: {(st.results.toList.filter (·.root.isNone)).length}、書き出しと同じ再帰子: {same}/{st.recChecks.size}"
   IO.println "観察"
-  for (_, f, x) in negatives.take 3 do
+  for (_, f, x) in negatives.take 4 do
     IO.println s!"  正しいカーネルで {f} の {x}: {describe (readExport .correct (← fixture f)) x}"
   IO.println s!"Init.Prelude（prelude.ndjson、{prelude.size} 行）を正しいカーネルで"
   for l in report (readExport .correct prelude) do

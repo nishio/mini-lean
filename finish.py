@@ -545,6 +545,17 @@ def uniformAt(block: tuple, np_: int, depth: int, a: Term) -> bool:
 # 型が 1 つなら（T = 1）、step10 までの再帰子と同じ形になる。
 
 
+def keepPis(n: int, t: Term, body: Term) -> Term:
+    """t の外側の Π を n 個そのまま残し、その中身を body にする（Π が n 個ないときは t のまま）。12.7 で足した"""
+    match t:
+        case _ if n == 0:
+            return body
+        case Pi(a, b):
+            return Pi(a, keepPis(n - 1, b, body))
+        case _:
+            return t
+
+
 def stripPis(n: int, t: Term) -> Term:
     """外側の Π を n 個はがした中身（はがした束縛は、中身の 0 … n-1 番として残る）"""
     for _ in range(n):
@@ -891,6 +902,11 @@ def reduceNat(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term 
     return NatLit(NAT_BINOPS[h.n](a, b))
 
 
+def isNatOp(n: str) -> bool:
+    """reduceNat で計算する関数か"""
+    return n in NAT_BINOPS or n in NAT_PREDS
+
+
 def structLike(env: Env, I: str) -> bool:
     """構成子が 1 つで添字の無い帰納型（構造体）か"""
     d = env_get(env, I)
@@ -969,6 +985,8 @@ def whnf(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term:
                 case f2:
                     t2 = App(f2, x)
                     h, args = spine(t2)
+                    if isinstance(h, Const) and isNatOp(h.n):
+                        return whnfNatOp(m, env, f1, ctx, t, t2, h, args)
                     q = quotReduce(m, env, f1, ctx, h, args)
                     if q is not None:
                         return whnf(m, env, f1, ctx, q)
@@ -1007,6 +1025,8 @@ def whnf(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term:
                 return whnf(m, env, f1, ctx, args[np_ + k])
             return t
         case Const(n, us):
+            if isNatOp(n):
+                return t            # 引数がそろうまで展開しない（whnfNatOp で展開する）
             d = env_get(env, n)
             if d is not None and (d.kind == Kind.defn or (m == opaqueUnfold and d.kind == Kind.opq)) \
                     and d.value is not None:
@@ -1015,6 +1035,22 @@ def whnf(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term:
             return t
         case _:
             return t
+
+
+def whnfNatOp(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term, t2: Term, h: Const, args: list[Term]) -> Term:
+    """whnf で、関数の側を計算したら頭が Nat.add などになったとき。引数が 2 つそろってから、多倍長整数で計算できるかを見る。
+    計算できないときだけ定義を展開する（引数がそろう前に展開すると、1 ずつ数えることになる）。fuel は 1 減らしたもの"""
+    if len(args) < 2:
+        return t2
+    h0 = spine(t)[0]
+    if not (isinstance(h0, Const) and h0.n == h.n):    # t の頭が同じなら、reduceNat はもう試した
+        r = reduceNat(m, env, fuel, ctx, t2)
+        if r is not None:
+            return r
+    d = env_get(env, h.n)
+    if d is None or d.value is None:
+        return t2
+    return whnf(m, env, fuel, ctx, ap(instUniv(d.lparams, h.us, d.value), args))
 
 
 def quotReduce(m: Mutant, env: Env, fuel: int, ctx: list[Term], h: Term, args: list[Term]) -> Term | None:
@@ -1162,6 +1198,8 @@ def isDefEq(m: Mutant, env: Env, fuel: int, ctx: list[Term], s: Term, t: Term) -
     if s == t:
         return True
     f = fuel - 1
+    if isinstance(s, App) and isinstance(t, App) and sameHeadArgs(m, env, f, ctx, s, t):
+        return True
     match proofType(m, env, f, ctx, s), proofType(m, env, f, ctx, t):
         case ts, tt if ts is not None and tt is not None:
             if isDefEq(m, env, f, ctx, ts, tt):
@@ -1197,6 +1235,20 @@ def isDefEq(m: Mutant, env: Env, fuel: int, ctx: list[Term], s: Term, t: Term) -
     return defEqFallback(m, env, f, ctx, s2, t2) or defEqFallback(m, env, f, ctx, t2, s2)
 
 
+def sameHeadArgs(m: Mutant, env: Env, f: int, ctx: list[Term], s: Term, t: Term) -> bool:
+    """両側が、同じ定義の定数を頭にした関数適用なら、展開する前に引数どうしを比べる。等しければ両側は等しい。
+    等しくなくても、まだ等しくないとは言えない（展開すれば等しくなることがある）ので、False は「この近道では決まらない」"""
+    hs, xs = spine(s)
+    ht, ys = spine(t)
+    if not (isinstance(hs, Const) and isinstance(ht, Const) and hs.n == ht.n and len(xs) == len(ys)
+            and len(hs.us) == len(ht.us)):
+        return False
+    d = env_get(env, hs.n)
+    if d is None or d.kind != Kind.defn or d.value is None:
+        return False
+    return all(eqL(m, u, v) for u, v in zip(hs.us, ht.us)) and all(isDefEq(m, env, f, ctx, x, y) for x, y in zip(xs, ys))
+
+
 def defEqFallback(m: Mutant, env: Env, f: int, ctx: list[Term], s: Term, t: Term) -> bool:
     """形がそろわないときに試す: 数と文字列の値をほどく、関数の η、構造体の η"""
     if isinstance(s, NatLit) and not isinstance(t, NatLit):
@@ -1221,7 +1273,26 @@ def defEqFallback(m: Mutant, env: Env, f: int, ctx: list[Term], s: Term, t: Term
                 th, _ = spine(tt)
                 if isinstance(th, Const) and th.n == I and len(args) > np_:
                     return all(isDefEq(m, env, f, ctx, a, Proj(I, j, t)) for j, a in enumerate(args[np_:]))
-    return False
+    return unitLike(m, env, f, ctx, s, t)
+
+
+def unitLike(m: Mutant, env: Env, f: int, ctx: list[Term], s: Term, t: Term) -> bool:
+    """フィールドの無い構造体（Unit など）の値は、型が等しければどれも等しい。
+    本物の Lean のカーネルの is_def_eq_unit_like（src/kernel/type_checker.cpp）にあたる。12.7 で足した"""
+    try:
+        ts = whnf(m, env, f, ctx, inferOnly(m, env, f, ctx, s))
+    except TypeCheckError:
+        return False
+    h, _ = spine(ts)
+    if not isinstance(h, Const) or not structLike(env, h.n):
+        return False
+    c = env_get(env, indKind(env, h.n).ctors[0])
+    if c is None or len(unpi(c.type)[0]) != numParams(env, h.n):
+        return False
+    try:
+        return isDefEq(m, env, f, ctx, ts, inferOnly(m, env, f, ctx, t))
+    except TypeCheckError:
+        return False
 
 
 def fits(m: Mutant, env: Env, fuel: int, ctx: list[Term], actual: Term, expected: Term) -> bool:
@@ -1363,7 +1434,8 @@ def elimNested(m: Mutant, env: Env, i: IndDecl) -> tuple[IndDecl, list]:
     newTypes = []
     for t in i.types:
         newTypes.append(IndType(t.name, t.ni, t.type,
-                                [(c, piAll(pts, replace(stripPis(np_, cty), np_))) for c, cty in t.ctors]))
+                                # 構成子の型の引数は、構成子の型のものを残す（帰納型の型の引数と同じかは addInd が確かめる）
+                                [(c, keepPis(np_, cty, replace(stripPis(np_, cty), np_))) for c, cty in t.ctors]))
     k = 0
     while k < len(auxes):
         A, J, Jus, asP, _ = auxes[k]
@@ -1392,6 +1464,15 @@ def elimNested(m: Mutant, env: Env, i: IndDecl) -> tuple[IndDecl, list]:
     return IndDecl(i.lparams, np_, newTypes), auxes
 
 
+def paramMismatch(m: Mutant, env: Env, bs: list[Term], pts: list[Term]) -> int | None:
+    """型の引数の型 bs を、帰納型の型の引数の型 pts と（計算して）比べ、最初に違う番号を返す。
+    本物の Lean のカーネルは is_def_eq で比べる（src/kernel/inductive.cpp）。12.7 で字面の比べから変えた"""
+    for j, p in enumerate(pts):
+        if j >= len(bs) or not isDefEq(m, env, fuel, list(reversed(pts[:j])), bs[j], p):
+            return j
+    return None
+
+
 def addInd(m: Mutant, env: Env, i0: IndDecl) -> Env:
     i, auxes = elimNested(m, env, i0)
     block = tuple(t.name for t in i.types)
@@ -1412,7 +1493,7 @@ def addInd(m: Mutant, env: Env, i0: IndDecl) -> Env:
             raise TypeCheckError(f"{t.name} の型が、型の引数と添字の後で Sort になっていない")
         if pts is None:
             pts, univ = allBs[:i.np], body.u
-        elif allBs[:i.np] != pts or not eqL(m, body.u, univ):
+        elif paramMismatch(m, env, allBs[:i.np], pts) is not None or not eqL(m, body.u, univ):
             raise TypeCheckError(f"{t.name} の型の引数か入る宇宙が、{block[0]} と違う")
         recName = (t.name + ".rec") if jdx < nOrig else f"{block[0]}.rec_{jdx - nOrig + 1}"
         indDecls.append(Decl(t.name, Ind(tuple(c for c, _ in t.ctors), i.np, t.ni, block, recName,
@@ -1425,9 +1506,9 @@ def addInd(m: Mutant, env: Env, i0: IndDecl) -> Env:
             bs, r = unpi(cty)
             if len(bs) < i.np:
                 raise TypeCheckError(f"{c} が型の引数を受け取らない")
-            for j in range(i.np):
-                if bs[j] != pts[j]:
-                    raise TypeCheckError(f"{c} の {j} 番目の型の引数が {t.name} と違う")
+            j = paramMismatch(m, env1, bs, pts)
+            if j is not None:
+                raise TypeCheckError(f"{c} の {j} 番目の型の引数が {t.name} と違う")
             fields = bs[i.np:]
             k = len(fields)
             h, xs = spine(r)
@@ -1527,7 +1608,33 @@ def checkUnivParams(lparams: tuple, ts: list[Term], name: str) -> None:
             raise TypeCheckError(f"{name} に宣言していない宇宙変数 {p} がある")
 
 
+def quotType(kind: str) -> tuple[tuple, Term]:
+    """商型の 4 つの定数の宇宙変数と型。本物の Lean のカーネルは、これを自分で組み立て、書き出しの型は使わない
+    （Lean 4.36.0 の src/kernel/quot.cpp の add_quot）。12.7 で足した"""
+    u, v, prop = LParam("u"), LParam("v"), Sort(LZero())
+    rel = Pi(Var(0), Pi(Var(1), prop))                      # α → α → Prop（α は 0 番）
+    quot = lambda a, r: App(App(Const("Quot", (u,)), a), r)
+    if kind == "type":   # Quot.{u} : {α : Sort u} → (α → α → Prop) → Sort u
+        return ("u",), Pi(Sort(u), Pi(rel, Sort(u)))
+    if kind == "ctor":   # Quot.mk.{u} : {α : Sort u} → (r : α → α → Prop) → α → Quot r
+        return ("u",), Pi(Sort(u), Pi(rel, Pi(Var(1), quot(Var(2), Var(1)))))
+    if kind == "lift":   # Quot.lift.{u, v} : {α} → {r} → {β : Sort v} → (f : α → β) → (∀ a b, r a b → f a = f b) → Quot r → β
+        h = Pi(Var(3), Pi(Var(4), Pi(App(App(Var(4), Var(1)), Var(0)),
+                                     App(App(App(Const("Eq", (v,)), Var(4)), App(Var(3), Var(2))), App(Var(3), Var(1))))))
+        return ("u", "v"), Pi(Sort(u), Pi(rel, Pi(Sort(v), Pi(Pi(Var(2), Var(1)), Pi(h, Pi(quot(Var(4), Var(3)), Var(3)))))))
+    if kind == "ind":    # Quot.ind.{u} : {α} → {r} → {β : Quot r → Prop} → (∀ a, β (Quot.mk r a)) → ∀ q, β q
+        mk = Pi(Var(2), App(Var(1), App(App(App(Const("Quot.mk", (u,)), Var(3)), Var(2)), Var(0))))
+        return ("u",), Pi(Sort(u), Pi(rel, Pi(Pi(quot(Var(1), Var(0)), prop), Pi(mk, Pi(quot(Var(3), Var(2)), App(Var(2), Var(0)))))))
+    raise TypeCheckError(f"商型の組み込みに {kind} は無い")
+
+
 def addDecl(m: Mutant, env: Env, d: Decl) -> Env:
+    if isinstance(d.kind, QuotK):
+        # 商型の 4 つは、書き出しの型を使わず、本物の Lean のカーネルと同じ型を自分で組み立てる。Eq が先に要る
+        if env_get(env, "Eq") is None:
+            raise TypeCheckError("商型を足す前に Eq が要る")
+        ps, ty = quotType(d.kind.kind)
+        d = Decl(d.name, d.kind, ty, None, ps)
     if env_get(env, d.name) is not None:
         raise TypeCheckError(f"{d.name} はもうある")
     checkUnivParams(d.lparams, [d.type] + ([d.value] if d.value is not None else []), d.name)
@@ -1730,7 +1837,8 @@ def readDecl(m: Mutant, st: State, o: dict) -> None:
         name = t.names[v["name"]]
         ps = tuple(t.names[x] for x in v["levelParams"])
         ty = e[v["type"]]
-        settle(m, st, "商型", [name], None, [ty], lambda: Decl(name, QuotK(v["kind"]), ty, None, ps))
+        # 型は addDecl が組み立てるので、書き出しの型の中の定数には依存しない（12.7 で [ty] から変えた）
+        settle(m, st, "商型", [name], None, [], lambda: Decl(name, QuotK(v["kind"]), ty, None, ps))
         return
     if "inductive" in o:
         v = o["inductive"]
@@ -1751,7 +1859,7 @@ def readDecl(m: Mutant, st: State, o: dict) -> None:
 
 
 def compareRecs(m: Mutant, st: State, I: str, recs: list[dict]) -> None:
-    """自分で作った再帰子の型を、書き出しの再帰子の型と比べる（一字一句同じか）"""
+    """自分で作った再帰子を、書き出しの再帰子と比べる（型が一字一句同じか、k の印が同じか）"""
     t = st.tables
     for r in recs:
         rn = t.names[r["name"]]
@@ -1759,6 +1867,9 @@ def compareRecs(m: Mutant, st: State, I: str, recs: list[dict]) -> None:
         theirs = t.exprs[r["type"]]
         Ik = next((Ij for Ij in blockOf(st.env, I) if indKind(st.env, Ij).recName == rn), None)
         same = Ik is not None and len(us) == recArity(st.env, Ik) and recType(m, st.env, Ik, us) == theirs
+        # K のような簡約をしてよいかの印も比べる（本物の Lean は再帰子を丸ごと比べる。12.7 で足した）
+        d = env_get(st.env, rn)
+        same = same and d is not None and isinstance(d.kind, Recur) and d.kind.k == r["k"]
         st.recChecks.append((rn, same))
 
 
@@ -1794,6 +1905,7 @@ def fixture(name: str) -> list[str]:
 
 
 positives = [
+    ("インスタンスを通した 2 ^ 64 などの数の計算", "finish-fixtures/fx13-natpow.ndjson", ["pow64", "sub_add_pow32"]),
     ("商型・opaque・相互・入れ子を使う定義と定理", "finish-fixtures/fx12.ndjson",
      ["Quot", "Quot.mk", "Quot.lift", "Quot.ind", "isOdd", "isOdd_mk", "quot_ind_ex", "secret", "secret_refl",
       "IsEven", "IsOdd", "even_two", "Tree", "Forest", "treeSize", "treeSize_ex", "Rose", "roseSize", "roseSize_ex",
@@ -1818,6 +1930,7 @@ negatives = [
     ("opaque を展開しないと示せない定理", "finish-fixtures/fx12-opaque.ndjson", "secret_refl"),
     ("相互の帰納型で、別の型が正でない位置に出る", "finish-fixtures/fx12-mutualneg.ndjson", "Tree"),
     ("入れ子の所が正でない位置に出る", "finish-fixtures/fx12-nestedneg.ndjson", "Rose"),
+    ("構成子の型の引数が、帰納型の型の引数と違う", "finish-fixtures/fx12-ctorparam.ndjson", "List"),
     ("step11: let の値の型が合わない", "detail-fixtures/fx11-letbad.ndjson", "letUnused"),
     ("step11: 命題の構造体から数を射影する", "detail-fixtures/fx11-propproj.ndjson", "MyBox.n"),
     ("step10: フィールドが添字にそのまま出ない命題からの除去", "index-fixtures/fx10-loose.ndjson", "w5snd"),
@@ -1913,7 +2026,7 @@ def main() -> None:
         print(f"  Init.Prelude で通った宣言: {len([x for x in st.results if x.root is None])}"
               f"、書き出しと同じ再帰子: {same}/{len(st.recChecks)}")
     print("観察")
-    for f, x in [(f, x) for _, f, x in negatives[:3]]:
+    for f, x in [(f, x) for _, f, x in negatives[:4]]:
         print(f"  正しいカーネルで {f} の {x}: {describe(readExport(correct, fixture(f)), x)}")
     print(f"Init.Prelude（{path.name}、{len(prelude)} 行）を正しいカーネルで")
     for line in report(readExport(correct, prelude)):

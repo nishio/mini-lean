@@ -1,0 +1,63 @@
+# 12.7: 書き出しを 1 か所ずつ壊して、連載の検査器と本物の Lean のカーネル（leanchecker）の答えを比べた（2026-12-09）
+# round0 = 直す前、round1 = elimNested・商型・Unit の 3 つを直した後、round2 = さらに型の引数の比べと再帰子の k を直した後
+# 列: 記録のファイル（どの書き出しか・乱数の種・数）、試した数、両方通す、両方拒む、連載だけ通す、本物だけ通す、どちらかが不明
+
+round0-prelude-seed2-2000.tsv	2000	42	1914	39	5	0
+  違い	LT	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	Nat.le	inductive	構成子1の型	forallE の引数の型を別の式に	連載 通す		本物 拒む	(kernel) invalid occurrence of datatype 'Nat.le' being declared: it must be applied to the parameter
+  違い	Eq	inductive	構成子0の型	forallE の引数の型を別の式に	連載 通す		本物 拒む	(kernel) type checker does not support loose bound variables, replace them with free variables befor
+  違い	HPow	inductive	構成子0の型	別の式に差し替え（sort→const）	連載 通す		本物 拒む	(kernel) invalid occurrence of datatype 'HPow' being declared: it must be applied to the parameters 
+  違い	HPow	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	List	inductive	構成子1の型	forallE の引数の型を別の式に	連載 通す		本物 拒む	(kernel) type expected
+  違い	List	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	Nat.le.below	inductive	構成子1の型	forallE の引数の型を別の式に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	HAdd	inductive	構成子0の型	forallE の引数の型を別の式に	連載 通す		本物 拒む	(kernel) type checker does not support loose bound variables, replace them with free variables befor
+  違い	Nonempty	inductive	構成子0の型	別の式に差し替え（sort→forallE）	連載 通す		本物 拒む	(kernel) type expected
+  違い	Subtype	inductive	構成子0の型	別の式に差し替え（sort→forallE）	連載 通す		本物 拒む	(kernel) type expected
+  違い	Subtype	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	BEq	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	BEq	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	HomogeneousPow	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	MonadExceptOf	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	MonadExceptOf	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	MonadState	inductive	構成子0の型	関数適用の引数を落とす	連載 通す		本物 拒む	(kernel) type expected
+  違い	MonadStateOf	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	Lean.Syntax.TSepArray	inductive	構成子0の型	定数を別の定数に	連載 通す		本物 拒む	(kernel) type expected
+  違い	Lean.Syntax.TSepArray	inductive	構成子0の型	別の式に差し替え（const→bvar）	連載 通す		本物 拒む	(kernel) type checker does not support loose bound variables, replace them with free variables befor
+  違い	MonadFunctor	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	PULift	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	PULift	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	MProd	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	MProd	inductive	構成子0の型	forallE の引数の型を別の式に	連載 通す		本物 拒む	(kernel) type checker does not support loose bound variables, replace them with free variables befor
+  違い	HShiftLeft	inductive	構成子0の型	forallE の引数の型を別の式に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	HShiftLeft	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	OrOp	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	MonadLift	inductive	構成子0の型	定数を別の定数に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	Quot	quot	型	別の式に差し替え（sort→forallE）	連載 拒む	型でないもの	本物 通す	
+  違い	Quot.mk	quot	型	Sort の宇宙に +1	連載 拒む	引数の型が合わない	本物 通す	
+  違い	Quot.lift	quot	型	Sort の宇宙を 0（Prop）に	連載 拒む	引数の型が合わない	本物 通す	
+  違い	Quot.lift	quot	型	forallE の引数の型を別の式に	連載 拒む	束縛されていない変数	本物 通す	
+  違い	Quot.lift	quot	型	forallE を lam に	連載 拒む	型でないもの	本物 通す	
+  違い	HOrElse	inductive	構成子0の型	別の式に差し替え（sort→forallE）	連載 通す		本物 拒む	(kernel) type expected
+  違い	Trans	inductive	構成子0の型	別の式に差し替え（sort→app）	連載 通す		本物 拒む	(kernel) invalid occurrence of datatype 'Trans' being declared: it must be applied to the parameters
+  違い	Trans	inductive	構成子0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	OrElse	inductive	構成子0の型	別の式に差し替え（sort→forallE）	連載 通す		本物 拒む	(kernel) type checker does not support loose bound variables, replace them with free variables befor
+  違い	MonadEval	inductive	構成子0の型	定数に当てた宇宙の 1 つに +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	MonadWithReader	inductive	構成子0の型	別の式に差し替え（app→app）	連載 通す		本物 拒む	(kernel) invalid occurrence of datatype 'MonadWithReader' being declared: it must be applied to the 
+  違い	HXor	inductive	構成子0の型	Sort の宇宙に +1	連載 通す		本物 拒む	(kernel) application type mismatch
+  違い	HOr	inductive	構成子0の型	別の式に差し替え（sort→const）	連載 通す		本物 拒む	(kernel) invalid occurrence of datatype 'HOr' being declared: it must be applied to the parameters a
+  違い	HOr	inductive	構成子0の型	別の式に差し替え（sort→const）	連載 通す		本物 拒む	(kernel) type expected
+round1-core-seed3-10000.tsv	10000	203	9795	1	1	0
+  違い	PUnit	inductive	型0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	Invalid recursor PUnit.rec
+  違い	HOr	inductive	構成子0の型	別の式に差し替え（app→sort）	連載 拒む	HOr.mk の 2 番目の型の引数が HOr と違う	本物 通す	
+round1-prelude-seed2-2000.tsv	2000	47	1953	0	0	0
+round1-prelude-seed4-10000.tsv	10000	236	9758	4	2	0
+  違い	PUnit	inductive	型0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	Invalid recursor PUnit.rec
+  違い	PUnit	inductive	型0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	Invalid recursor PUnit.rec
+  違い	PUnit	inductive	型0の型	Sort の宇宙を 0（Prop）に	連載 通す		本物 拒む	Invalid recursor PUnit.rec
+  違い	True	inductive	型0の型	Sort の宇宙に +1	連載 通す		本物 拒む	Invalid recursor True.rec
+  違い	EStateM.Backtrackable	inductive	型0の型	別の式に差し替え（sort→app）	連載 拒む	EStateM.Backtrackable.mk の 1 番目の型の引数が EStateM.Backtrackable と違う	本物 通す	
+  違い	MonadWithReader	inductive	構成子0の型	forallE の引数の型を別の式に	連載 拒む	MonadWithReader.mk の 0 番目の型の引数が MonadWithReader と違う	本物 通す	
+round2-core-seed3-10000.tsv	10000	204	9796	0	0	0
+round2-core-seed5-10000.tsv	10000	203	9797	0	0	0
+round2-prelude-seed4-10000.tsv	10000	238	9762	0	0	0

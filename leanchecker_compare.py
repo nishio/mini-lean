@@ -26,6 +26,9 @@ def leanchecker(path: pathlib.Path) -> tuple[bool, str, str]:
     out = (p.stdout + p.stderr).strip()
     if out.startswith('Lean default kernel accepts the solution'):
         return True, '', ''
+    if 'rejects the solution: ' not in out:
+        # elan の中継役が呼ばれたときなど。拒んだと数えないで止める（12.7 で足した）
+        raise RuntimeError('leanchecker の答えが読めない: ' + out[:200])
     body = out.split('rejects the solution: ', 1)[-1]
     m = re.match(r"while replaying declaration '([^']+)':\n?(.*)", body, re.S)
     if m:

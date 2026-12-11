@@ -47,3 +47,6 @@ noncomputable def roseSize : Rose → Nat :=
   Rose.rec (motive_1 := fun _ => Nat) (motive_2 := fun _ => Nat)
     (fun _ ih => Nat.succ ih) 0 (fun _ _ ih1 ih2 => Nat.add ih1 ih2)
 theorem roseSize_ex : Eq (roseSize (Rose.node (List.cons (Rose.node List.nil) List.nil))) 2 := rfl
+-- step13: 2 ^ 64 は、HPow.hPow からインスタンスを通って Nat.pow になる。引数がそろう前に Nat.pow を展開すると、1 ずつ数えることになる
+theorem pow64 : Eq (HPow.hPow (2 : Nat) (64 : Nat)) 18446744073709551616 := rfl
+theorem sub_add_pow32 : Eq (HAdd.hAdd (97 : Nat) (HSub.hSub (HPow.hPow (2 : Nat) (32 : Nat)) 97)) (HPow.hPow (2 : Nat) (32 : Nat)) := rfl
