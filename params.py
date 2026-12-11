@@ -3,7 +3,7 @@ Lean のサブセットを自作する、の step9: 型の引数のある帰納�
 実行: python3 params.py [書き出しのファイル]
   書き出しのファイルを渡さないと、同じディレクトリの prelude.ndjson を読む。作り方:
   leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step9_%E5%9E%8B%E3%81%AE%E5%BC%95%E6%95%B0%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A79_%E5%9E%8B%E3%81%AE%E5%BC%95%E6%95%B0%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B
 
 step8（univ.py）からの違い
   - 帰納型が型の引数（`List α` の α）を持てる。構成子と再帰子は、型の引数を先頭で受け取る

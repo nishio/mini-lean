@@ -2,7 +2,7 @@
 Lean のサブセットを自作する、の step3: 定義と公理（2026-12-07）。
 実行: lean Defs.lean
 Python 版: defs.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step3_%E5%AE%9A%E7%BE%A9%E3%81%A8%E5%85%AC%E7%90%86
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A73_%E5%AE%9A%E7%BE%A9%E3%81%A8%E5%85%AC%E7%90%86
 
 step2 からの違い
   - 名前の付いた宣言（def・theorem・axiom）を並べた環境を持つ

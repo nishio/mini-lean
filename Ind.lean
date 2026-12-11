@@ -2,7 +2,7 @@
 Lean のサブセットを自作する、の step4: 帰納型（2026-12-07）。
 実行: lean Ind.lean
 Python 版: ind.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step4_%E5%B8%B0%E7%B4%8D%E5%9E%8B
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A74_%E5%B8%B0%E7%B4%8D%E5%9E%8B
 
 step3 からの違い
   - `inductive` 宣言を受け付ける。構成子の型を検査する（宇宙・結果の型・厳密正値性）

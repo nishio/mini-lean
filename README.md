@@ -8,18 +8,18 @@ Lean のカーネル（証明を最後に検査する小さな部分）にあた
 
 | 回 | Lean | Python | 出力 |
 |---|---|---|---|
-| [step1 単純型付きラムダ計算の型検査](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step1_%E5%8D%98%E7%B4%94%E5%9E%8B%E4%BB%98%E3%81%8D%E3%83%A9%E3%83%A0%E3%83%80%E8%A8%88%E7%AE%97%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB) | `Stlc.lean` | `stlc.py` | `results.txt` |
-| [step2 依存型の型検査](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step2_%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB) | `Dep.lean` | `dep.py` | `results-dep.txt` |
-| [step3 定義と公理](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step3_%E5%AE%9A%E7%BE%A9%E3%81%A8%E5%85%AC%E7%90%86) | `Defs.lean` | `defs.py` | `results-defs.txt` |
-| [step4 帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step4_%E5%B8%B0%E7%B4%8D%E5%9E%8B) | `Ind.lean` | `ind.py` | `results-ind.txt` |
-| [step5 Prop](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step5_Prop) | `Props.lean` | `props.py` | `results-props.txt` |
-| [step6 表面の言語](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step6_%E8%A1%A8%E9%9D%A2%E3%81%AE%E8%A8%80%E8%AA%9E) | `Surface.lean` | `surface.py` | `results-surface.txt` |
-| [step7 本物の Lean の宣言を読む](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step7_%E6%9C%AC%E7%89%A9%E3%81%AE_Lean_%E3%81%AE%E5%AE%A3%E8%A8%80%E3%82%92%E8%AA%AD%E3%82%80) | `Export.lean` | `export.py` | `results-export.txt` |
-| [step8 宇宙変数](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step8_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0) | `Univ.lean` | `univ.py` | `results-univ.txt` |
-| [step9 型の引数のある帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step9_%E5%9E%8B%E3%81%AE%E5%BC%95%E6%95%B0%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) | `Params.lean` | `params.py` | `results-params.txt` |
-| [step10 添字のある帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step10_%E6%B7%BB%E5%AD%97%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) | `Indices.lean` | `indices.py` | `results-indices.txt` |
-| [step11 カーネルの細部](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step11_%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AB%E3%81%AE%E7%B4%B0%E9%83%A8) | `Details.lean` | `details.py` | `results-details.txt` |
-| [step12 Init.Prelude を通す](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step12_Init.Prelude_%E3%82%92%E9%80%9A%E3%81%99) | `Finish.lean` | `finish.py`・`nanoda_compare.py`・`leanchecker_compare.py` | `results-finish.txt`・`results-nanoda.txt`・`results-leanchecker.txt` |
+| [step1 単純型付きラムダ計算の型検査](https://scrapbox.io/etude-verification/mini-lean%C2%A71_%E5%8D%98%E7%B4%94%E5%9E%8B%E4%BB%98%E3%81%8D%E3%83%A9%E3%83%A0%E3%83%80%E8%A8%88%E7%AE%97%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB) | `Stlc.lean` | `stlc.py` | `results.txt` |
+| [step2 依存型の型検査](https://scrapbox.io/etude-verification/mini-lean%C2%A72_%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB) | `Dep.lean` | `dep.py` | `results-dep.txt` |
+| [step3 定義と公理](https://scrapbox.io/etude-verification/mini-lean%C2%A73_%E5%AE%9A%E7%BE%A9%E3%81%A8%E5%85%AC%E7%90%86) | `Defs.lean` | `defs.py` | `results-defs.txt` |
+| [step4 帰納型](https://scrapbox.io/etude-verification/mini-lean%C2%A74_%E5%B8%B0%E7%B4%8D%E5%9E%8B) | `Ind.lean` | `ind.py` | `results-ind.txt` |
+| [step5 Prop](https://scrapbox.io/etude-verification/mini-lean%C2%A75_Prop) | `Props.lean` | `props.py` | `results-props.txt` |
+| [step6 表面の言語](https://scrapbox.io/etude-verification/mini-lean%C2%A76_%E8%A1%A8%E9%9D%A2%E3%81%AE%E8%A8%80%E8%AA%9E) | `Surface.lean` | `surface.py` | `results-surface.txt` |
+| [step7 本物の Lean の宣言を読む](https://scrapbox.io/etude-verification/mini-lean%C2%A77_%E6%9C%AC%E7%89%A9%E3%81%AE_Lean_%E3%81%AE%E5%AE%A3%E8%A8%80%E3%82%92%E8%AA%AD%E3%82%80) | `Export.lean` | `export.py` | `results-export.txt` |
+| [step8 宇宙変数](https://scrapbox.io/etude-verification/mini-lean%C2%A78_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0) | `Univ.lean` | `univ.py` | `results-univ.txt` |
+| [step9 型の引数のある帰納型](https://scrapbox.io/etude-verification/mini-lean%C2%A79_%E5%9E%8B%E3%81%AE%E5%BC%95%E6%95%B0%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) | `Params.lean` | `params.py` | `results-params.txt` |
+| [step10 添字のある帰納型](https://scrapbox.io/etude-verification/mini-lean%C2%A710_%E6%B7%BB%E5%AD%97%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) | `Indices.lean` | `indices.py` | `results-indices.txt` |
+| [step11 カーネルの細部](https://scrapbox.io/etude-verification/mini-lean%C2%A711_%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AB%E3%81%AE%E7%B4%B0%E9%83%A8) | `Details.lean` | `details.py` | `results-details.txt` |
+| [step12 Init.Prelude を通す](https://scrapbox.io/etude-verification/mini-lean%C2%A712_Init.Prelude_%E3%82%92%E9%80%9A%E3%81%99) | `Finish.lean` | `finish.py`・`nanoda_compare.py`・`leanchecker_compare.py` | `results-finish.txt`・`results-nanoda.txt`・`results-leanchecker.txt` |
 
 - `Partial.lean`: step2 の付録。燃料を渡さず `partial def` にすると、`decide` がカーネルの中で計算できないことを見せる例です。わざとエラーで止まります
 - `compare.md`: step1 の Lean 版と Python 版の読み比べ

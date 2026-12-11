@@ -4,7 +4,7 @@ Lean のサブセットを自作する、の step12: Init.Prelude を通す（20
   読む書き出しは prelude.ndjson。作り方:
   leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
 Python 版: finish.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step12_Init.Prelude_%E3%82%92%E9%80%9A%E3%81%99
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A712_Init.Prelude_%E3%82%92%E9%80%9A%E3%81%99
 
 step11（Details.lean）からの違い
   - 商型: 組み込みの 4 つ（Quot・Quot.mk・Quot.lift・Quot.ind）を足し、Quot.lift f h (Quot.mk r a) を f a に、

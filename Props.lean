@@ -2,7 +2,7 @@
 Lean のサブセットを自作する、の step5: Prop（2026-12-07）。
 実行: lean Props.lean
 Python 版: props.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step5_Prop
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A75_Prop
 
 step4 からの違い
   - 宇宙を Lean と同じ Sort u にする。Sort 0 が Prop、Sort (n+1) が Type n

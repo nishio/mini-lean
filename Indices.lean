@@ -4,7 +4,7 @@ Lean のサブセットを自作する、の step10: 添字のある帰納型（
   読む書き出しは prelude.ndjson。作り方:
   leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
 Python 版: indices.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step10_%E6%B7%BB%E5%AD%97%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A710_%E6%B7%BB%E5%AD%97%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B
 
 step9（Params.lean）からの違い
   - 帰納型が、型の引数の後ろに添字（構成子ごとに違ってよい引数、`Eq a b` の b）を持てる

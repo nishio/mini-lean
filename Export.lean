@@ -4,7 +4,7 @@ Lean のサブセットを自作する、の step7: 本物の Lean の宣言を�
   読む書き出しは prelude.ndjson。作り方:
   leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
 Python 版: export.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step7_%E6%9C%AC%E7%89%A9%E3%81%AE_Lean_%E3%81%AE%E5%AE%A3%E8%A8%80%E3%82%92%E8%AA%AD%E3%82%80
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A77_%E6%9C%AC%E7%89%A9%E3%81%AE_Lean_%E3%81%AE%E5%AE%A3%E8%A8%80%E3%82%92%E8%AA%AD%E3%82%80
 
 1〜12 節は Props.lean（step5）のカーネルをそのまま写した。新しいのは 13 節から後
   13. 書き出し（lean4export 3.1.0 の形、1 行 1 JSON）を読み、連載の項に直す。直せない形は理由を付けて数える

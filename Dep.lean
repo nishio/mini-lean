@@ -2,7 +2,7 @@
 Lean のサブセットを自作する、の step2: 依存型の型検査（2026-12-07）。
 実行: lean Dep.lean
 Python 版: dep.py（節・名前・テストの順をそろえた）
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step2_%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A72_%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB
 
 step1 からの違い
   - 型と項を分けない。型も Term で、`sort u`（Type u）や Π 型も項

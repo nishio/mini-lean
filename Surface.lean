@@ -2,7 +2,7 @@
 Lean のサブセットを自作する、の step6: 表面の言語（2026-12-07）。
 実行: lean Surface.lean
 Python 版: surface.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step6_%E8%A1%A8%E9%9D%A2%E3%81%AE%E8%A8%80%E8%AA%9E
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A76_%E8%A1%A8%E9%9D%A2%E3%81%AE%E8%A8%80%E8%AA%9E
 
 ここまでの step は、カーネル（証明を検査する部分）だった。step6 は、その外側で、人が書く文字列を
 カーネルの項に直す部分（Lean ではエラボレータとタクティク）を作る。

@@ -4,7 +4,7 @@ Lean のサブセットを自作する、の step8: 宇宙変数（2026-12-09）
   読む書き出しは prelude.ndjson。作り方:
   leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
 Python 版: univ.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step8_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A78_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0
 
 step7（Export.lean）からの違い
   - 宇宙を数でなく式（zero・succ・max・imax・宇宙変数）で持つ。Sort u の u、定数に当てはめる宇宙の並び

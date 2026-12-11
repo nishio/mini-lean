@@ -46,7 +46,7 @@
 
 実行: `lean Dep.lean`（出力は `results-dep.txt`）と `python3 dep.py`。出力は `#print axioms` の行を除いて同じ（diff で確かめた）。燃料の代わりに `partial def` にした場合は `Partial.lean`。
 
-結果と読みは https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step2_%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB、https://scrapbox.io/etude-verification/%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%A7%E3%81%AF%E4%BB%A3%E5%85%A5%E3%81%AE%E8%AA%A4%E3%82%8A%E3%81%8C%E5%9E%8B%E6%A4%9C%E6%9F%BB%E3%81%A7%E6%8D%95%E3%81%BE%E3%82%8B、https://scrapbox.io/etude-verification/partial%E3%81%AB%E3%81%97%E3%81%9F%E9%96%A2%E6%95%B0%E3%81%AFdecide%E3%81%A7%E8%A8%88%E7%AE%97%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%84。
+結果と読みは https://scrapbox.io/etude-verification/mini-lean%C2%A72_%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%AE%E5%9E%8B%E6%A4%9C%E6%9F%BB、https://scrapbox.io/etude-verification/%E4%BE%9D%E5%AD%98%E5%9E%8B%E3%81%A7%E3%81%AF%E4%BB%A3%E5%85%A5%E3%81%AE%E8%AA%A4%E3%82%8A%E3%81%8C%E5%9E%8B%E6%A4%9C%E6%9F%BB%E3%81%A7%E6%8D%95%E3%81%BE%E3%82%8B、https://scrapbox.io/etude-verification/partial%E3%81%AB%E3%81%97%E3%81%9F%E9%96%A2%E6%95%B0%E3%81%AFdecide%E3%81%A7%E8%A8%88%E7%AE%97%E3%81%A7%E3%81%8D%E3%81%AA%E3%81%84。
 
 - 初め、正しい版でも「計算の前後で型が変わった」が 1 本出た。型を字面で比べていたため。isDefEq で比べるように直した
 - 燃料: 1 だと正しい版が「計算してから比べる」を拒んだ（落とさせるテストを通すことは無かった）。2 で型検査のテストは全部通った。正規形のテストは 5 では足りず 10 で通った。本番は 1000
@@ -55,10 +55,10 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 3 定義と公理 | Defs.lean（330 行） | defs.py（483 行） | results-defs.txt | [Leanのサブセット step3 定義と公理](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step3_%E5%AE%9A%E7%BE%A9%E3%81%A8%E5%85%AC%E7%90%86) |
-| 4 帰納型 | Ind.lean（492 行） | ind.py（939 行） | results-ind.txt | [Leanのサブセット step4 帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step4_%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
-| 5 Prop | Props.lean（569 行） | props.py（862 行） | results-props.txt | [Leanのサブセット step5 Prop](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step5_Prop) |
-| 6 表面の言語 | Surface.lean（957 行） | surface.py（1,753 行） | results-surface.txt | [Leanのサブセット step6 表面の言語](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step6_%E8%A1%A8%E9%9D%A2%E3%81%AE%E8%A8%80%E8%AA%9E) |
+| 3 定義と公理 | Defs.lean（330 行） | defs.py（483 行） | results-defs.txt | [mini-lean§3 定義と公理](https://scrapbox.io/etude-verification/mini-lean%C2%A73_%E5%AE%9A%E7%BE%A9%E3%81%A8%E5%85%AC%E7%90%86) |
+| 4 帰納型 | Ind.lean（492 行） | ind.py（939 行） | results-ind.txt | [mini-lean§4 帰納型](https://scrapbox.io/etude-verification/mini-lean%C2%A74_%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
+| 5 Prop | Props.lean（569 行） | props.py（862 行） | results-props.txt | [mini-lean§5 Prop](https://scrapbox.io/etude-verification/mini-lean%C2%A75_Prop) |
+| 6 表面の言語 | Surface.lean（957 行） | surface.py（1,753 行） | results-surface.txt | [mini-lean§6 表面の言語](https://scrapbox.io/etude-verification/mini-lean%C2%A76_%E8%A1%A8%E9%9D%A2%E3%81%AE%E8%A8%80%E8%AA%9E) |
 
 - Python 版は、AI の別の作業者（サブエージェント）が Lean 版から写し、`#print axioms` の行を除いて出力が Lean と一字も違わないことを diff で確かめた。こちらでも diff を取り直して確かめた
 - ind.py・surface.py の行数の多くは、Lean の Repr の表示（120 桁で折り返す整形）を写した部分
@@ -74,7 +74,7 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 7 本物の Lean の宣言を読む | Export.lean（750 行） | export.py（1,055 行） | results-export.txt | [Leanのサブセット step7 本物の Lean の宣言を読む](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step7_%E6%9C%AC%E7%89%A9%E3%81%AE_Lean_%E3%81%AE%E5%AE%A3%E8%A8%80%E3%82%92%E8%AA%AD%E3%82%80) |
+| 7 本物の Lean の宣言を読む | Export.lean（750 行） | export.py（1,055 行） | results-export.txt | [mini-lean§7 本物の Lean の宣言を読む](https://scrapbox.io/etude-verification/mini-lean%C2%A77_%E6%9C%AC%E7%89%A9%E3%81%AE_Lean_%E3%81%AE%E5%AE%A3%E8%A8%80%E3%82%92%E8%AA%AD%E3%82%80) |
 
 - 1〜12 節は step5 のカーネルの写し。新しいのは書き出しの読み込みと、依存の順の検査
 - テストの書き出しは `export-fixtures/`。`Fx.lean` を書き出したものと、それを書き換えたもの（`make_fixtures.py` で作る。toolchain の `lean`・`leanexport` を使う）
@@ -88,7 +88,7 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 8 宇宙変数 | Univ.lean（833 行） | univ.py（1,183 行） | results-univ.txt | [Leanのサブセット step8 宇宙変数](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step8_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0) |
+| 8 宇宙変数 | Univ.lean（833 行） | univ.py（1,183 行） | results-univ.txt | [mini-lean§8 宇宙変数](https://scrapbox.io/etude-verification/mini-lean%C2%A78_%E5%AE%87%E5%AE%99%E5%A4%89%E6%95%B0) |
 
 - カーネルの宇宙を数から式（zero・succ・max・imax・宇宙変数）にした。宇宙の比べ方は、宇宙変数ごとに 0 と 1 以上に分けて、max の項ごとに比べる
 - テストの書き出しは `univ-fixtures/`（`Fx8.lean` から `make_fixtures.py` で作る）と、step7 の `export-fixtures/`
@@ -101,7 +101,7 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 9 型の引数のある帰納型 | Params.lean（918 行） | params.py（1292 行） | results-params.txt | [Leanのサブセット step9 型の引数のある帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step9_%E5%9E%8B%E3%81%AE%E5%BC%95%E6%95%B0%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
+| 9 型の引数のある帰納型 | Params.lean（918 行） | params.py（1292 行） | results-params.txt | [mini-lean§9 型の引数のある帰納型](https://scrapbox.io/etude-verification/mini-lean%C2%A79_%E5%9E%8B%E3%81%AE%E5%BC%95%E6%95%B0%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
 
 - 帰納型・構成子・再帰子が型の引数を持てるようにした。宣言を足すとき、型の引数が同じか、結果が `I ps` か、再帰する所で型の引数が変わっていないか、フィールドが入る宇宙に収まるかを調べる
 - 書き出しの再帰子の型と、自分で作った再帰子の型を比べる仕組みをファイルに入れた（step8 ではその場のプログラムだった）
@@ -115,7 +115,7 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 10 添字のある帰納型 | Indices.lean（1006 行） | indices.py（1380 行） | results-indices.txt | [Leanのサブセット step10 添字のある帰納型](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step10_%E6%B7%BB%E5%AD%97%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
+| 10 添字のある帰納型 | Indices.lean（1006 行） | indices.py（1380 行） | results-indices.txt | [mini-lean§10 添字のある帰納型](https://scrapbox.io/etude-verification/mini-lean%C2%A710_%E6%B7%BB%E5%AD%97%E3%81%AE%E3%81%82%E3%82%8B%E5%B8%B0%E7%B4%8D%E5%9E%8B) |
 
 - 帰納型が添字を持てるようにした。動機は添字も受け取り、場合の型と帰納法の仮定に添字を渡す
 - Prop に入りうる帰納型の除去: 構成子 1 つで、フィールドがどれも証明か、結果の添字にそのまま出るなら、どこへでも除去できる（W5 で確かめた）
@@ -130,7 +130,7 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 11 カーネルの細部 | Details.lean（1263 行） | details.py（1658 行） | results-details.txt | [Leanのサブセット step11 カーネルの細部](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step11_%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AB%E3%81%AE%E7%B4%B0%E9%83%A8) |
+| 11 カーネルの細部 | Details.lean（1263 行） | details.py（1658 行） | results-details.txt | [mini-lean§11 カーネルの細部](https://scrapbox.io/etude-verification/mini-lean%C2%A711_%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AB%E3%81%AE%E7%B4%B0%E9%83%A8) |
 
 - 項に let・射影・数の値・文字列の値を足した。数の値は Nat.succ を重ねた値とみなし、Nat.add などは多倍長整数で計算する。文字列の値は String.ofList の形とみなす。等しさに関数の η と構造体の η を足した
 - 測りながら見つけて直したもの 3 つ: (1) 構造体の値が変数のままでも、構成子に射影を並べた形とみなして ι 簡約を進める（BitVec.decEq._proof_1 で見つけた） (2) 再帰子のフィールドの型からも optParam・autoParam の印を外す（Lean.SourceInfo.rec・Lean.ParserDescr.rec が書き出しと違った） (3) 数の値に当てた Nat.succ を数の値に計算する（isValidChar_UInt32 で 55296 < UInt32.size を確かめる計算が燃料を使い切った）
@@ -144,7 +144,7 @@
 
 | step | Lean | Python | 出力 | 解説（Cosense） |
 |---|---|---|---|---|
-| 12 Init.Prelude を通す | Finish.lean（1542 行） | finish.py（1924 行） | results-finish.txt・results-nanoda.txt | [Leanのサブセット step12 Init.Prelude を通す](https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step12_Init.Prelude_%E3%82%92%E9%80%9A%E3%81%99) |
+| 12 Init.Prelude を通す | Finish.lean（1542 行） | finish.py（1924 行） | results-finish.txt・results-nanoda.txt | [mini-lean§12 Init.Prelude を通す](https://scrapbox.io/etude-verification/mini-lean%C2%A712_Init.Prelude_%E3%82%92%E9%80%9A%E3%81%99) |
 
 - 商型（組み込みの Quot・Quot.mk・Quot.lift・Quot.ind と、Quot.lift・Quot.ind の計算）、opaque（値の型は確かめ、計算では展開しない）、相互の帰納型（型の数だけ動機を受け取る再帰子）、入れ子の帰納型（`List Rose` などを補助の型に置き換えて相互の帰納型として検査し、再帰子の型を元の形に戻す）を足した
 - `Init.Prelude` で通る宣言は 1,618 → 1,840（全部）。カーネルが拒んだものは 0。書き出しの再帰子とは 128 個とも同じ。`Init.Prelude` に相互の帰納型は無く、入れ子は `Lean.Syntax` の 1 つ（`Array Syntax` の中の `List Syntax` と 2 段の入れ子で、再帰子は `Lean.Syntax.rec`・`rec_1`・`rec_2`）。これが通ったことで、依存先が落ちていた 152 個が通った

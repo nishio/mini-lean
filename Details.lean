@@ -4,7 +4,7 @@ Lean のサブセットを自作する、の step11: カーネルの細部（202
   読む書き出しは prelude.ndjson。作り方:
   leanexport Init.Prelude > prelude.ndjson （Lean 4.36.0 の toolchain に入っている）
 Python 版: details.py
-解説: https://scrapbox.io/etude-verification/Lean%E3%81%AE%E3%82%B5%E3%83%96%E3%82%BB%E3%83%83%E3%83%88_step11_%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AB%E3%81%AE%E7%B4%B0%E9%83%A8
+解説: https://scrapbox.io/etude-verification/mini-lean%C2%A711_%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AB%E3%81%AE%E7%B4%B0%E9%83%A8
 
 step10（Indices.lean）からの違い
   - 項に 4 つの形を足した: let（letE）、構造体の射影（proj）、数の値（natLit）、文字列の値（strLit）
