@@ -23,7 +23,7 @@
 
 <p class="lead">枝が無限にある木で、再帰子の計算を動かします。この木は、枝を並べて持つ代わりに、番号から枝を返す関数を 1 つ持ちます。そのため、ι 簡約が場合に渡す帰納法の仮定も、1 つの値ではなく関数になります。4 章の検査器は、この節でできあがります。</p>
 
-<p><a href="04-6.html">4.6 節</a>の ι 簡約は、再帰子に構成子で作った値が渡ったとき、その構成子の場合を選ぶ計算でした。<code>Nat</code> の <code>succ k</code> なら、<code>succ</code> の場合に、<code>k</code> と帰納法の仮定を渡します。仮定の所に入れたのは、1 つ前の数 <code>k</code> に再帰子をもう一度呼んだ項で、1 つだけでした。この節では、関数を受け取る構成子で、同じ計算を動かします。読むコードは、<code>iotaStep</code> の中で <code>func</code> の場合を受け持つ行と、補助の関数 <code>instArgs</code> です。</p>
+<p><a href="04-6.html">4.6 節</a>の ι 簡約は、再帰子に構成子で作った値が渡ったとき、その構成子の場合を選ぶ計算でした。<code>Nat</code> の <code>succ k</code> なら、<code>succ</code> の場合に、<code>k</code> と帰納法の仮定を渡します。仮定の所に入れたのは、1 つ前の数 <code>k</code> に再帰子をもう一度呼んだ項で、1 つだけでした。この節では、関数を受け取る構成子で、同じ計算を動かします。読むコードは、<code>iotaStep</code> の中の <code>func</code> のときの行と、補助の関数 <code>instArgs</code> です。</p>
 
 <h2>枝を関数で持つ木</h2>
 
@@ -54,7 +54,7 @@ t2 = Node(lambda n: t1)                        # どの番号の枝も、t1
 t3 = Node(lambda n: Leaf() if n == 0 else t1)  # 0 番の枝だけが葉。ほかの枝は t1</pre>
 <p><code>Node</code> が持つのは、枝のリストではありません。番号を渡すと枝を返す関数 <code>f</code> を、1 つだけ持ちます。<code>t3.f(0)</code> は <code><span class="checked">Leaf()</span></code> で、<code>t3.f(1)</code> も <code>t3.f(1000)</code> も <code><span class="checked">t1</span></code> です。どの自然数を渡しても枝が返るので、枝は 1 本ではなく、数ごとに 1 本あります。全部で無限にありますが、持っているのは関数 1 つです。枝は、番号を渡して <code>f</code> を呼んだときに、初めて取り出されます。</p>
 
-<p>mini-lean の値では、<code>t1</code> に当たる木は <code>App(c(&quot;node&quot;), Lam(N, c(&quot;leaf&quot;)))</code> です。<code>Lam(N, …)</code> が、Python の <code>lambda n: …</code> に当たります。この節では、これを Lean の書き方で <code><span class="checked">node (fun _ =&gt; leaf)</span></code> と書きます。<code>fun x =&gt; …</code> は Lean の関数の書き方で、受け取ったものを使わないときは、<code>x</code> の代わりに <code>_</code> と書きます。この木の型を求めると <code><span class="checked">Tree</span></code> です。</p>
+<p>mini-lean の値では、<code>t1</code> に当たる木は <code>App(c(&quot;node&quot;), Lam(N, c(&quot;leaf&quot;)))</code> です。<code>Lam(N, …)</code> が、Python の <code>lambda n: …</code> に当たります。この節では、これを Lean の書き方で <code><span class="checked">node (fun _ =&gt; leaf)</span></code> と書きます。<code>fun</code> と <code>_</code> の書き方は、<a href="04-3.html">4.3 節</a>のとおりです。数は、<code>succ (succ zero)</code> を 2 と書くように、数字で書きます。この木の型を求めると <code><span class="checked">Tree</span></code> です。</p>
 
 <h2>帰納法の仮定も、関数になる</h2>
 
@@ -77,21 +77,23 @@ t3 = Node(lambda n: Leaf() if n == 0 else t1)  # 0 番の枝だけが葉。ほ�
 
 def depth0(t):
     return tree_rec(0, lambda f, ih: 1 + ih(0), t)</pre>
-<p><code>tree_rec</code> が再帰子の役で、<a href="04-6.html">4.6 節</a>の <code>nat_rec</code> の木の版です。<code>leaf_case</code> と <code>node_case</code> が、構成子ごとの場合です。木が <code>Node(f)</code> なら、<code>node_case</code> に、枝の関数 <code>f</code> と仮定 <code>ih</code> を渡します。<code>nat_rec</code> は、場合を呼ぶ前に、1 つ前の数での答えを計算し終えていました。木では、同じことはできません。枝が無限にあるからです。そこで、仮定 <code>ih</code> を <code>lambda</code> にしてあります。作った時点では何も計算しません。<code>node_case</code> が <code>ih(0)</code> と呼んだときに初めて、0 番の枝で <code>tree_rec</code> が動きます。</p>
+<p><code>tree_rec</code> が再帰子の役で、<a href="04-3.html">4.3 節</a>の <code>nat_rec</code> の木の版です。<code>leaf_case</code> と <code>node_case</code> が、構成子ごとの場合です。木が <code>Node(f)</code> なら、<code>node_case</code> に、枝の関数 <code>f</code> と仮定 <code>ih</code> を渡します。<code>nat_rec</code> の最後の行は <code>return s(k, nat_rec(z, s, k))</code> でした。場合 <code>s</code> を呼ぶ前に、1 つ前の数での答えを計算し終えています。木では、同じことはできません。枝が無限にあるからです。そこで、仮定 <code>ih</code> を <code>lambda</code> にしてあります。作った時点では何も計算しません。<code>node_case</code> が <code>ih(0)</code> と呼んだときに初めて、0 番の枝で <code>tree_rec</code> が動きます。</p>
 
 <p><code>depth0</code> は、0 番の枝だけをたどって数えた深さです。葉なら 0 で、そうでなければ、0 番の枝での答えに 1 を足します。<code>depth0(t1)</code> は <span class="checked">1</span>、<code>depth0(t2)</code> は <span class="checked">2</span> です。<code>t3</code> は 0 番の枝が葉なので、<code>depth0(t3)</code> は <span class="checked">1</span> です。その計算の間に <code>t3.f</code> が呼ばれた番号を記録すると、<code><span class="checked">[0]</span></code> だけでした。</p>
 
 <h2>depth0 を mini-lean で追う</h2>
 
-<p>同じ <code>depth0</code> を、mini-lean の定義にします。再帰子 <code>Tree.rec</code> に、動機、<code>leaf</code> の場合、<code>node</code> の場合、木の順に渡します。</p>
+<p>同じ <code>depth0</code> を、mini-lean の定義にします。再帰子 <code>Tree.rec</code> に、動機、<code>leaf</code> の場合、<code>node</code> の場合、答えを作りたい木の順に渡します。</p>
 <pre class="lit">Decl(&quot;depth0&quot;, Kind.defn, arr(c(&quot;Tree&quot;), N),
      Lam(c(&quot;Tree&quot;), ap(Const(&quot;Tree.rec&quot;, 0), [
          Lam(c(&quot;Tree&quot;), N),                           # 動機
          nat(0),                                      # leaf の場合
          Lam(arr(N, c(&quot;Tree&quot;)), Lam(arr(N, N),        # node の場合。f と ih を受け取り、
              App(c(&quot;succ&quot;), App(Var(0), nat(0))))),   #   succ (ih 0) を返す。この Var(0) は ih
-         Var(0)])))                                   # 渡された木</pre>
-<p><code>ap(f, [a, b])</code> は、<code>f</code> に <code>a</code> と <code>b</code> を順に渡す項 <code>App(App(f, a), b)</code> を作ります。<code>nat(0)</code> は <code>zero</code> で、この節では 0 と書きます。Lean の書き方に直すと、定義の本体は <code><span class="checked">Tree.rec (fun _ =&gt; Nat) 0 (fun f ih =&gt; succ (ih 0)) t</span></code> です。動機 <code><span class="checked">fun _ =&gt; Nat</span></code> は、どの木についても答えの型は <code>Nat</code> だ、と言っています。これを <code>node</code> の場合の型の <code>motive</code> に入れると、<code>ih</code> の型は <code><span class="checked">Nat → Nat</span></code> になります。番号を渡すと、その枝での深さが返る関数です。</p>
+         Var(0)])))                                   # 答えを作りたい値（木）</pre>
+<p><code>ap</code> は、関数に、並びの中身を順に渡した項を作る関数でした（<a href="04-2.html">4.2 節</a>の表）。Lean の書き方に直すと、定義の本体は <code><span class="checked">Tree.rec (fun _ =&gt; Nat) 0 (fun f ih =&gt; succ (ih 0)) t</span></code> です。動機 <code><span class="checked">fun _ =&gt; Nat</span></code> は、どの木についても答えの型は <code>Nat</code> だ、と言っています。これを <code>node</code> の場合の型の <code>motive</code> に入れると、<code>ih</code> の型は <code><span class="checked">Nat → Nat</span></code> になります。番号を渡すと、その枝での深さが返る関数です。</p>
+
+<p><code>ind.py</code> の合格させるテスト「<span class="checked">無限に枝分かれする木</span>」が使う関数は、<code>depth0</code> と 2 か所だけ違う <code>size</code> です。<code>leaf</code> の場合が <code><span class="checked">1</span></code>、<code>node</code> の場合が <code><span class="checked">fun f ih =&gt; ih 0</span></code> で、0 番の枝での答えをそのまま返します。<code>node (fun _ =&gt; leaf)</code> でも、それをもう 1 段重ねた木でも、<code>leaf</code> でも、<span class="checked">答えは 1 です</span>。名前は <code>size</code> ですが、木の大きさは数えていません。木による違いが出ないので、この節では、1 段ごとに答えが 1 増える <code>depth0</code> で追います。</p>
 
 <p><code>depth0 (node (fun _ =&gt; leaf))</code> の計算を、段に分けて追います（<a href="#fig-depth0">図 4.9</a>）。図の <code>Tree.rec …</code> の <code>…</code> は、動機と 2 つの場合です。どの段でも同じなので略しました。</p>
 
@@ -115,14 +117,20 @@ def depth0(t):
 <dt>項</dt><dd><span class="checked">succ ((fun x =&gt; Tree.rec … ((fun _ =&gt; leaf) x)) 0)</span></dd>
 </dl>
 <p>本体 <code>succ (ih 0)</code> の <code>ih</code> が、(2) の関数に置き換わりました。先頭が構成子 <code>succ</code> になったので、先頭だけを計算する <code>whnf</code> は、ここで止まります。</p></li>
-<li><h3><b>(4)</b><code>succ</code> の中を計算する</h3>
+<li><h3><b>(4)</b><code>succ</code> の中。<code>ih</code> に 0 を渡す</h3>
 <dl>
-<dt><code>ih</code> に 0 を渡す</dt><dd><span class="checked">Tree.rec … ((fun _ =&gt; leaf) 0)</span></dd>
+<dt>項</dt><dd><span class="checked">Tree.rec … ((fun _ =&gt; leaf) 0)</span></dd>
 <dt>0 番の枝</dt><dd><span class="checked">leaf</span></dd>
-<dt>ι 簡約</dt><dd><span class="checked">0</span></dd>
 </dl>
-<p>等しいかを比べる <code>isDefEq</code> が、<code>succ</code> の中を続けて計算します。ここで初めて、0 番の枝 <code>(fun _ =&gt; leaf) 0</code> が取り出されます。枝は <code>leaf</code> なので、再帰子は <code>leaf</code> の場合を選びます。</p></li>
-<li><h3><b>(5)</b>結果</h3>
+<p>等しいかを比べる <code>isDefEq</code> が、<code>succ</code> の中を続けて計算します。<code>ih</code> に 0 が渡り、再帰子が 0 番の枝に呼ばれました。ここで初めて、0 番の枝 <code>(fun _ =&gt; leaf) 0</code> が取り出され、<code>leaf</code> になります。</p></li>
+<li><h3><b>(5)</b>ι 簡約。<code>leaf</code> の場合を選ぶ</h3>
+<dl>
+<dt>場合</dt><dd><span class="checked">0</span></dd>
+<dt>場合に渡す</dt><dd>なし</dd>
+<dt>項</dt><dd><span class="checked">0</span></dd>
+</dl>
+<p><code>leaf</code> は何も受け取らない構成子です。<code>leaf</code> の場合が、そのまま答えになります。</p></li>
+<li><h3><b>(6)</b>結果</h3>
 <dl>
 <dt>項</dt><dd class="pass"><span class="checked">succ 0</span></dd>
 </dl>
@@ -130,25 +138,33 @@ def depth0(t):
 </ol>
 </figure>
 
-<p>この節の中心は (2) です。<code>succ</code> のときの仮定は、<code>Nat.rec … k</code> という 1 つの項でした。<code>node</code> のときの仮定は関数で、形は <code>fun x =&gt; Tree.rec … (f x)</code> です。図では、<code>f</code> の所に、実際の枝の関数 <code>fun _ =&gt; leaf</code> が入っています。(3) までは、どの枝でも再帰子は動いていません。場合の本体が <code>ih 0</code> と呼んだので、(4) で、0 番の枝でだけ動きました。Python の <code>lambda</code> と同じです。</p>
+<p>この節の中心は (2) です。仮定は関数で、形は <code>fun x =&gt; Tree.rec … (f x)</code> です。図では、<code>f</code> の所に、実際の枝の関数 <code>fun _ =&gt; leaf</code> が入っています。(3) までは、どの枝でも再帰子は動いていません。場合の本体が <code>ih 0</code> と呼んだので、(4) と (5) で、0 番の枝でだけ動きました。Python の <code>lambda</code> と同じです。</p>
 
 <p>ほかの木でも確かめます。証明には、両辺が計算で同じ形になるときだけ通る <code>byCompute</code> を使います（<span class="secref" title="まだ清書していない所">3 章</span>）。2 段の木 <code><span class="checked">node (fun _ =&gt; node (fun _ =&gt; leaf))</span></code> の <code>depth0</code> が 2 と等しい、という定理は<span class="checked">通ります</span>。<code>depth0 leaf</code> が 0 と等しい、という定理も<span class="checked">通ります</span>。2 段の木の答えを 3 とした定理は、「<span class="checked">depth0_wrong の値の型が合わない</span>」と拒まれます。<code>depth0_wrong</code> は、その定理に付けた名前です。</p>
 
-<p>本物の Lean の再帰子も、同じ形の仮定を取ります。Lean <span class="checked">4.36.0</span> で上の <code>Tree</code> を宣言して <code>#check @Tree.rec</code> とすると、<code>node</code> の場合の型は <code><span class="checked">(a : Nat → Tree) → ((a_1 : Nat) → motive (a a_1)) → motive (Tree.node a)</span></code> と表示されます。変数の名前が違うだけで、mini-lean が作った型と同じ形です。<code>Tree.rec</code> で <code>depth0</code> を書き、両辺を計算して比べる証明 <code>rfl</code> を付けると、答えを 1、2、0 とした 3 つの等式は<span class="checked">通り</span>、2 段の木の答えを 3 とした等式は<span class="checked">拒まれました</span>。</p>
+<p>本物の Lean の再帰子も、同じ形の仮定を取ります。Lean <span class="checked">4.36.0</span> で上の <code>Tree</code> を宣言して <code>#check @Tree.rec</code> とすると、<code>node</code> の場合の型は <code><span class="checked">(a : Nat → Tree) → ((a_1 : Nat) → motive (a a_1)) → motive (Tree.node a)</span></code> と表示されます。変数の名前が違うだけで、mini-lean が作った型と同じ形です。</p>
 
-<h2>コード: func の場合の 7 行と instArgs</h2>
+<h2>コード: func のときの 7 行と instArgs</h2>
 
-<p><a href="04-6.html">4.6 節</a>で、<code>iotaStep</code> の中の <code>func</code> の場合だけを、読まずに残しました。その 7 行が<a href="#code-iota">コード 4.11</a>です。ここに来るまでに決まっている名前を、先に思い出します。<code>a</code> は、構成子が受け取るものの型です。<code>x</code> は、そこに実際に渡してある値で、<code>p</code> はその位置です。<code>cargs</code> は、渡してある値の全部の並びです。<code>ihs</code> は、作った仮定をためる並びです。<code>recApp(shiftBy, x)</code> は、同じ再帰子を <code>x</code> にもう一度呼ぶ項を作る関数でした。動機と場合の中の変数の番号は、<code>shiftBy</code> だけずらして渡します。</p>
+<p><a href="04-6.html">4.6 節</a>で、<code>iotaStep</code> の中の、受け取るものの種類が <code>func</code> のときの行だけを、読まずに残しました。その 7 行が<a href="#code-iota">コード 4.11</a>です。ここに来るまでに決まっている名前を、先に思い出します。<code>a</code> は、構成子が受け取るものの型です。<code>x</code> は、そこに実際に渡してある値で、<code>p</code> はその位置です。<code>cargs</code> は、渡してある値の全部の並びです。<code>ihs</code> は、作った仮定をためる並びです。<code>recApp(shiftBy, x)</code> は、同じ再帰子を <code>x</code> にもう一度呼ぶ項を作る関数でした。動機と場合の中の変数の番号は、<code>shiftBy</code> だけずらして渡します。</p>
 
-<figure class="code" id="code-iota"><figcaption><b class="no">コード 4.11</b><code>iotaStep</code> のうち、<code>func</code> の場合<span class="src">ind.py 377〜383 行。Lean 版は Ind.lean 199 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="iotaNoIH">iotaNoIH</button></div><pre><span class="ln"><i>377</i>                            case ArgKind.func:</span><span class="ln" data-mut="iotaNoIH"><i>378</i>                                if <span class="mut">m == iotaNoIH</span>:</span><span class="ln" data-mut="iotaNoIH"><i>379</i>                                    ihs.append(x)</span><span class="ln"><i>380</i>                                else:</span><span class="ln"><i>381</i>                                    bs, _ = unpi(instArgs(a, cargs[:p]))</span><span class="ln"><i>382</i>                                    k = len(bs)</span><span class="ln"><i>383</i>                                    ihs.append(lamAll(bs, recApp(k, ap(shift(k, 0, x), vars_(k)))))</span></pre></figure>
+<figure class="code" id="code-iota"><figcaption><b class="no">コード 4.11</b><code>iotaStep</code> のうち、受け取るものが <code>func</code> のとき<span class="src">ind.py 377〜383 行。Lean 版は Ind.lean 199 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="iotaNoIH">iotaNoIH</button></div><pre><span class="ln"><i>377</i>                            case ArgKind.func:</span><span class="ln" data-mut="iotaNoIH"><i>378</i>                                if <span class="mut">m == iotaNoIH</span>:</span><span class="ln" data-mut="iotaNoIH"><i>379</i>                                    ihs.append(x)</span><span class="ln"><i>380</i>                                else:</span><span class="ln"><i>381</i>                                    bs, _ = unpi(instArgs(a, cargs[:p]))</span><span class="ln"><i>382</i>                                    k = len(bs)</span><span class="ln"><i>383</i>                                    ihs.append(lamAll(bs, recApp(k, ap(shift(k, 0, x), vars_(k)))))</span></pre></figure>
 
 <p><code>if m == iotaNoIH</code> とその次の行は、壊した版の切り替えで、後の囲みで見ます。壊していない版で動くのは、<code>else</code> の下の 3 行です。この 3 行を、<code>depth0 (node (fun _ =&gt; leaf))</code> の数で読みます。<code>node</code> が受け取ったものは 1 つなので、<code>p</code> は 0 です。<code>a</code> は <code><span class="checked">Nat → Tree</span></code> です。コードの <code>x</code> は枝の関数 <code><span class="checked">fun _ =&gt; leaf</span></code> で、枝の番号ではありません。</p>
 <ol>
 <li>381 行。<code>cargs[:p]</code> は空なので、<code>instArgs</code> は <code>a</code> を<span class="checked">そのまま</span>返します。<code>unpi</code> がそれを、受け取るものの型の並びと、返すものの型に分けます。<code>bs</code> は <code><span class="checked">[Nat]</span></code> です。返すものの型 <code><span class="checked">Tree</span></code> は使わないので、<code>_</code> で捨てています。</li>
-<li>382 行。<code>k</code> は <span class="checked">1</span> です。枝を 1 本選ぶために、枝の関数に渡すものの数です。<code>succ k</code> と書くときの <code>k</code> とは、別のものです。</li>
-<li>383 行。内側から読みます。<code>vars_(k)</code> は <code><span class="checked">[Var(0)]</span></code> で、これから付ける <code>Lam</code> が受け取る、枝の番号を指します。<code>shift(k, 0, x)</code> は、枝の関数を <code>Lam</code> の内側に置くために、番号を <code>k</code> ずらします。<code>fun _ =&gt; leaf</code> は外の変数を使わないので、<span class="checked">変わらない</span>ままです。<code>ap</code> で枝の関数に <code>Var(0)</code> を渡した項が、その番号の枝です。<code>recApp(k, …)</code> が、その枝に再帰子を呼びます。動機と場合も <code>Lam</code> の内側に入るので、<code>shiftBy</code> に <code>k</code> を渡して、同じだけずらします。<code>direct</code> の場合は、ここが 0 でした。<code>lamAll(bs, …)</code> が、外側に <code>bs</code> の数だけ <code>Lam</code> を付けます。できた項が、図の (2) の <code><span class="checked">fun x =&gt; Tree.rec … ((fun _ =&gt; leaf) x)</span></code> です。これを <code>ihs</code> に足します。</li>
+<li>382 行。<code>k</code> は <span class="checked">1</span> です。枝の関数が受け取るものの数です。<code>succ k</code> と書くときの <code>k</code> とは、別のものです。</li>
+<li>383 行。内側から読みます。<code>vars_(k)</code> は <code><span class="checked">[Var(0)]</span></code> で、これから付ける <code>Lam</code> が受け取る、枝の番号を指します。<code>shift(k, 0, x)</code> は、枝の関数を <code>Lam</code> の内側に置くために、番号を <code>k</code> ずらします。<code>fun _ =&gt; leaf</code> は外の変数を使わないので、<span class="checked">変わらない</span>ままです。<code>ap</code> で枝の関数に <code>Var(0)</code> を渡した項が、その番号の枝です。<code>recApp(k, …)</code> が、その枝に再帰子を呼びます。動機と場合も <code>Lam</code> の内側に入るので、<code>shiftBy</code> に <code>k</code> を渡して、同じだけずらします。<code>direct</code> のときは、ここが 0 でした。<code>lamAll(bs, …)</code> が、外側に <code>bs</code> の数だけ <code>Lam</code> を付けます。できた項が、図の (2) の <code><span class="checked">fun x =&gt; Tree.rec … ((fun _ =&gt; leaf) x)</span></code> です。これを <code>ihs</code> に足します。</li>
 </ol>
 <p>枝の関数が <code>Nat → Nat → Tree</code> のように、2 つ受け取る形でも、同じ 3 行で済みます。<span class="checked"><code>bs</code> が <code>[Nat, Nat]</code> になり、<code>Lam</code> が 2 つ付きます</span>。</p>
+
+<aside class="box break">
+<h3>番号をずらさない版では、外の変数が別のものを指す</h3>
+<p>上の例では、ずらす理由が見えません。動機も、場合も、枝の関数も、外の変数を使わないので、ずらしても何も変わらないからです。そこで、<code>leaf</code> の場合を、外から受け取る数 <code>y</code> にした関数 <code>depthFrom</code> を作ります。<code>depthFrom y t</code> の定義は <code><span class="checked">Tree.rec (fun _ =&gt; Nat) y (fun f ih =&gt; succ (ih 0)) t</span></code> です。<code>y</code> を変数のままにして <code>depthFrom y (node (fun _ =&gt; leaf))</code> を計算すると、<code><span class="checked">succ y</span></code> になります。</p>
+<p>383 行の <code>recApp(k, …)</code> を <code>recApp(0, …)</code> に書き換えた版を作りました。<code>ind.py</code> には無い壊し方で、この節のために手で書いたものです。この版では、同じ計算の結果が <code><span class="checked">succ 0</span></code> になります。仮定の中に入った <code>y</code> の番号がずれないので、外側に付けた <code>Lam</code> の変数、つまり枝の番号を指してしまいます。<code>ih 0</code> と呼ぶと、その 0 が <code>leaf</code> での答えになります。</p>
+<p>この版は、「どの <code>z</code> と <code>y</code> でも、<code>depthFrom z (node (fun _ =&gt; leaf))</code> は <code>succ y</code> と等しい」という偽の定理を<span class="checked">通します</span>。ずれなかった <code>z</code> の番号が 1 つ内側の <code>y</code> を指し、<span class="checked">左辺の計算の結果が <code>succ y</code> になる</span>からです。壊していない版は、これを<span class="checked">拒みます</span>。</p>
+<p>偽の定理の <code>z</code> に 0、<code>y</code> に 1 を渡すと、「1 と 2 は等しい」の証明になります。そこから、0 = 1 の証明から <code>Empty</code> の値を作ったとき（<a href="04-3.html">4.3 節</a>）と同じやり方で、<code>Empty</code> の値を持つ定理まで<span class="checked">通りました</span>。それでも、4 章のテスト <span class="checked">9</span> 本の結果は、この版で 1 本も<span class="checked">変わりません</span>。<code>shift(k, 0, x)</code> の方を外した版でも、枝の関数が外の変数を使うと、同じ<span class="checked">取り違えが起きます</span>。</p>
+</aside>
 
 <h3>instArgs が働くとき</h3>
 
@@ -156,28 +172,43 @@ def depth0(t):
 <pre class="lit">IndDecl(&quot;BigTree&quot;, 1, [(&quot;node&quot;, Pi(T0, arr(arr(Var(0), c(&quot;BigTree&quot;)), c(&quot;BigTree&quot;))))])</pre>
 <p>構成子の名前は <code>Tree</code> と同じ <code>node</code> なので、<code>Tree</code> の無い別の環境で動かします。Lean の書き方では、この <code>node</code> の型は <code><span class="checked">(A : Type 0) → (A → BigTree) → BigTree</span></code> です。型 <code>A</code> を 1 つと、<code>A</code> の値を渡すと枝を返す関数を受け取ります。枝の番号に使う型を、木を作るたびに選べる形です。型を受け取る構成子なので、<code>Type 1</code> に置いています（<a href="04-1.html">4.1 節</a>）。</p>
 
-<p><code>unpi</code> でこの型を分けると、受け取るものの型は <code><span class="checked">Type 0、#0 → BigTree</span></code> の 2 つです。<code>#0</code> は番号 0 の変数で、ここでは 1 つ前に受け取る <code>A</code> を指します。<code>A</code> に <code>Nat</code> を選んだ木 <code>node Nat g</code> に、再帰子が当たったとします（<code>g</code> は、型 <code>Nat → BigTree</code> の公理として置きました）。2 つめに受け取った <code>g</code> についての仮定を作るとき、<code>p</code> は 1 で、<code>cargs[:p]</code> は <code><span class="checked">[Nat]</span></code> です。<code>instArgs</code> に <code>#0 → BigTree</code> とこの並びを渡すと、<code><span class="checked">Nat → BigTree</span></code> が返ります。変数の所に、実際に渡された値が入りました。<code>bs</code> は <code><span class="checked">[Nat]</span></code> になり、仮定は <code><span class="checked">fun x =&gt; BigTree.rec … (g x)</span></code> です。この <code>x</code> の型は <code>Nat</code> です。</p>
+<p><code>unpi</code> でこの型を分けると、受け取るものの型は <code><span class="checked">Type 0、#0 → BigTree</span></code> の 2 つです。<code>#0</code> は番号 0 の変数で、ここでは 1 つ前に受け取る <code>A</code> を指します。<code>A</code> に <code>Nat</code> を選んだ木 <code>node Nat g</code> に、再帰子が当たったとします（<code>g</code> は、型 <code>Nat → BigTree</code> の公理として置きました）。2 つめに受け取った <code>g</code> についての仮定を作るとき、<code>p</code> は 1 で、<code>cargs[:p]</code> は <code><span class="checked">[Nat]</span></code> です。<code>instArgs</code> に <code>#0 → BigTree</code> とこの並びを渡すと、<code><span class="checked">Nat → BigTree</span></code> が返ります。<code>bs</code> は <code><span class="checked">[Nat]</span></code> になり、仮定は <code><span class="checked">fun x =&gt; BigTree.rec … (g x)</span></code> です。この <code>x</code> の型は <code>Nat</code> です。</p>
 
-<p><code>instArgs</code> を通さないと、<code>bs</code> は <code><span class="checked">[#0]</span></code> のままです。仮定の <code>Lam</code> の型の所に、その場所では何も指さない変数が残ります。<code>instArgs</code> を何もしない関数に替えて同じ計算をし、できた仮定の型を求めると、「<span class="checked">束縛されていない変数</span>」と拒まれました。</p>
+<p><code>instArgs</code> を通さないと、<code>bs</code> は <code><span class="checked">[#0]</span></code> のままです。仮定の <code>Lam</code> の型の所に、その場所では何も指さない変数が残ります。<code>instArgs</code> を何もしない関数に替えて同じ計算をし（これも手で作った版です）、できた仮定の型を求めると、「<span class="checked">束縛されていない変数</span>」と拒まれました。</p>
 
 <figure class="code" id="code-instargs"><figcaption><b class="no">コード 4.12</b>受け取るものの型に、前に渡された値を入れる <code>instArgs</code><span class="src">ind.py 342〜346 行。Lean 版は Ind.lean 196 行から</span></figcaption><pre><span class="ln"><i>342</i>def instArgs(t: Term, as_: list[Term]) -&gt; Term:</span><span class="ln"><i>343</i>    &quot;&quot;&quot;構成子の i 番目の引数の型に、実際の引数 a_0 … a_{i-1} を入れる&quot;&quot;&quot;</span><span class="ln"><i>344</i>    for j in reversed(range(len(as_))):</span><span class="ln"><i>345</i>        t = inst(t, shift(j, 0, getD(as_, j, Sort(0))))</span><span class="ln"><i>346</i>    return t</span></pre></figure>
 
-<p><code>t</code> が型、<code>as_</code> が、それより前に渡された値の並びです。343 行の説明の文は、受け取るものを「引数」と呼んでいます。<code>inst(t, v)</code> は、<code>t</code> の番号 0 の変数に <code>v</code> を入れ、残りの番号を 1 つずつ詰める関数でした（<span class="secref" title="まだ清書していない所">1 章</span>）。番号 0 が指すのは、いちばん近くで受け取ったもの、つまり並びの最後の値です。だから <code>reversed</code> で、後ろから順に入れます。<code>shift(j, 0, …)</code> は、入れる値の中の変数の番号を <code>j</code> だけずらします。<code>j</code> 番めの値を入れる時点では、それより前の <code>j</code> 個がまだ入っておらず、変数として残っているからです。上の <code>Nat</code> のように、値が変数を含まなければ、何も変わりません。<code>getD</code> は、並びの <code>j</code> 番めを取り出す関数でした（<a href="04-1.html">4.1 節</a>）。<code>j</code> はいつも並びの中にあるので、既定の値 <code>Sort(0)</code> は使われません。</p>
+<p><code>t</code> が型、<code>as_</code> が、それより前に渡された値の並びです。343 行の説明の文は、受け取るものを「引数」と呼んでいます。「i 番目」は、<code>iotaStep</code> の <code>p</code> 番めのことです。<code>as_</code> の <code>_</code> は、<code>as</code> が Python の予約語なので付けてあります。<code>inst(t, v)</code> は、<code>t</code> の番号 0 の変数に <code>v</code> を入れ、残りの番号を 1 つずつ詰める関数でした（<span class="secref" title="まだ清書していない所">1 章</span>）。番号 0 が指すのは、いちばん近くで受け取ったもの、つまり並びの最後の値です。だから <code>reversed</code> で、後ろから順に入れます。<code>shift(j, 0, …)</code> は、入れる値の中の変数の番号を、先に <code>j</code> だけ上げておきます。<code>j</code> 番めの値を入れた後も、<code>t</code> には、それより前の <code>j</code> 個が変数のまま残っています。残りを 1 つ入れるたびに、<code>inst</code> は番号を 1 つ詰めます。先に入れた値の中の番号も、一緒に 1 つ下がります。<code>j</code> だけ上げてあれば、全部入れ終わったときに、ちょうど元の番号に戻ります。<code>getD</code> は、並びの <code>j</code> 番めを取り出す関数でした（<a href="04-1.html">4.1 節</a>）。<code>j</code> はいつも並びの中にあるので、既定の値 <code>Sort(0)</code> は使われません。</p>
+
+<p>値が変数を含む例で、1 つ入れるたびの <code>t</code> を見ます（<a href="#tbl-inst">表 4.16</a>）。3 つめに受け取るものの型が <code>F #1 #0</code> で、前の 2 つに渡してある値が <code><span class="checked">[#3, #7]</span></code> だとします。<code>F</code> は、説明のために置いた名前です。<code>#1</code> と <code>#0</code> は前に受け取った 2 つを、<code>#3</code> と <code>#7</code> は構成子の外の変数を指します。</p>
+
+<figure class="tbl" id="tbl-inst">
+<figcaption><b class="no">表 4.16</b><code>instArgs</code> が <code>F #1 #0</code> に <code>[#3, #7]</code> を入れる</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>段</th><th><code>t</code></th><th>したこと</th></tr></thead>
+<tbody>
+<tr><td>入れる前</td><td><code><span class="checked">F #1 #0</span></code></td><td><code>#1</code> が 1 つめ、<code>#0</code> が 2 つめに受け取ったもの</td></tr>
+<tr><td><code>j</code> が 1</td><td><code><span class="checked">F #0 #8</span></code></td><td><code>#0</code> の所に、<code>#7</code> を 1 上げた <code><span class="checked">#8</span></code> を入れた。残っていた <code>#1</code> は、詰まって <code>#0</code> になった</td></tr>
+<tr><td><code>j</code> が 0</td><td><code><span class="checked">F #3 #7</span></code></td><td><code>#0</code> の所に <code>#3</code> を入れた。番号が詰まり、<code>#8</code> は <code>#7</code> に戻った</td></tr>
+</tbody></table></div>
+</figure>
+
+<p>上げずに入れると、結果は <code><span class="checked">F #3 #6</span></code> になります。<code>#7</code> だったものが、別の変数を指しています。</p>
 
 <aside class="box lean">
 <h3>for 文の代わりに、畳み込みで書く</h3>
 <p>Lean 版の <code>instArgs</code> は、本体が 1 行です。</p>
 <pre class="lit">def instArgs (t : Term) (as : List Term) : Term :=
   (List.range as.length).reverse.foldl (fun t j =&gt; inst t (shift (Int.ofNat j) 0 (as.getD j (.sort 0)))) t</pre>
-<p>Python 版は、<code>for</code> の中で変数 <code>t</code> に代入を繰り返します。Lean 版は、<code>foldl</code> という関数に、「今の <code>t</code> と番号 <code>j</code> から次の <code>t</code> を作る関数」と、最初の <code>t</code> を渡しています。Python の <code>functools.reduce</code> に当たる関数です。<code>(List.range as.length).reverse</code> が <code>reversed(range(len(as_)))</code> に、<code>fun t j =&gt; …</code> が <code>for</code> の中身に当たります。<code>Int.ofNat j</code> は、自然数 <code>j</code> を整数に直しています。Lean 版の <code>shift</code> は、ずらす数を整数で受け取るからです。</p>
+<p>Python 版は、<code>for</code> の中で変数 <code>t</code> に代入を繰り返します。Lean 版は、<code>foldl</code> という関数に、「今の <code>t</code> と番号 <code>j</code> から次の <code>t</code> を作る関数」と、最初の <code>t</code> を渡しています。Python の <code>functools.reduce</code> に当たる関数です。<code>Int.ofNat j</code> は、自然数 <code>j</code> を整数に直しています。Lean 版の <code>shift</code> は、ずらす数を整数で受け取るからです。</p>
 </aside>
 
 <h2>壊した版と、木の例</h2>
 
-<p>ι 簡約を壊した版は <span class="checked">3</span> つあります（<a href="04-6.html">4.6 節</a>）。それぞれで <code>depth0 (node (fun _ =&gt; leaf))</code> を計算した結果と、それが 1 と等しいという定理が通るかを並べます（<a href="#tbl-mut">表 4.14</a>）。</p>
+<p>ι 簡約を壊した版は <span class="checked">3</span> つあります（<a href="04-6.html">4.6 節</a>）。それぞれで <code>depth0 (node (fun _ =&gt; leaf))</code> を計算した結果と、それが 1 と等しいという定理が通るかを並べます（<a href="#tbl-mut">表 4.17</a>）。</p>
 
 <figure class="tbl" id="tbl-mut">
-<figcaption><b class="no">表 4.14</b>ι 簡約を壊した版で <code>depth0 (node (fun _ =&gt; leaf))</code> を計算する</figcaption>
+<figcaption><b class="no">表 4.17</b>ι 簡約を壊した版で <code>depth0 (node (fun _ =&gt; leaf))</code> を計算する</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>版</th><th>壊した所</th><th>計算した結果</th><th>「1 と等しい」という定理</th></tr></thead>
 <tbody>
@@ -188,21 +219,21 @@ def depth0(t):
 </tbody></table></div>
 </figure>
 
-<p><code>noIota</code> では、再帰子が <code>node</code> に当たったまま進みません。<code>iotaWrongMinor</code> は、<code>node</code> の場合の代わりに <code>leaf</code> の場合 <code>0</code> を選び、それに枝の関数と仮定を渡します。数を関数のように呼ぶ項になり、そこで止まります。どの版でも、正しい定理が拒まれます。</p>
+<p><code>noIota</code> では、再帰子が <code>node</code> に当たったまま進みません。<code>iotaWrongMinor</code> は、<code>leaf</code> の場合 <code>0</code> を選んで、それに枝の関数と仮定を渡します。数を関数のように呼ぶ項になり、そこで止まります。</p>
 
-<p><code>ind.py</code> の合格させるテスト「<span class="checked">無限に枝分かれする木</span>」も、この 3 つの版では<span class="checked">落ちます</span>。構成子の検査を外した残りの <span class="checked">3</span> つの版では<span class="checked">通ります</span>。このテストが使う関数は <code>depth0</code> ではなく <code>size</code> です。<code>leaf</code> の場合が <code><span class="checked">1</span></code>、<code>node</code> の場合が <code><span class="checked">fun f ih =&gt; ih 0</span></code> で、0 番の枝での答えをそのまま返します。</p>
+<p><code>size</code> を使うテスト「無限に枝分かれする木」も、この 3 つの版では<span class="checked">落ちます</span>。構成子の検査を外した残りの <span class="checked">3</span> つの版では<span class="checked">通ります</span>。</p>
 
 <aside class="box break">
 <h3>仮定に枝の関数そのものを渡す版では、数の中に木が入る</h3>
-<p><code>iotaNoIH</code> は、帰納法の仮定の所に、再帰子を呼んだ項ではなく、構成子が受け取った値そのものを入れる版です。画面では、コードの上のボタンで版を選ぶと、その版で動きが変わる行に印が付きます。<code>func</code> の場合は、関数を作らずに、枝の関数 <code>x</code> をそのまま仮定にします。</p>
+<p><code>iotaNoIH</code> は、帰納法の仮定の所に、再帰子を呼んだ項ではなく、構成子が受け取った値そのものを入れる版です。<code>func</code> のときは、関数を作らずに、枝の関数 <code>x</code> をそのまま仮定にします。</p>
 <p>この版で <code>depth0 (node (fun _ =&gt; leaf))</code> を計算すると、<code>ih</code> に渡るのは <code><span class="checked">fun _ =&gt; leaf</span></code> です。本体の <code>ih 0</code> は、0 番の枝での答えではなく、0 番の枝そのものになります。結果は <code><span class="checked">succ leaf</span></code> で、数のはずの答えの中に木が入りました。<code>succ leaf</code> の型を求めると、検査器は「<span class="checked">引数の型が合わない</span>」と拒みます。計算する前の <code>depth0 (node (fun _ =&gt; leaf))</code> には、<code><span class="checked">Nat</span></code> という型が付いていました。型の付く項を計算したら、型の付かない項になったわけです。</p>
-<p><code>ih</code> の型は <code>Nat → Nat</code>、枝の関数の型は <code>Nat → Tree</code> です。型の違うものを、確かめずに入れたので、こうなりました。先ほどの Python の <code>tree_rec</code> で、<code>node_case(f, ih)</code> を <code>node_case(f, f)</code> に替えると、<code>1 + ih(0)</code> の足し算が <code><span class="checked">TypeError</span></code> で止まります。mini-lean の計算は型を見ないので、止まらずに <code>succ leaf</code> を作ります。</p>
-<p>受け取った値の型と仮定の型が同じときは、崩れた項にはなりません。代わりに、型の合った、間違った答えが出ます。<a href="04-6.html">4.6 節</a>の足し算がそうでした。<code>succ k</code> の場合の仮定の型は <code>Nat</code> で、<code>k</code> の型も <code>Nat</code> です。この版は <code>add 2 2</code> を <span class="checked">2</span> と計算し、「2 + 2 = 2」という偽の定理を<span class="checked">通します</span>。壊していない版は、同じ定理を「<span class="checked">two_add_two_is_two の値の型が合わない</span>」と拒みます。誤りが、木の例のように崩れた項になって見えるとは、限りません。</p>
+<p><code>ih</code> の型は <code>Nat → Nat</code>、枝の関数の型は <code>Nat → Tree</code> です。型の違うものを、確かめずに入れたので、こうなりました。</p>
+<p>受け取った値の型と仮定の型が同じときは、崩れた項にはなりません。代わりに、型の合った、間違った答えが出ます。<a href="04-6.html">4.6 節</a>の足し算がそうでした。<code>succ</code> の場合が受け取る仮定の型は <code>Nat</code> で、<code>k</code> の型も <code>Nat</code> です。この版は <code>add 2 2</code> を <span class="checked">2</span> と計算し、「2 + 2 = 2」という偽の定理を<span class="checked">通します</span>。壊していない版は、同じ定理を「<span class="checked">two_add_two_is_two の値の型が合わない</span>」と拒みます。誤りが、木の例のように崩れた項になって見えるとは、限りません。</p>
 </aside>
 
 <h2>この章でまだできないこと</h2>
 
-<p>これで mini-lean は、帰納型の宣言を検査し、再帰子の型を作り、再帰子を計算できるようになりました。枝が無限にある木も、その中に入ります。それでも、本物の Lean で宣言できる型のうち、まだ扱えない形が残っています。<code>List α</code> の <code>α</code> のような型の引数は<span class="secref" title="まだ清書していない所">9 章</span>で、添字は<span class="secref" title="まだ清書していない所">10 章</span>で足します。2 つの型を互いに使う相互の帰納型と、<code>mk : List T → T</code> のように、別の型の引数の中に宣言している型 <code>T</code> を入れる入れ子の帰納型は、<span class="secref" title="まだ清書していない所">12 章</span>で扱います。</p>
+<p>これで mini-lean は、帰納型の宣言を検査し、再帰子の型を作り、再帰子を計算できるようになりました。それでも、本物の Lean で宣言できる型のうち、まだ扱えない形が残っています。<code>List α</code> の <code>α</code> のような型の引数は<span class="secref" title="まだ清書していない所">9 章</span>で、添字は<span class="secref" title="まだ清書していない所">10 章</span>で足します。2 つの型を互いに使う相互の帰納型と、<code>mk : List T → T</code> のように、別の型の引数の中に宣言している型 <code>T</code> を入れる入れ子の帰納型は、<span class="secref" title="まだ清書していない所">12 章</span>で扱います。</p>
 
 <p>もう 1 つ残っているのは、命題の置き場所です。この章の検査器には、宇宙が <code>Type u</code> しかありません。テストに出てくる「2 + 2 = 4」という命題も、型の 1 つとして <code>Type u</code> の並びに置かれていて、型を求めると <code><span class="checked">Type 1</span></code> です。本物の Lean は、命題を専用の宇宙 <code>Prop</code> に置きます。<span class="secref" title="まだ清書していない所">5 章</span>で、この <code>Prop</code> を足します。その前に、<a href="04-8.html">4.8 節</a>で、この章で足したものを振り返ります。</p>
 

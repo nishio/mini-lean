@@ -29,15 +29,11 @@
 
 <h2>succ の場合を、2 倍する関数で追う</h2>
 
-<p><a href="04-3.html">4.3 節</a>では、再帰子の動きを Python でまねた関数 <code>nat_rec</code> を書きました。もう一度載せます。</p>
-<pre class="lit">def nat_rec(z, s, n):
-    if n == 0:
-        return z
-    k = n - 1
-    return s(k, nat_rec(z, s, k))</pre>
-<p><code>s</code> が succ の場合です。最後の行で、<code>s</code> には 2 つのものが渡されています。1 つ前の数 <code>k</code> と、<code>nat_rec(z, s, k)</code> です。2 つめは、<code>nat_rec</code> が自分を呼び出した結果で、<code>k</code> での答えです。2 倍する関数では、<code>s</code> は <code>lambda k, ih: ih + 2</code> でした。この関数を書いた人は、再帰の呼び出しを書いていません。呼び出しの結果を、引数 <code>ih</code> として受け取っているだけです。</p>
+<p><a href="04-3.html">4.3 節</a>で、再帰子の動きを Python でまねた関数 <code>nat_rec</code> を見ました。succ の場合 <code>s</code> を呼ぶのは、<span class="checked">最後の行でした</span>。</p>
+<pre class="lit">return s(k, nat_rec(z, s, k))</pre>
+<p><code>s</code> には 2 つのものが渡されています。1 つ前の数 <code>k</code> と、<code>nat_rec(z, s, k)</code> です。2 つめは、<code>nat_rec</code> が自分を呼び出した結果で、<code>k</code> での答えです。2 倍する関数では、<code>s</code> は <code>lambda k, ih: ih + 2</code> でした。この関数を書いた人は、再帰の呼び出しを書いていません。呼び出しの結果を、引数 <code>ih</code> として受け取っているだけです。</p>
 
-<p>この <code>ih</code> のように、再帰の呼び出しの結果をあらかじめ受け取っておく引数を、<dfn id="term-帰納法の仮定">帰納法の仮定</dfn><span class="en">（induction hypothesis）</span>と呼びます。構成子が受け取るものとは別に、場合が受け取るものです。名前の由来は、少し後で説明します。</p>
+<p>この <code>ih</code> のように、再帰の呼び出しの結果をあらかじめ受け取っておく引数を、<dfn id="term-帰納法の仮定">帰納法の仮定</dfn><span class="en">（induction hypothesis）</span>と呼びます。構成子が受け取るものとは別に、場合が受け取るものです。</p>
 
 <p>Python は、<code>s</code> に渡した関数の型を確かめません。型検査器は確かめます。そのために、succ の場合がどんな型の関数であるべきかが、再帰子の型の中に書いてあります。</p>
 <p><code><span class="checked">(k : Nat) → motive k → motive (succ k)</span></code></p>
@@ -56,7 +52,14 @@
 
 <p>「帰納法の仮定」という名前は、動機を命題にしたときの読み方から来ています。型を命題、値をその証明と読むのでした（<span class="secref" title="まだ清書していない所">1 章</span>）。動機を、数についての命題にすると、succ の場合は、<code>k</code> で成り立つことの証明を受け取って、<code>succ k</code> で成り立つことの証明を返す関数になります。数学的帰納法では、「k で成り立つと仮定して、k + 1 でも成り立つことを示す」と言います。その仮定に当たるのが、この引数です。</p>
 
-<p>実際の証明を 1 つ読みます。4 章のテストの「<span class="checked">0 + n = n を帰納法で</span>」です。示す主張は <code><span class="checked">(n : Nat) → LEq Nat (add zero n) n</span></code> です。<code>add</code> は再帰子で書いた足し算で、定義は<a href="04-6.html">4.6 節</a>で読みます。<code>LEq Nat a b</code> は「a と b は等しい」を表す型で、中身は <code><span class="checked">(P : Nat → Type 0) → P a → P b</span></code> でした（<a href="04-3.html">4.3 節</a>）。どんな性質 <code>P</code> についても、<code>P a</code> の値を <code>P b</code> の値に変えられる、という型です。証明は、再帰子に次の 3 つを渡して作ります（<a href="#fig-zadd">図 4.5</a>）。</p>
+<p>実際の証明を 1 つ読みます。4 章のテストの「<span class="checked">0 + n = n を帰納法で</span>」です。示す主張は <code><span class="checked">(n : Nat) → LEq Nat (add zero n) n</span></code> です。数は数字でも書きます。<code>zero</code> が 0、<code>succ k</code> が k + 1 です。<code>LEq Nat a b</code> は「a と b は等しい」を表す型で、中身は <code><span class="checked">(P : Nat → Type 0) → P a → P b</span></code> でした（<a href="04-3.html">4.3 節</a>）。どんな性質 <code>P</code> についても、<code>P a</code> の値を <code>P b</code> の値に変えられる、という型です。</p>
+
+<p><code>add</code> は再帰子で書いた足し算で、定義は<a href="04-6.html">4.6 節</a>で読みます。<code>nat_rec</code> で書けば、こうです。</p>
+<pre class="lit">def add(x, y):
+    return nat_rec(x, lambda k, ih: ih + 1, y)</pre>
+<p>見るのは 2 つめの数です。0 なら答えは <code>x</code>、<code>succ k</code> の形なら、<code>k</code> での答えに 1 を足します。再帰子は、値のいちばん外側の構成子が分かれば、場合を選べます。だから <code>add zero (succ k)</code> は、<code>k</code> が変数のままでも 1 歩進み、<code>succ (add zero k)</code> と<span class="checked">等しくなります</span>。<code>add zero k</code> は、<code>k</code> がどちらの構成子で作られたか分からないので、<span class="checked">そこで止まります</span>。この主張に帰納法が要るのは、そのためです。</p>
+
+<p>証明の全体は、数 <code>n</code> を受け取る関数です。その中で、再帰子に次の 3 つを渡し、4 つめの値として <code>n</code> を渡します（<a href="#fig-zadd">図 4.5</a>）。答えの型は、動機に <code>n</code> を渡したもので、主張の「0 + n = n」になります。</p>
 
 <figure class="fig" id="fig-zadd">
 <figcaption><b class="no">図 4.5</b>「0 + n = n」の証明で、再帰子に渡す 3 つ</figcaption>
@@ -66,13 +69,13 @@
 <dt>渡すもの</dt><dd><span class="checked">fun n =&gt; LEq Nat (add zero n) n</span></dd>
 <dt>その型</dt><dd><span class="checked">Nat → Type 1</span></dd>
 </dl>
-<p>「0 + n = n」という命題です。n ごとに違う型になります。答えの型が <code>Type 1</code> に入るので、w が <span class="checked">1</span> の再帰子を使います。</p></li>
+<p>「0 + n = n」という命題です。n ごとに違う型になります。</p></li>
 <li><h3><b>(2)</b>zero の場合</h3>
 <dl>
 <dt>求められる型</dt><dd><span class="checked">LEq Nat (add zero zero) zero</span></dd>
 <dt>渡すもの</dt><dd><span class="checked">fun P h =&gt; h</span></dd>
 </dl>
-<p><code>add zero zero</code> は、計算すると <code><span class="checked">zero</span></code> です。「0 = 0」なので、受け取った <code>h</code> をそのまま返せば足ります。</p></li>
+<p>「0 + 0 = 0」の証明です。受け取った <code>h</code> を、そのまま返します。</p></li>
 <li><h3><b>(3)</b>succ の場合</h3>
 <dl>
 <dt>求められる型</dt><dd><span class="checked">(k : Nat) → LEq Nat (add zero k) k → LEq Nat (add zero (succ k)) (succ k)</span></dd>
@@ -82,7 +85,11 @@
 </ol>
 </figure>
 
-<p>(3) を読みます。<code>k</code> の次に受け取る <code>ih</code> が帰納法の仮定で、型は <code><span class="checked">LEq Nat (add zero k) k</span></code> です。「0 + k = k」の証明です。返すものの型は、<code>LEq</code> の中身を開くと <code><span class="checked">(P : Nat → Type 0) → P (add zero (succ k)) → P (succ k)</span></code> です。そこで、さらに <code>P</code> と <code>h</code> を受け取り、<code>P (succ k)</code> の値を返します。<code>add zero (succ k)</code> は、計算すると <code>succ (add zero k)</code> と<span class="checked">等しくなります</span>。だから <code>h</code> の型は <code><span class="checked">P (succ (add zero k))</span></code> と書けます。</p>
+<p>(1) の型が <code>Nat → Type 1</code> なのは、<code>LEq</code> の中身が、<code>P : Nat → Type 0</code> を受け取る Π 型だからです。<code>Nat → Type 0</code> は <code><span class="checked">Type 1</span></code> に入るので、「0 + n = n」も <code><span class="checked">Type 1</span></code> に入ります。そこで、w が <span class="checked">1</span> の再帰子を使います（<a href="04-3.html">4.3 節</a>）。</p>
+
+<p>(2) で渡す関数の型は <code><span class="checked">(P : Nat → Type 0) → P zero → P zero</span></code> で、求められる型とは字面が違います。検査器は、2 つの型が同じかを、計算してから比べるのでした（<span class="secref" title="まだ清書していない所">2.4 節</span>）。<code>add zero zero</code> を計算すると <code><span class="checked">zero</span></code> になるので、同じと認められます。</p>
+
+<p>(3) を読みます。<code>k</code> の次に受け取る <code>ih</code> が帰納法の仮定で、型は <code><span class="checked">LEq Nat (add zero k) k</span></code> です。「0 + k = k」の証明です。返すものの型は、<code>LEq</code> の中身を開くと <code><span class="checked">(P : Nat → Type 0) → P (add zero (succ k)) → P (succ k)</span></code> です。そこで、さらに <code>P</code> と <code>h</code> を受け取り、<code>P (succ k)</code> の値を返します。<code>add zero (succ k)</code> は 1 歩進むので、<code>h</code> の型は <code><span class="checked">P (succ (add zero k))</span></code> と書けます。</p>
 
 <p>ここで <code>ih</code> を使います。<code>ih</code> は、どんな性質についても、<code>add zero k</code> についての値を、<code>k</code> についての値に変えられます。性質として <code>fun x =&gt; P (succ x)</code> を渡すと、<code>ih (fun x =&gt; P (succ x))</code> の型は <code><span class="checked">P (succ (add zero k)) → P (succ k)</span></code> になります。これに <code>h</code> を渡すと、型は <code><span class="checked">P (succ k)</span></code> で、求めていた値になります。mini-lean は、この証明を<span class="checked">通します</span>。</p>
 
@@ -90,16 +97,16 @@
 
 <h2>どの構成子でも、並べるものは 3 つ</h2>
 
-<p>succ で見た並びは、どの構成子でも同じです。場合の型は、次の 3 つを、この順に並べて作ります。</p>
+<p>succ で見た並びは、どの構成子でも同じです。並べ方を言うのに、<a href="04-2.html">4.2 節</a>の <code>classify</code> の分け方を使います。<code>classify</code> は、構成子が受け取るものの型を 4 種類に分ける関数でした。宣言している型が出てこない <code>plain</code>、宣言している型そのものの <code>direct</code>、宣言している型を返す関数の <code>func</code>、それ以外の <code>bad</code> です。<code>direct</code> か <code>func</code> の、受け取るものは、宣言している型の値を、じかにか、関数を通して受け取る所です。再帰の呼び出しができるのは、そこです。<code>succ</code> が受け取る <code>Nat</code> は、<code><span class="checked">direct</span></code> です。</p>
+
+<p>場合の型は、次の 3 つを、この順に並べて作ります。</p>
 <ol>
 <li>構成子が受け取るもの。構成子の型に書いてある順に、全部を並べます。</li>
-<li>帰納法の仮定。受け取るもののうち、再帰する引数 1 つにつき、1 つ並べます。並べる場所は、受け取るものを全部並べた後です。</li>
+<li>帰納法の仮定。<code>direct</code> か <code>func</code> の、受け取るもの 1 つにつき、1 つ並べます。並べる場所は、受け取るものを全部並べた後です。</li>
 <li>答えの型。動機に、その構成子で作った値を渡したものです。</li>
 </ol>
 
-<p>2 の「再帰する引数」を決めるのに、<a href="04-2.html">4.2 節</a>の <code>classify</code> を使います。<code>classify</code> は、構成子が受け取るものの型を 4 種類に分ける関数でした。宣言している型が出てこない <code>plain</code>、宣言している型そのものの <code>direct</code>、宣言している型を返す関数の <code>func</code>、それ以外の <code>bad</code> です。<code>bad</code> があれば、宣言は厳密正値性の検査で拒まれるので、壊していない版では、ここには来ません。再帰する引数とは、受け取るもののうち、<code>direct</code> か <code>func</code> に分けられたものです。宣言している型の値を、じかに、または関数を通して受け取る所なので、そこで再帰の呼び出しができます。<code>succ</code> が受け取る <code>Nat</code> は、<code><span class="checked">direct</span></code> です。</p>
-
-<p>受け取るものが 2 つあって、再帰する引数とそうでないものが混ざる例を足します。数のリストです。</p>
+<p>受け取るものが 2 つあって、<code>plain</code> と <code>direct</code> が混ざる例を足します。数のリストです。</p>
 <pre class="lit">IndDecl(&quot;NatList&quot;, 0, [(&quot;nil&quot;, c(&quot;NatList&quot;)), (&quot;cons&quot;, arr(N, arr(c(&quot;NatList&quot;), c(&quot;NatList&quot;))))])</pre>
 <p><code>nil</code> は空のリストです。<code>cons</code> は、数 1 つとリスト 1 つを受け取って、先頭にその数を足したリストを返します。mini-lean にはまだ型の引数が無いので、中身を <code>Nat</code> に決めたリストにしました。<code>Nat</code> の入った環境に渡すと通り、<code><span class="checked">[NatList.rec, cons, nil, NatList]</span></code> が足されます。</p>
 
@@ -157,23 +164,23 @@
 <pre class="lit">minorType(&quot;Nat&quot;, &quot;succ&quot;, arr(N, N), 1)</pre>
 <p>渡すのは 4 つです。宣言している型の名前 <code>I</code>、構成子の名前 <code>c</code>、構成子の型 <code>cty</code>、その構成子が何番めかの <code>i</code> です。番号は 0 から数えるので、<code>zero</code> が <span class="checked">0</span>、<code>succ</code> が <span class="checked">1</span> です。返ってくるのは、次の項です。</p>
 <pre class="lit">Pi(N, Pi(App(Var(2), Var(0)), App(Var(3), App(c(&quot;succ&quot;), Var(1)))))</pre>
-<p>mini-lean の項は、変数を名前でなく番号で持ちます（<span class="secref" title="まだ清書していない所">1 章</span>）。ここまでの型は、読むために名前を付けて書いたものでした。名前で書いた <code>(k : Nat) → motive k → motive (succ k)</code> と見比べます。外側の <code>Pi(N, …)</code> が <code>(k : Nat) → …</code> です。<code>App(Var(2), Var(0))</code> が <code>motive k</code>、<code>App(Var(3), App(c("succ"), Var(1)))</code> が <code>motive (succ k)</code> です。同じ <code>motive</code> が <code>Var(2)</code> と <code>Var(3)</code>、同じ <code>k</code> が <code>Var(0)</code> と <code>Var(1)</code> になっています。束縛の下に入るたびに、番号が 1 つずれるからです。<code>motive</code> を束縛している所は、この項の中には無く、外枠の先頭にあります。</p>
+<p>mini-lean の項は、変数を名前でなく番号で持ちます（<span class="secref" title="まだ清書していない所">1 章</span>）。ここまでの型は、読むために名前を付けて書いたものでした。名前で書いた <code>(k : Nat) → motive k → motive (succ k)</code> と見比べます。外側の <code>Pi(N, …)</code> が <code>(k : Nat) → …</code> です。<code>App(Var(2), Var(0))</code> が <code>motive k</code>、<code>App(Var(3), App(c("succ"), Var(1)))</code> が <code>motive (succ k)</code> です。同じ <code>motive</code> が <code>Var(2)</code> と <code>Var(3)</code>、同じ <code>k</code> が <code>Var(0)</code> と <code>Var(1)</code> になっています。束縛の下に入るたびに、番号が 1 つずれるからです。<code>motive</code> を束縛している所は、この項の外、外枠の先頭です。</p>
 
 <p>この番号を 1 つずつ読むのは、<a href="04-5.html">4.5 節</a>に回します。この節では、コードのどの行が、3 つの部分のどれを作っているかを見ます。</p>
 
 <figure class="code" id="code-minor"><figcaption><b class="no">コード 4.6</b>構成子 1 つぶんの場合の型を作る <code>minorType</code><span class="src">ind.py 292〜310 行。Lean 版は Ind.lean 152 行から</span></figcaption><pre><span class="ln"><i>292</i>def minorType(I: str, c: str, cty: Term, i: int) -&gt; Term:</span><span class="ln"><i>293</i>    &quot;&quot;&quot;i 番目の構成子の場合の型。外側に motive と、前の場合 i 個が束縛されている&quot;&quot;&quot;</span><span class="ln"><i>294</i>    args, _ = unpi(cty)</span><span class="ln"><i>295</i>    k = len(args)</span><span class="ln"><i>296</i>    # 再帰する引数の位置</span><span class="ln"><i>297</i>    recs = [p for p in range(k)</span><span class="ln"><i>298</i>            if p &lt; len(args) and classify(I, args[p]) in (ArgKind.direct, ArgKind.func)]</span><span class="ln"><i>299</i>    R = len(recs)</span><span class="ln"><i>300</i></span><span class="ln"><i>301</i>    # 帰納法の仮定の型（r 個目。k 個の引数と r 個の仮定の内側で書く）</span><span class="ln"><i>302</i>    def ihType(r: int, p: int) -&gt; Term:</span><span class="ln"><i>303</i>        a = args[p] if p &lt; len(args) else Sort(0)</span><span class="ln"><i>304</i>        bs, _ = unpi(shift(max(0, k - p) + r, 0, a))</span><span class="ln"><i>305</i>        n = len(bs)</span><span class="ln"><i>306</i>        return piAll(bs, App(Var(i + k + r + n), ap(Var(max(0, k - 1 - p) + r + n), vars_(n))))</span><span class="ln"><i>307</i></span><span class="ln"><i>308</i>    ihs = [ihType(r, getD(recs, r, 0)) for r in range(R)]</span><span class="ln"><i>309</i>    result = App(Var(i + k + R), ap(Const(c, 0), vars_(k + R)[:k]))</span><span class="ln"><i>310</i>    return piAll(args, piAll(ihs, result))</span></pre></figure>
 
-<p>引数の <code>c</code> は文字列で、短い書き方の <code>c("名前")</code> とは別のものです。294 行の <code>unpi</code> は、構成子の型を、受け取るものの型の並びと、返すものの型に分ける関数でした（<a href="04-1.html">4.1 節</a>）。返すものの型は <code>addInd</code> が確かめ済みなので、<code>_</code> で受けて捨てます。次の行の <code>k</code> は、受け取るものの数です。上の例で 1 つ前の数に付けた名前の <code>k</code> とは、別のものです。コードのコメントは、受け取るものを「引数」と書いています。</p>
+<p>引数の <code>c</code> は文字列で、短い書き方の <code>c("名前")</code> とは別のものです。294 行の <code>unpi</code> は、構成子の型を、受け取るものの型の並びと、返すものの型に分ける関数でした（<a href="04-1.html">4.1 節</a>）。返すものの型は <code>addInd</code> が確かめ済みなので、<code>_</code> で受けて捨てます。次の行の <code>k</code> は、受け取るものの数です。上の例で 1 つ前の数に付けた名前の <code>k</code> とは、別のものです。コードのコメントの「再帰する引数」は、<code>direct</code> か <code>func</code> の、受け取るもののことです。</p>
 
-<p>297 行からの 2 行が、再帰する引数を探します。受け取るものの型を 0 番めから順に <code>classify</code> に渡し、<code>direct</code> か <code>func</code> に分けられたものの位置を <code>recs</code> に集めます。<code>recs</code> は、<code>zero</code> なら <code><span class="checked">[]</span></code>、<code>succ</code> なら <code><span class="checked">[0]</span></code>、<code>cons</code> なら <code><span class="checked">[1]</span></code> です。<code>R</code> はその数で、並べる仮定の数になります。条件の頭の <code>p &lt; len(args) and</code> は、いつも真です。Lean 版に合わせて書いてあるもので、下の囲みで説明します。</p>
+<p>297 行からの 2 行が、仮定を付ける相手を探します。受け取るものの型を 0 番めから順に <code>classify</code> に渡し、<code>direct</code> か <code>func</code> に分けられたものの位置を <code>recs</code> に集めます。<code>recs</code> は、<code>zero</code> なら <code><span class="checked">[]</span></code>、<code>succ</code> なら <code><span class="checked">[0]</span></code>、<code>cons</code> なら <code><span class="checked">[1]</span></code> です。<code>R</code> はその数で、並べる仮定の数になります。<code>bad</code> の受け取るものは、検査を外した版で来ても、<span class="checked"><code>recs</code> に入らず</span>、仮定は付きません。条件の頭の <code>p &lt; len(args) and</code> は、いつも真です。Lean 版に合わせて書いてあるもので、下の囲みで説明します。</p>
 
-<p>仮定 1 つの型を作るのが、中で定義している関数 <code>ihType</code> です。<code>p</code> は、何番めの受け取るものについての仮定か、<code>r</code> は、何個めの仮定か、を表します。303 行は、p 番めの受け取るものの型を <code>a</code> に取り出します。<code>else Sort(0)</code> は、p 番めが無いときのための既定の値で、実際には使われません。</p>
+<p>仮定 1 つの型を作るのが、中で定義している関数 <code>ihType</code> です。<code>p</code> は、何番めの受け取るものについての仮定か、<code>r</code> は、何個めの仮定かで、どちらも 0 から数えます。303 行は、p 番めの受け取るものの型を <code>a</code> に取り出します。<code>else Sort(0)</code> は、p 番めが無いときのための既定の値で、実際には使われません。</p>
 
-<p>304 行は、2 つのことをします。内側の <code>shift</code> は、型 <code>a</code> の中の変数の番号をずらします。<code>a</code> は、構成子の型の中で p 番めに書かれた型です。それを、受け取るものと仮定を並べた後ろで使うので、間に増えた束縛の数だけ番号を足します。<code>Nat</code> や <code>NatList</code> のように変数を含まない型では、何も変わりません。効くのは、型の中で、前に受け取ったものを使う構成子のときです。外側の <code>unpi</code> は、ずらした型をもう一度、受け取るものの型の並び <code>bs</code> と、返すものの型に分けます。<code>a</code> が宣言している型そのものなら、<code>bs</code> は <code><span class="checked">[]</span></code> で、次の行の <code>n</code> は <span class="checked">0</span> です。<code>a</code> が <code>Nat → Tree</code> なら、<code>bs</code> は <code><span class="checked">[Nat]</span></code> で、<code>n</code> は <span class="checked">1</span> です。</p>
+<p>304 行は、2 つのことをします。内側の <code>shift</code> は、型 <code>a</code> の中の変数の番号をずらします。2 つめの <code>0</code> は、何番から上をずらすかで（<span class="secref" title="まだ清書していない所">1 章</span>）、ここでは全部です。<code>a</code> は、構成子の型の中で p 番めに書かれた型です。それを、受け取るものと仮定を並べた後ろで使うので、間に増えた束縛の数だけ番号を足します。<code>Nat</code> や <code>NatList</code> のように変数を含まない型では、何も変わりません。効くのは、型 <code>A</code> と関数 <code>A → BigTree</code> を受け取る構成子のように、型の中で、前に受け取ったものを使うときです。<span class="checked">その例は、<a href="04-5.html">4.5 節</a>の囲みで見ます</span>。外側の <code>unpi</code> は、ずらした型をもう一度、受け取るものの型の並び <code>bs</code> と、返すものの型に分けます。<code>a</code> が宣言している型そのものなら、<code>bs</code> は <code><span class="checked">[]</span></code> で、次の行の <code>n</code> は <span class="checked">0</span> です。<code>a</code> が <code>Nat → Tree</code> なら、<code>bs</code> は <code><span class="checked">[Nat]</span></code> で、<code>n</code> は <span class="checked">1</span> です。</p>
 
-<p>306 行が、仮定の型を組み立てます。<code>App</code> の 1 つめの <code>Var(i + k + r + n)</code> が動機、2 つめの <code>ap(…)</code> が、動機に渡す値です。<code>n</code> が 0 のとき、渡す値は p 番めの受け取るものそのもので、できるのは、cons の <code>motive tail</code> のような形です。<code>n</code> が 1 以上のときは、node の <code>(x : Nat) → motive (f x)</code> のような形になります。ここで使う道具は 3 つです。<code>ap(f, [x, y])</code> は、f に x と y を順に渡した項 <code><span class="checked">f x y</span></code> を作ります。<code>piAll([A, B], C)</code> は、Π 型を重ねた <code><span class="checked">A → B → C</span></code> を作ります。<code>vars_(2)</code> は <code><span class="checked">[Var(1), Var(0)]</span></code> で、いちばん内側の束縛 2 つを、外から順に並べたものです。Python にもとからある <code>vars</code> と名前がぶつかるので、<code>_</code> を付けてあります。</p>
+<p>306 行が、仮定の型を組み立てます。<code>App</code> の 1 つめの <code>Var(i + k + r + n)</code> が動機、2 つめの <code>ap(…)</code> が、動機に渡す値です。<code>ap</code> の中の <code>Var(max(0, k - 1 - p) + r + n)</code> が p 番めの受け取るもの、<code>vars_(n)</code> が、<code>bs</code> の型で受け取ったものです。node なら、<code>f</code> と <code>x</code> に当たります。<code>n</code> が 0 のとき、渡す値は p 番めの受け取るものそのもので、できるのは、cons の <code>motive tail</code> のような形です。<code>n</code> が 1 以上のときは、node の <code>(x : Nat) → motive (f x)</code> のような形になります。<code>ap</code> は、関数に、並びの中身を順に渡した項を作るのでした（<a href="04-2.html">4.2 節</a>の表）。<code>piAll</code> は、並びの型を順に Π 型で重ねるのでした（<a href="04-3.html">4.3 節</a>）。<code>vars_(2)</code> は <code><span class="checked">[Var(1), Var(0)]</span></code> で、いちばん内側の束縛 2 つを、外から順に並べたものです。Python にもとからある <code>vars</code> と名前がぶつかるので、<code>_</code> を付けてあります。</p>
 
-<p>308 行で、仮定を <code>R</code> 個作ります。r 個めの仮定が何番めの受け取るものについてかは、<code>recs</code> の r 番めに入っています。<code>cons</code> なら、0 個めの仮定が、1 番めの受け取るもの <code>tail</code> についての仮定です。<code>getD</code> は、並びの r 番めを取り出す関数でした（<a href="04-1.html">4.1 節</a>）。309 行が、答えの型です。<code>Var(i + k + R)</code> が動機で、渡す値は、構成子 <code>Const(c, 0)</code> に、受け取ったものを順に渡した項です。<code>vars_(k + R)</code> は、内側の束縛 k + R 個を外から順に並べます。受け取るもの k 個と、仮定 R 個です。<code>[:k]</code> で、その先頭の k 個、つまり受け取るものだけを取ります。</p>
+<p>308 行で、仮定を <code>R</code> 個作ります。r 個めの仮定が何番めの受け取るものについてかは、<code>recs</code> の r 番めに入っています。<code>cons</code> なら、r が 0 の仮定が、p が 1 の受け取るもの <code>tail</code> についての仮定です。<code>getD</code> は、並びの r 番めを取り出す関数でした（<a href="04-1.html">4.1 節</a>）。309 行が、答えの型です。<code>Var(i + k + R)</code> が動機で、渡す値は、構成子 <code>Const(c, 0)</code> に、受け取ったものを順に渡した項です。<code>vars_(k + R)</code> は、内側の束縛 k + R 個を外から順に並べます。受け取るもの k 個と、仮定 R 個です。<code>[:k]</code> で、その先頭の k 個、つまり受け取るものだけを取ります。</p>
 
 <p>最後の 310 行が、3 つをつなぎます。内側の <code>piAll(ihs, result)</code> が、仮定の後ろに答えの型を置きます。外側の <code>piAll(args, …)</code> が、その前に受け取るものを置きます。</p>
 
@@ -183,37 +190,30 @@
 <h3>p 番めがあるかどうかを、Lean は確かめさせる</h3>
 <p>Python 版の <code>a = args[p] if p &lt; len(args) else Sort(0)</code> に当たる行は、Lean 版ではこうです。</p>
 <pre class="lit">    let a := match args[p]? with | some a =&gt; a | none =&gt; .sort 0</pre>
-<p><code>args[p]?</code> は、p 番めがあれば <code>some a</code>、無ければ <code>none</code> を返します。たとえば <code>[10, 20][1]?</code> は <code><span class="checked">some 20</span></code>、<code>[10, 20][5]?</code> は <code><span class="checked">none</span></code> です。<code>match</code> で 2 つを分け、無いときは <code>.sort 0</code> にしています。Python 版の <code>Sort(0)</code> です。</p>
+<p><code>args[p]?</code> は、p 番めがあれば <code>some a</code>、無ければ <code>none</code> を返します。たとえば <code>[10, 20][1]?</code> は <code><span class="checked">some 20</span></code>、<code>[10, 20][5]?</code> は <code><span class="checked">none</span></code> です。<code>match</code> で 2 つを分け、無いときは <code>.sort 0</code> にしています。</p>
 <p><code>?</code> を付けない <code>args[p]</code> も、Lean にはあります。ただし、p が並びの長さより小さいと Lean が確かめられるときにしか、書けません。<code>def pick (args : List Nat) (p : Nat) : Nat := args[p]</code> と書くと、Lean は「<code><span class="checked">failed to prove index is valid</span></code>」と言って拒みます。位置が範囲の中にあることを証明できなかった、という意味です。示せなかったこととして、<code><span class="checked">p &lt; args.length</span></code> が挙がります。</p>
 <p>Python の <code>args[p]</code> は、範囲の外なら、動かしたときに例外になります。Lean は、その心配を検査のときに片づけさせます。mini-lean の Lean 版は、証明を書く代わりに <code>?</code> を使いました。Python 版は、Lean 版と 1 行ずつ対応するように、同じ形で書いてあります。<code>recs</code> の行の <code>p &lt; len(args) and</code> も同じです。</p>
 </aside>
 
-<h2>仮定を足さない版と、仮定の中身を間違えた版</h2>
+<h2>仮定を足さない版</h2>
 
-<p>4 章の壊した版には、場合の型を壊すものがありません。<code>minorType</code> には、版を選ぶ引数 <code>m</code> が無いからです。そこで、<code>minorType</code> の 1 行を書き換えた版を 2 つ作って、動かしました。</p>
+<p>再帰子の型を壊す版は、<code>ind.py</code> に用意していません。だから <code>minorType</code> は、版を選ぶ引数 <code>m</code> を受け取りません。次の囲みの版は、<code>ind.py</code> には無い壊し方です。<code>minorType</code> の 1 行を書き換えて作り、動かしました。</p>
 
 <aside class="box break">
 <h3>仮定を足さない版では、足し算が書けない</h3>
-<p><code>R = len(recs)</code> の行を <code>R = 0</code> に替えると、再帰する引数があっても、仮定を 1 つも並べない版になります。この版が作る succ の場合の型は <code><span class="checked">(k : Nat) → motive (succ k)</span></code> です。succ の場合が受け取れるのは <code>k</code> だけで、<code>k</code> での答えを受け取る口がありません。</p>
-<p>2 倍する関数の succ の場合 <code><span class="checked">fun k ih =&gt; succ (succ ih)</span></code> は、受け取るものが 1 つ多いので、「<span class="checked">引数の型が合わない</span>」と拒まれます。足し算 <code>add</code> の定義も、「<span class="checked">引数の型が合わない</span>」と拒まれます。<code>add</code> は、4 章のテストが共通に使う宣言に入っています。そのため、合格させるテストは <span class="checked">5</span> 本のうち <span class="checked">5</span> 本が落ちます。</p>
+<p><code>R = len(recs)</code> の行を <code>R = 0</code> に替えると、<code>direct</code> か <code>func</code> の、受け取るものがあっても、仮定を 1 つも並べない版になります。この版が作る succ の場合の型は <code><span class="checked">(k : Nat) → motive (succ k)</span></code> です。succ の場合が受け取れるのは <code>k</code> だけで、<code>k</code> での答えを受け取る口がありません。</p>
+<p>2 倍する関数の succ の場合 <code><span class="checked">fun k ih =&gt; succ (succ ih)</span></code> は、受け取るものが 1 つ多いので、「<span class="checked">引数の型が合わない</span>」と拒まれます。足し算 <code>add</code> の定義も、「<span class="checked">引数の型が合わない</span>」と拒まれます。<code>add</code> は、どのテストにも入る <code>prelude</code> の宣言です（<a href="04-2.html">4.2 節</a>の表）。そのため、合格させるテストは <span class="checked">5</span> 本のうち <span class="checked">5</span> 本が落ちます。</p>
 <p>再帰を使わない関数は、この版でも書けます。たとえば、テストの「<span class="checked">Bool の否定</span>」です。<code>Bool</code> の構成子 <code>tt</code> と <code>ff</code> は、どちらも何も受け取らないので、もともと仮定がありません。このテストを、<code>add</code> を除いた宣言の上で動かすと<span class="checked">通ります</span>。</p>
-<p>落とさせるテストで通ったものは <span class="checked">0</span> 本でした。この版が失うのは再帰で、残るのは場合分けです。再帰を、ほかの書き方で補うこともできません。mini-lean では、定義の値の中で、その定義自身の名前を使えないからです。自分を呼ぶだけの定義 <code>loop</code> を足そうとすると、「<span class="checked">知らない名前 loop</span>」と拒まれます。「<code>match</code> 文に再帰を足したような道具」の「再帰」は、帰納法の仮定が運んでいます。</p>
+<p>落とさせるテストで通ったものは <span class="checked">0</span> 本でした。この版が失うのは再帰で、残るのは、構成子ごとに答えを選ぶことだけです。再帰を、ほかの書き方で補うこともできません。mini-lean では、定義の値の中で、その定義自身の名前を使えないからです。自分を呼ぶだけの定義 <code>loop</code> を足そうとすると、「<span class="checked">知らない名前 loop</span>」と拒まれます。「<code>match</code> 文に再帰を足したような道具」の「再帰」は、帰納法の仮定が運んでいます。</p>
 </aside>
 
-<aside class="box break">
-<h3>これから作る答えを仮定にすると、偽の命題に証明が付く</h3>
-<p>正しい仮定は、受け取った値 <code>k</code> についての答えでした。これを、これから答えを作る値 <code>succ k</code> についての答えに替えてみます。<code>ihType</code> の最後の行を書き換えて、動機に渡す値を、<code>k</code> から <code>succ k</code> に替えた版です。この版が作る succ の場合の型は <code><span class="checked">(k : Nat) → motive (succ k) → motive (succ k)</span></code> です。<code>succ k</code> での答えを作るのに、<code>succ k</code> での答えを受け取れます。受け取ったものをそのまま返す <code>fun k ih =&gt; ih</code> が、どんな動機でも、succ の場合として通ります。</p>
-<p><a href="04-3.html">4.3 節</a>の <code>IsZero</code> で確かめます。<code>IsZero zero</code> は計算すると <code><span class="checked">Unit</span></code>、<code>IsZero (succ zero)</code> は <code><span class="checked">Empty</span></code> になるのでした。動機を <code>IsZero</code> にし、zero の場合に <code>Unit</code> の値 <code>star</code> を、succ の場合に <code>fun k ih =&gt; ih</code> を渡して、1 についての答えを作らせます。</p>
-<p><code><span class="checked">Nat.rec (fun n =&gt; IsZero n) star (fun k ih =&gt; ih) (succ zero)</span></code></p>
-<p>この版では、この項の型は計算すると <code><span class="checked">Empty</span></code> で、これを値にした定理 <code>boom : Empty</code> が<span class="checked">通ります</span>。値の無いはずの型に、値ができました。壊していない版は、同じ定理を「<span class="checked">引数の型が合わない</span>」と拒みます。</p>
-<p>数学的帰納法で言えば、「k + 1 で成り立つと仮定して、k + 1 で成り立つことを示す」を認めたことになります。何も示していません。仮定にしてよいのは、受け取った値についての答えだけです。場合の型の作り間違いを、テストがどこまで捕まえるかは、<a href="04-5.html">4.5 節</a>で扱います。</p>
-</aside>
+<p>逆向きの誤りもあります。場合の型を間違えると偽の証明が通ることは、<a href="04-5.html">4.5 節</a>で見ます。</p>
 
 <h2>まだできないこと</h2>
 
 <p>この節の <code>minorType</code> が作るのは、型の引数も添字も持たない帰納型の、場合の型だけです。<code>List α</code> のように型の引数を持つ型は<span class="secref" title="まだ清書していない所">9 章</span>で、添字を持つ型は<span class="secref" title="まだ清書していない所">10 章</span>で扱います。</p>
 
-<p>後に回したことが 3 つあります。コードの <code>Var(…)</code> の中の番号は、<a href="04-5.html">4.5 節</a>で、succ の場合に数を入れて読みます。<code>node</code> の、関数の形をした仮定は、<a href="04-7.html">4.7 節</a>で扱います。そして、ここで作ったのは型だけです。帰納法の仮定に、実際に再帰の結果を入れる計算は、<a href="04-6.html">4.6 節</a>で作ります。</p>
+<p>後に回したことが 3 つあります。コードの <code>Var(…)</code> の中の番号は<a href="04-5.html">4.5 節</a>で、<code>node</code> の、関数の形をした仮定は<a href="04-7.html">4.7 節</a>で扱います。そして、ここで作ったのは型だけです。帰納法の仮定に、実際に再帰の結果を入れる計算は、<a href="04-6.html">4.6 節</a>で作ります。</p>
 
 </article>
 <nav class="pager" aria-label="前後の節">
