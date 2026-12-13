@@ -90,10 +90,10 @@
 
 <p>では、<code>Nat.rec</code> そのものの型は、どう書けるでしょうか。4 つを順に受け取り、動機に値を渡した型の答えを返す関数の型です。mini-lean が作る型を、受け取るものに名前を付けて書くと、次のとおりです。</p>
 <p><code><span class="checked">(motive : Nat → Type 0) → motive zero → ((k : Nat) → motive k → motive (succ k)) → (t : Nat) → motive t</span></code></p>
-<p><code>(motive : Nat → Type 0) → …</code> は、受け取るものに <code>motive</code> と名前を付けて、右側の型の中でその名前を使う Π 型です（<span class="secref" title="まだ清書していない所">2.2 節</span>）。右側の型が、受け取ったものによって変わります。左から 5 つに分けて読みます（<a href="#tbl-parts">表 4.8</a>）。</p>
+<p><code>(motive : Nat → Type 0) → …</code> は、受け取るものに <code>motive</code> と名前を付けて、右側の型の中でその名前を使う Π 型です（<span class="secref" title="まだ清書していない所">2.2 節</span>）。右側の型が、受け取ったものによって変わります。左から 5 つに分けて読みます（<a href="#tbl-parts">表 4.9</a>）。</p>
 
 <figure class="tbl" id="tbl-parts">
-<figcaption><b class="no">表 4.8</b>Nat.rec の型の 5 つの部分</figcaption>
+<figcaption><b class="no">表 4.9</b>Nat.rec の型の 5 つの部分</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>部分</th><th>型の中の形</th><th>読み方</th></tr></thead>
 <tbody>
@@ -152,10 +152,10 @@
 
 <p><a href="04-1.html">4.1 節</a>では、<code>Const("Nat", 0)</code> の <code>0</code> を「<code>Nat</code> が入る宇宙ではない」とだけ言って、説明を先送りにしました。この数は、名前が再帰子を指すときにだけ、<code>w</code> として読まれます。<code>Const(&quot;Nat.rec&quot;, 0)</code> の型は <code><span class="checked">(motive : Nat → Type 0)</span></code> で始まり、<code>Const(&quot;Nat.rec&quot;, 1)</code> の型は <code><span class="checked">(motive : Nat → Type 1)</span></code> で始まります。<span class="checked">その後ろは同じです</span>。再帰子でない名前では、型を求めるときにこの数を見ません。<code>Const("Nat", 1)</code> の型も <code><span class="checked">Type 0</span></code> です。ただし、2 つの項が同じかを比べるときには、<span class="checked">数が違えば違う項とされます</span>。だから、再帰子でない名前では、いつも 0 を書きます。</p>
 
-<p><code>w</code> を 1 にすると、答えの型を <code>Type 0</code> そのものにできます。<code>Type 0</code> に入るものは、<code>Unit</code> や <code>Empty</code> のような型です。つまり、答えが型になります。数を受け取って型を返す関数を、再帰子で作れます（<a href="#tbl-w">表 4.9</a>）。</p>
+<p><code>w</code> を 1 にすると、答えの型を <code>Type 0</code> そのものにできます。<code>Type 0</code> に入るものは、<code>Unit</code> や <code>Empty</code> のような型です。つまり、答えが型になります。数を受け取って型を返す関数を、再帰子で作れます（<a href="#tbl-w">表 4.10</a>）。</p>
 
 <figure class="tbl" id="tbl-w">
-<figcaption><b class="no">表 4.9</b>答え、答えの型、答えの型が入る宇宙</figcaption>
+<figcaption><b class="no">表 4.10</b>答え、答えの型、答えの型が入る宇宙</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>作る関数</th><th>動機</th><th>答え</th><th>答えの型</th><th>答えの型が入る宇宙</th><th>w</th></tr></thead>
 <tbody>

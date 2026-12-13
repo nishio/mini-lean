@@ -36,10 +36,10 @@
 
 <p>かっこの中で、<code>motive</code> は 1 度めが <code>#2</code>、2 度めが <code>#3</code> です。<code>k</code> は 1 度めが <code>#0</code>、2 度めが <code>#1</code> です。束縛の下に入るたびに番号が 1 つずれる、と前の節で見ました。この節では、どの束縛を数えるとこの 4 つの番号になるのかを、1 つずつ確かめます。</p>
 
-<p>番号は、その変数を書く場所から外へ向かって、束縛を内側から 0、1、2 と数えたものです（<span class="secref" title="まだ清書していない所">1 章</span>）。束縛は、<code>Pi</code> や <code>Lam</code> が変数を 1 つ用意することです。名前を付けた形では、内側で使われる束縛にだけ名前を書いています。けれども、<code>motive k → …</code> のような名前の無い <code>→</code> も <code>Pi</code> なので、右側から見ると束縛が 1 つ増えています。名前の無い束縛を呼ぶために、<code>zero</code> の場合を <code>z</code>、帰納法の仮定を <code>ih</code> と呼ぶことにします。場所を 1 つずつ内側へ進めて、それぞれの束縛が何番になるかを並べたのが<a href="#tbl-stairs">表 4.10</a>です。2 行めの場所には変数が出てきませんが、1 つずつ進めるために入れてあります。</p>
+<p>番号は、その変数を書く場所から外へ向かって、束縛を内側から 0、1、2 と数えたものです（<span class="secref" title="まだ清書していない所">1 章</span>）。束縛は、<code>Pi</code> や <code>Lam</code> が変数を 1 つ用意することです。名前を付けた形では、内側で使われる束縛にだけ名前を書いています。けれども、<code>motive k → …</code> のような名前の無い <code>→</code> も <code>Pi</code> なので、右側から見ると束縛が 1 つ増えています。名前の無い束縛を呼ぶために、<code>zero</code> の場合を <code>z</code>、帰納法の仮定を <code>ih</code> と呼ぶことにします。場所を 1 つずつ内側へ進めて、それぞれの束縛が何番になるかを並べたのが<a href="#tbl-stairs">表 4.11</a>です。2 行めの場所には変数が出てきませんが、1 つずつ進めるために入れてあります。</p>
 
 <figure class="tbl" id="tbl-stairs">
-<figcaption><b class="no">表 4.10</b>Nat.rec の型の中の 4 つの場所と、そこから見た束縛の番号。空欄は、その場所ではまだ束縛されていないもの</figcaption>
+<figcaption><b class="no">表 4.11</b>Nat.rec の型の中の 4 つの場所と、そこから見た束縛の番号。空欄は、その場所ではまだ束縛されていないもの</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>書く場所</th><th><code>motive</code></th><th><code>z</code></th><th><code>k</code></th><th><code>ih</code></th><th>そこにある項</th><th>名前で読むと</th></tr></thead>
 <tbody>
@@ -64,10 +64,10 @@
 
 <figure class="code" id="code-minortype"><figcaption><b class="no">コード 4.7</b>構成子 1 つぶんの場合の型を作る <code>minorType</code>（<a href="04-4.html">4.4 節</a>に載せたコードと同じもの）<span class="src">ind.py 292〜310 行。Lean 版は Ind.lean 152 行から</span></figcaption><pre><span class="ln"><i>292</i>def minorType(I: str, c: str, cty: Term, i: int) -&gt; Term:</span><span class="ln"><i>293</i>    &quot;&quot;&quot;i 番目の構成子の場合の型。外側に motive と、前の場合 i 個が束縛されている&quot;&quot;&quot;</span><span class="ln"><i>294</i>    args, _ = unpi(cty)</span><span class="ln"><i>295</i>    k = len(args)</span><span class="ln"><i>296</i>    # 再帰する引数の位置</span><span class="ln"><i>297</i>    recs = [p for p in range(k)</span><span class="ln"><i>298</i>            if p &lt; len(args) and classify(I, args[p]) in (ArgKind.direct, ArgKind.func)]</span><span class="ln"><i>299</i>    R = len(recs)</span><span class="ln"><i>300</i></span><span class="ln"><i>301</i>    # 帰納法の仮定の型（r 個目。k 個の引数と r 個の仮定の内側で書く）</span><span class="ln"><i>302</i>    def ihType(r: int, p: int) -&gt; Term:</span><span class="ln"><i>303</i>        a = args[p] if p &lt; len(args) else Sort(0)</span><span class="ln"><i>304</i>        bs, _ = unpi(shift(max(0, k - p) + r, 0, a))</span><span class="ln"><i>305</i>        n = len(bs)</span><span class="ln"><i>306</i>        return piAll(bs, App(Var(i + k + r + n), ap(Var(max(0, k - 1 - p) + r + n), vars_(n))))</span><span class="ln"><i>307</i></span><span class="ln"><i>308</i>    ihs = [ihType(r, getD(recs, r, 0)) for r in range(R)]</span><span class="ln"><i>309</i>    result = App(Var(i + k + R), ap(Const(c, 0), vars_(k + R)[:k]))</span><span class="ln"><i>310</i>    return piAll(args, piAll(ihs, result))</span></pre></figure>
 
-<p><code>succ</code> の場合の型を作る呼び出しは、<code>minorType(&quot;Nat&quot;, &quot;succ&quot;, arr(N, N), 1)</code> でした。このとき、関数の中の変数に入る値を、上から順に書き出します（<a href="#tbl-vals">表 4.11</a>）。</p>
+<p><code>succ</code> の場合の型を作る呼び出しは、<code>minorType(&quot;Nat&quot;, &quot;succ&quot;, arr(N, N), 1)</code> でした。このとき、関数の中の変数に入る値を、上から順に書き出します（<a href="#tbl-vals">表 4.12</a>）。</p>
 
 <figure class="tbl" id="tbl-vals">
-<figcaption><b class="no">表 4.11</b>succ の場合を作るときに、minorType の中の変数に入る値</figcaption>
+<figcaption><b class="no">表 4.12</b>succ の場合を作るときに、minorType の中の変数に入る値</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>変数</th><th>表すもの</th><th>succ の場合の値</th></tr></thead>
 <tbody>
@@ -84,10 +84,10 @@
 
 <p>値が決まったので、残りの行に入れます。304 行で <code>shift</code> に渡す数は <code>max(0, k - p) + r</code> で、<span class="checked">max(0, 1 - 0) + 0 = 1</span> です。型 <code>a</code> を、構成子の型の中から仮定の型の中へ持ってくるときに、間に挟まる束縛の数です。<code>p</code> 番めの受け取るもの自身が 1 個、それより後ろの受け取るものが <code>k - 1 - p</code> 個、先に置いた仮定が <code>r</code> 個で、合わせて <code>k - p + r</code> 個です。ただ、<code>Nat</code> の中には変数が無いので、ずらしても何も変わりません。</p>
 
-<p>306 行では、<code>bs</code> も <code>vars_(0)</code> も空なので、<code>piAll</code> と <code>ap</code> は何も足しません。できる仮定の型は <code>App(Var(2), Var(0))</code>、つまり <code><span class="checked">#2 #0</span></code> です。309 行の答えの型は <code>App(Var(3), App(c(&quot;succ&quot;), Var(1)))</code>、つまり <code><span class="checked">#3 (succ #1)</span></code> です。最後の行が、受け取るもの、仮定、答えの型の順に <code>Pi</code> でつなぎます。<code>Var</code> に渡している式に数を入れた結果が、<a href="#tbl-plug">表 4.12</a>です。</p>
+<p>306 行では、<code>bs</code> も <code>vars_(0)</code> も空なので、<code>piAll</code> と <code>ap</code> は何も足しません。できる仮定の型は <code>App(Var(2), Var(0))</code>、つまり <code><span class="checked">#2 #0</span></code> です。309 行の答えの型は <code>App(Var(3), App(c(&quot;succ&quot;), Var(1)))</code>、つまり <code><span class="checked">#3 (succ #1)</span></code> です。最後の行が、受け取るもの、仮定、答えの型の順に <code>Pi</code> でつなぎます。<code>Var</code> に渡している式に数を入れた結果が、<a href="#tbl-plug">表 4.13</a>です。</p>
 
 <figure class="tbl" id="tbl-plug">
-<figcaption><b class="no">表 4.12</b>succ の場合の 4 つの番号と、それを作る式</figcaption>
+<figcaption><b class="no">表 4.13</b>succ の場合の 4 つの番号と、それを作る式</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>場所</th><th>番号</th><th>コードの式</th><th>数を入れると</th><th>指すもの</th></tr></thead>
 <tbody>
@@ -98,7 +98,7 @@
 </tbody></table></div>
 </figure>
 
-<p>上の 3 つの式は、間にある束縛を種類ごとに数えて、足しているだけです。1 つめは、仮定の型と動機の間です。前の場合が <code>i</code> 個、受け取るものが <code>k</code> 個、先に置いた仮定が <code>r</code> 個、仮定の中の束縛が <code>n</code> 個あります。2 つめは、仮定の型と、<code>p</code> 番めの受け取るものの間です。それより後ろの受け取るものが <code>k - 1 - p</code> 個あり、先に置いた仮定 <code>r</code> 個と、仮定の中の束縛 <code>n</code> 個は、1 つめと同じです。3 つめは、答えの型と動機の間で、前の場合、受け取るもの、仮定の全部を数えます。<a href="#tbl-stairs">表 4.10</a>の数え方を、どの構成子にも使える形にしたものです。4 つめの式は、すぐ後で読みます。</p>
+<p>上の 3 つの式は、間にある束縛を種類ごとに数えて、足しているだけです。1 つめは、仮定の型と動機の間です。前の場合が <code>i</code> 個、受け取るものが <code>k</code> 個、先に置いた仮定が <code>r</code> 個、仮定の中の束縛が <code>n</code> 個あります。2 つめは、仮定の型と、<code>p</code> 番めの受け取るものの間です。それより後ろの受け取るものが <code>k - 1 - p</code> 個あり、先に置いた仮定 <code>r</code> 個と、仮定の中の束縛 <code>n</code> 個は、1 つめと同じです。3 つめは、答えの型と動機の間で、前の場合、受け取るもの、仮定の全部を数えます。<a href="#tbl-stairs">表 4.11</a>の数え方を、どの構成子にも使える形にしたものです。4 つめの式は、すぐ後で読みます。</p>
 
 <p>式の中の <code>max(0, …)</code> と、<code>p &lt; len(args)</code>、<code>else Sort(0)</code> は、Lean 版と行をそろえるための書き方でした（<a href="04-4.html">4.4 節</a>）。<code>succ</code> の場合には、どれも値を<span class="checked">変えません</span>。</p>
 
@@ -106,7 +106,7 @@
 
 <h2>誤りの版: 内側から取ってしまう</h2>
 
-<p><a href="#tbl-plug">表 4.12</a>の最後の行に残した、<code>vars_(k + R)[:k]</code> を読みます。答えの型では、構成子に、受け取ったものを全部渡します。その番号の並びを作る式です。<code>vars_</code> は、渡した数だけ、すぐ外にある束縛の番号を、外側のものから順に並べます。答えの型のすぐ外には、受け取るもの <code>k</code> 個と仮定 <code>R</code> 個が、この順に並んでいます。<code>succ</code> なら、<code>vars_(k + R)</code> は <code><span class="checked">[#1, #0]</span></code> で、<span class="checked">1 つ前の数、帰納法の仮定の順</span>です。<code>[:k]</code> で先頭の <code>k</code> 個を取ると、1 つ前の数だけが残ります。</p>
+<p><a href="#tbl-plug">表 4.13</a>の最後の行に残した、<code>vars_(k + R)[:k]</code> を読みます。答えの型では、構成子に、受け取ったものを全部渡します。その番号の並びを作る式です。<code>vars_</code> は、渡した数だけ、すぐ外にある束縛の番号を、外側のものから順に並べます。答えの型のすぐ外には、受け取るもの <code>k</code> 個と仮定 <code>R</code> 個が、この順に並んでいます。<code>succ</code> なら、<code>vars_(k + R)</code> は <code><span class="checked">[#1, #0]</span></code> で、<span class="checked">1 つ前の数、帰納法の仮定の順</span>です。<code>[:k]</code> で先頭の <code>k</code> 個を取ると、1 つ前の数だけが残ります。</p>
 
 <p>この式を含む行を、次のように書いたとします。上が正しい行、下が誤りの行です。</p>
 <pre class="lit">result = App(Var(i + k + R), ap(Const(c, 0), vars_(k + R)[:k]))</pre>
@@ -172,10 +172,10 @@
 
 <h2>誤りの版とテスト</h2>
 
-<p>番号を取り違えた版と、囲みで作った、構成子を付け忘れた版。この 2 つの誤りの版の結果を、正しい版と並べます（<a href="#tbl-tests">表 4.13</a>）。右端の列は、囲みの偽の証明 <code>boom</code> を通すかどうかです。</p>
+<p>番号を取り違えた版と、囲みで作った、構成子を付け忘れた版。この 2 つの誤りの版の結果を、正しい版と並べます（<a href="#tbl-tests">表 4.14</a>）。右端の列は、囲みの偽の証明 <code>boom</code> を通すかどうかです。</p>
 
 <figure class="tbl" id="tbl-tests">
-<figcaption><b class="no">表 4.13</b>答えの型を作る 1 行を差し替えた版と、テストの結果</figcaption>
+<figcaption><b class="no">表 4.14</b>答えの型を作る 1 行を差し替えた版と、テストの結果</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>版</th><th>succ の場合の答えの型</th><th>合格させるテストで落ちた</th><th>落とさせるテストで通った</th><th>囲みの <code>boom</code></th></tr></thead>
 <tbody>

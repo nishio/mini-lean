@@ -74,10 +74,10 @@
 
 <p><code>Nat.rec</code> に渡している 4 つを、順に読みます。動機は <code><span class="checked">fun _ =&gt; Nat</span></code> で、どの値についても答えの型は <code>Nat</code> です。<code>zero</code> の場合は x です。0 を足した答えは x のまま、という意味です。<code>succ</code> の場合は <code><span class="checked">fun k ih =&gt; succ ih</span></code> です。k + 1 を足した答えは、k を足した答え <code>ih</code> に <code>succ</code> を付けたもの、という意味です。答えを作りたい値が y なので、<code>add x y</code> は、2 つめの数 y がどの構成子で作られたかを見て計算します。</p>
 
-<p><code>add 2 2</code> の計算を、1 歩ずつ追います（<a href="#tbl-trace">表 4.14</a>）。式が長くなるので、動機 <code>fun _ =&gt; Nat</code> を <code>motive</code>、<code>succ</code> の場合 <code>fun k ih =&gt; succ ih</code> を <code>s</code> と書きます。答えを作りたい値だけは、外側の構成子が見えるように、数字でなく <code>succ 1</code> や <code>zero</code> と書きます。<code>succ 1</code> と 2 は同じ値です。</p>
+<p><code>add 2 2</code> の計算を、1 歩ずつ追います（<a href="#tbl-trace">表 4.15</a>）。式が長くなるので、動機 <code>fun _ =&gt; Nat</code> を <code>motive</code>、<code>succ</code> の場合 <code>fun k ih =&gt; succ ih</code> を <code>s</code> と書きます。答えを作りたい値だけは、外側の構成子が見えるように、数字でなく <code>succ 1</code> や <code>zero</code> と書きます。<code>succ 1</code> と 2 は同じ値です。</p>
 
 <figure class="tbl" id="tbl-trace">
-<figcaption><b class="no">表 4.14</b>add 2 2 の計算。どの段の式も、mini-lean を 1 歩ずつ動かして出した</figcaption>
+<figcaption><b class="no">表 4.15</b>add 2 2 の計算。どの段の式も、mini-lean を 1 歩ずつ動かして出した</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>段</th><th>式</th><th>前の段から何をしたか</th></tr></thead>
 <tbody>
@@ -110,7 +110,7 @@
 Decl(&quot;two_add_two&quot;, Kind.thm, leq(N, add22, nat(4)), byCompute(N, add22))</pre>
 <p>型の欄の <code>leq(N, add22, nat(4))</code> が主張です。<span class="secref" title="まだ清書していない所">3 章</span>のライプニッツの等しさで、「<code>add 2 2</code> と 4 は等しい」と書いています。定義を開くと <code><span class="checked">(P : Nat → Type 0) → P (add 2 2) → P 4</span></code> になります。どんな性質 P でも、<code>P (add 2 2)</code> の証明から <code>P 4</code> の証明が作れる、と読みます。値の欄の <code>byCompute(N, add22)</code> が証明で、中身は <code><span class="checked">fun P h =&gt; h</span></code> です。<code>P (add 2 2)</code> の証明 <code>h</code> を受け取って、そのまま返します。</p>
 
-<p>主張が求めているのは <code>P 4</code> の証明なので、字面は合いません。けれども検査器は、2 つの型が同じかを、計算してから比べるのでした（<span class="secref" title="まだ清書していない所">2.4 節</span>）。<code>P (add 2 2)</code> と <code>P 4</code> を比べる途中で、<a href="#tbl-trace">表 4.14</a>の計算が検査器の中で走り、2 つは同じと認められます。定理は<span class="checked">通ります</span>。足し算をしたのは、証明を書いた人ではなく、検査器です。4 を 5 に変えた主張は、「<span class="checked">wrong の値の型が合わない</span>」と拒まれます（<code>wrong</code> は、テストでのその定理の名前です）。</p>
+<p>主張が求めているのは <code>P 4</code> の証明なので、字面は合いません。けれども検査器は、2 つの型が同じかを、計算してから比べるのでした（<span class="secref" title="まだ清書していない所">2.4 節</span>）。<code>P (add 2 2)</code> と <code>P 4</code> を比べる途中で、<a href="#tbl-trace">表 4.15</a>の計算が検査器の中で走り、2 つは同じと認められます。定理は<span class="checked">通ります</span>。足し算をしたのは、証明を書いた人ではなく、検査器です。4 を 5 に変えた主張は、「<span class="checked">wrong の値の型が合わない</span>」と拒まれます（<code>wrong</code> は、テストでのその定理の名前です）。</p>
 
 <h2>コード: whnf が再帰子を見つけて iotaStep を呼ぶ</h2>
 
@@ -128,13 +128,13 @@ Decl(&quot;two_add_two&quot;, Kind.thm, leq(N, add22, nat(4)), byCompute(N, add2
 
 <p>427 行で、<code>iotaStep</code> を呼びます。最後に渡しているのは、答えを作りたい値 <code>x</code> そのものではなく、<code>x</code> を <code>whnf</code> で計算したものです。この値が <code>add 1 1</code> のような、まだ計算していない式でも、先に <code>succ (…)</code> の形まで計算してから、構成子を見るためです。たとえば <code>add 2 (add 1 1)</code> も、<span class="checked">4</span> と同じと認められます。</p>
 
-<p><code>iotaStep</code> が <code>None</code> を返したら、書き換えられなかったということで、<code>t2</code> を返します。書き換えられたら、結果 <code>r</code> をもう一度 <code>whnf</code> に渡します。<a href="#tbl-trace">表 4.14</a>で、(3) の後に引数を渡す計算が続いたのは、この行の働きです。</p>
+<p><code>iotaStep</code> が <code>None</code> を返したら、書き換えられなかったということで、<code>t2</code> を返します。書き換えられたら、結果 <code>r</code> をもう一度 <code>whnf</code> に渡します。<a href="#tbl-trace">表 4.15</a>で、(3) の後に引数を渡す計算が続いたのは、この行の働きです。</p>
 
 <p><code>if m == noIota:</code> の 2 行は、壊した版の切り替えです（<span class="secref" title="まだ清書していない所">1 章</span>）。<code>m</code> に <code>noIota</code> を渡すと、再帰子を探す前に <code>t2</code> を返すので、<span class="secref" title="まだ清書していない所">3 章</span>までの <code>whnf</code> と同じ動きになります。</p>
 
 <h2>コード: iotaStep が場合を選び、仮定を作る</h2>
 
-<p><code>iotaStep</code> は長いので、2 つに分けて読みます。前半は、値を作った構成子を調べて、場合を選ぶまでです（<a href="#code-iota-a">コード 4.9</a>）。<a href="#tbl-trace">表 4.14</a>の (2) から (3) への 1 歩で、変数に何が入るかを添えていきます。</p>
+<p><code>iotaStep</code> は長いので、2 つに分けて読みます。前半は、値を作った構成子を調べて、場合を選ぶまでです（<a href="#code-iota-a">コード 4.9</a>）。<a href="#tbl-trace">表 4.15</a>の (2) から (3) への 1 歩で、変数に何が入るかを添えていきます。</p>
 
 <figure class="code" id="code-iota-a"><figcaption><b class="no">コード 4.9</b><code>iotaStep</code> の前半。値を作った構成子を調べて、場合を選ぶ<span class="src">ind.py 349〜365 行。Lean 版は Ind.lean 199 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="iotaWrongMinor">iotaWrongMinor</button></div><pre><span class="ln"><i>349</i>def iotaStep(m: Mutant, env: Env, I: str, w: int, args: list[Term], major: Term) -&gt; Term | None:</span><span class="ln"><i>350</i>    cs = ctorsOf(env, I)</span><span class="ln"><i>351</i>    n = len(cs)</span><span class="ln"><i>352</i>    motive = getD(args, 0, Sort(0))</span><span class="ln"><i>353</i>    minors = args[1:][:n]</span><span class="ln"><i>354</i>    match spine(major):</span><span class="ln"><i>355</i>        case (Const(c, _), cargs):</span><span class="ln"><i>356</i>            d = env_get(env, c)</span><span class="ln"><i>357</i>            match d:</span><span class="ln"><i>358</i>                case Decl(_, Ctor(I2, i), cty, _):</span><span class="ln"><i>359</i>                    if I2 != I:</span><span class="ln"><i>360</i>                        return None</span><span class="ln"><i>361</i>                    atys, _ = unpi(cty)</span><span class="ln"><i>362</i>                    if len(cargs) != len(atys):</span><span class="ln"><i>363</i>                        return None</span><span class="ln" data-mut="iotaWrongMinor"><i>364</i>                    j = max(0, n - 1 - i) if <span class="mut">m == iotaWrongMinor</span> else i</span><span class="ln"><i>365</i>                    minor = getD(minors, j, Sort(0))</span></pre></figure>
 
@@ -166,10 +166,10 @@ Decl(&quot;two_add_two&quot;, Kind.thm, leq(N, add22, nat(4)), byCompute(N, add2
 
 <h2>壊した版とテスト</h2>
 
-<p>この節のコードには、壊した版が 3 つありました。ι 簡約をしない <code>noIota</code>、場合を逆の順に選ぶ <code>iotaWrongMinor</code>、帰納法の仮定の所に、構成子に渡してあったものをそのまま入れる <code>iotaNoIH</code> です。それぞれの版で、<a href="#tbl-trace">表 4.14</a>の (2) の式を 1 歩だけ進め、<code>add 2 2</code> が 0 から 9 のどの数と同じと認められるかを調べました。この章のテストも全部動かしました（<a href="#tbl-mut">表 4.15</a>）。合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本です。</p>
+<p>この節のコードには、壊した版が 3 つありました。ι 簡約をしない <code>noIota</code>、場合を逆の順に選ぶ <code>iotaWrongMinor</code>、帰納法の仮定の所に、構成子に渡してあったものをそのまま入れる <code>iotaNoIH</code> です。それぞれの版で、<a href="#tbl-trace">表 4.15</a>の (2) の式を 1 歩だけ進め、<code>add 2 2</code> が 0 から 9 のどの数と同じと認められるかを調べました。この章のテストも全部動かしました（<a href="#tbl-mut">表 4.16</a>）。合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本です。</p>
 
 <figure class="tbl" id="tbl-mut">
-<figcaption><b class="no">表 4.15</b>ι 簡約を壊した 3 つの版と、計算の答え、テストの結果</figcaption>
+<figcaption><b class="no">表 4.16</b>ι 簡約を壊した 3 つの版と、計算の答え、テストの結果</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>版</th><th>(2) の式を 1 歩進めると</th><th>add 2 2 と同じと認める数</th><th>合格させるテストで落ちた</th><th>落とさせるテストで通った</th></tr></thead>
 <tbody>

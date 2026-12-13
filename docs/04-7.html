@@ -180,10 +180,10 @@ def depth0(t):
 
 <p><code>t</code> が型、<code>as_</code> が、それより前に渡された値の並びです。343 行の説明の文は、受け取るものを「引数」と呼んでいます。「i 番目」は、<code>iotaStep</code> の <code>p</code> 番めのことです。<code>as_</code> の <code>_</code> は、<code>as</code> が Python の予約語なので付けてあります。<code>inst(t, v)</code> は、<code>t</code> の番号 0 の変数に <code>v</code> を入れ、残りの番号を 1 つずつ詰める関数でした（<span class="secref" title="まだ清書していない所">1 章</span>）。番号 0 が指すのは、いちばん近くで受け取ったもの、つまり並びの最後の値です。だから <code>reversed</code> で、後ろから順に入れます。<code>shift(j, 0, …)</code> は、入れる値の中の変数の番号を、先に <code>j</code> だけ上げておきます。<code>j</code> 番めの値を入れた後も、<code>t</code> には、それより前の <code>j</code> 個が変数のまま残っています。残りを 1 つ入れるたびに、<code>inst</code> は番号を 1 つ詰めます。先に入れた値の中の番号も、一緒に 1 つ下がります。<code>j</code> だけ上げてあれば、全部入れ終わったときに、ちょうど元の番号に戻ります。<code>getD</code> は、並びの <code>j</code> 番めを取り出す関数でした（<a href="04-1.html">4.1 節</a>）。<code>j</code> はいつも並びの中にあるので、既定の値 <code>Sort(0)</code> は使われません。</p>
 
-<p>値が変数を含む例で、1 つ入れるたびの <code>t</code> を見ます（<a href="#tbl-inst">表 4.16</a>）。3 つめに受け取るものの型が <code>F #1 #0</code> で、前の 2 つに渡してある値が <code><span class="checked">[#3, #7]</span></code> だとします。<code>F</code> は、説明のために置いた名前です。<code>#1</code> と <code>#0</code> は前に受け取った 2 つを、<code>#3</code> と <code>#7</code> は構成子の外の変数を指します。</p>
+<p>値が変数を含む例で、1 つ入れるたびの <code>t</code> を見ます（<a href="#tbl-inst">表 4.17</a>）。3 つめに受け取るものの型が <code>F #1 #0</code> で、前の 2 つに渡してある値が <code><span class="checked">[#3, #7]</span></code> だとします。<code>F</code> は、説明のために置いた名前です。<code>#1</code> と <code>#0</code> は前に受け取った 2 つを、<code>#3</code> と <code>#7</code> は構成子の外の変数を指します。</p>
 
 <figure class="tbl" id="tbl-inst">
-<figcaption><b class="no">表 4.16</b><code>instArgs</code> が <code>F #1 #0</code> に <code>[#3, #7]</code> を入れる</figcaption>
+<figcaption><b class="no">表 4.17</b><code>instArgs</code> が <code>F #1 #0</code> に <code>[#3, #7]</code> を入れる</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>段</th><th><code>t</code></th><th>したこと</th></tr></thead>
 <tbody>
@@ -205,10 +205,10 @@ def depth0(t):
 
 <h2>壊した版と、木の例</h2>
 
-<p>ι 簡約を壊した版は <span class="checked">3</span> つあります（<a href="04-6.html">4.6 節</a>）。それぞれで <code>depth0 (node (fun _ =&gt; leaf))</code> を計算した結果と、それが 1 と等しいという定理が通るかを並べます（<a href="#tbl-mut">表 4.17</a>）。</p>
+<p>ι 簡約を壊した版は <span class="checked">3</span> つあります（<a href="04-6.html">4.6 節</a>）。それぞれで <code>depth0 (node (fun _ =&gt; leaf))</code> を計算した結果と、それが 1 と等しいという定理が通るかを並べます（<a href="#tbl-mut">表 4.18</a>）。</p>
 
 <figure class="tbl" id="tbl-mut">
-<figcaption><b class="no">表 4.17</b>ι 簡約を壊した版で <code>depth0 (node (fun _ =&gt; leaf))</code> を計算する</figcaption>
+<figcaption><b class="no">表 4.18</b>ι 簡約を壊した版で <code>depth0 (node (fun _ =&gt; leaf))</code> を計算する</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>版</th><th>壊した所</th><th>計算した結果</th><th>「1 と等しい」という定理</th></tr></thead>
 <tbody>

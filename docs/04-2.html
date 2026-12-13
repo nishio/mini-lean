@@ -70,13 +70,13 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <h2>受け取るものの型を 4 種類に分ける</h2>
 
-<p>検査器は、回数を数える代わりに、通す形を先に 3 つ決めておきます。どれにも当てはまらないものが、拒む形です。合わせて 4 種類になります（<a href="#tbl-kinds">表 4.4</a>）。3 つめの形の例として、木の型 <code>Tree</code> を用意します。</p>
+<p>検査器は、回数を数える代わりに、通す形を先に 3 つ決めておきます。どれにも当てはまらないものが、拒む形です。合わせて 4 種類になります（<a href="#tbl-kinds">表 4.5</a>）。3 つめの形の例として、木の型 <code>Tree</code> を用意します。</p>
 <pre class="lit">IndDecl(&quot;Tree&quot;, 0, [(&quot;leaf&quot;, c(&quot;Tree&quot;)),
                     (&quot;node&quot;, arr(arr(N, c(&quot;Tree&quot;)), c(&quot;Tree&quot;)))])</pre>
 <p><code>leaf</code> は葉です。<code>node</code> は、「自然数を受け取って木を返す関数」を 1 つ受け取ります。0 番めの枝、1 番めの枝、と自然数ごとに枝を 1 本ずつ持つ節です。この宣言は<span class="checked">通ります</span>。木は<a href="04-7.html">4.7 節</a>で使います。</p>
 
 <figure class="tbl" id="tbl-kinds">
-<figcaption><b class="no">表 4.4</b>受け取るものの型の 4 種類。<code>I</code> は、宣言している型</figcaption>
+<figcaption><b class="no">表 4.5</b>受け取るものの型の 4 種類。<code>I</code> は、宣言している型</figcaption>
 <div class="scroll"><table>
 <thead><tr><th><code>classify</code> の答え</th><th>受け取るものの型の形</th><th>例</th><th>その宣言を渡すと</th></tr></thead>
 <tbody>
@@ -169,10 +169,10 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <h2>テストの宣言の書き方</h2>
 
-<p>検査を外すと何が通るかは、<code>ind.py</code> のテストの宣言を、そのまま使って見ます。テストの所では、宣言を短い書き方で作っています（<a href="#tbl-test">表 4.5</a>）。<a href="04-1.html">4.1 節</a>では <code>IndDecl(…)</code> や <code>Decl(…)</code> をじかに書きました。テストから引くコードは、この節から後も、短い書き方のまま載せます。</p>
+<p>検査を外すと何が通るかは、<code>ind.py</code> のテストの宣言を、そのまま使って見ます。テストの所では、宣言を短い書き方で作っています（<a href="#tbl-test">表 4.6</a>）。<a href="04-1.html">4.1 節</a>では <code>IndDecl(…)</code> や <code>Decl(…)</code> をじかに書きました。テストから引くコードは、この節から後も、短い書き方のまま載せます。</p>
 
 <figure class="tbl" id="tbl-test">
-<figcaption><b class="no">表 4.5</b>ind.py のテストで使う短い書き方</figcaption>
+<figcaption><b class="no">表 4.6</b>ind.py のテストで使う短い書き方</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>書き方</th><th>作るもの</th></tr></thead>
 <tbody>
@@ -208,10 +208,10 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 </ol>
 <p><code>Var(0)</code> は、いちばん内側の <code>Lam</code> が受け取ったものを指す番号でした（<span class="secref" title="まだ清書していない所">1 章</span>）。2 の中では <code>g</code> を指し、3 では外側の <code>Lam</code> が受け取った <code>Bad</code> の値を指します。3 つめの宣言 <code>boom</code> は、型が <code>Empty</code>、値が <code>f (mk f)</code> の定理です。</p>
 
-<p>壊していない版は、1 つめの宣言を「<span class="checked">mk の引数に Bad が正でない位置に出る</span>」と拒み、先へ進みません。<code>noPositivity</code> は、3 つとも<span class="checked">通します</span>。通った後の環境で、式の型を求めさせた答えが<a href="#tbl-boom">表 4.6</a>です。Python で読んだ 1 から 4 と、同じ型が並びます。</p>
+<p>壊していない版は、1 つめの宣言を「<span class="checked">mk の引数に Bad が正でない位置に出る</span>」と拒み、先へ進みません。<code>noPositivity</code> は、3 つとも<span class="checked">通します</span>。通った後の環境で、式の型を求めさせた答えが<a href="#tbl-boom">表 4.7</a>です。Python で読んだ 1 から 4 と、同じ型が並びます。</p>
 
 <figure class="tbl" id="tbl-boom">
-<figcaption><b class="no">表 4.6</b>noPositivity が通した環境で、infer が答えた型</figcaption>
+<figcaption><b class="no">表 4.7</b>noPositivity が通した環境で、infer が答えた型</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>Python での読み</th><th>Python の式</th><th>mini-lean の式</th><th><code>infer</code> が答えた型</th></tr></thead>
 <tbody>
@@ -224,10 +224,10 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p><code>boom</code> が通ったのは、値 <code>f (mk f)</code> の型が <code>Empty</code> で、宣言した型も <code>Empty</code> だからです。2 つは初めから同じ形なので、比べるための計算は要りません。<code>whnf</code> は、項の先頭だけを計算する関数でした（<span class="secref" title="まだ清書していない所">2.4 節</span>）。<code>boom</code> を検査する間に <code>whnf</code> に渡った項は、<span class="checked"><code>Type 0</code>、<code>(Bad → Empty) → Bad</code>、<code>Bad → Empty</code></span> の <span class="checked">3</span> つで、<span class="checked">どれも型</span>です。値 <code>f (mk f)</code> は、1 度も<span class="checked">計算されていません</span>。</p>
 
-<p>試しに、検査器の計算の部品を 1 つずつ呼んで、<code>f (mk f)</code> を 1 歩ずつ進めます（<a href="#tbl-loop">表 4.7</a>）。式は、本物の Lean が表示する形で書きました。</p>
+<p>試しに、検査器の計算の部品を 1 つずつ呼んで、<code>f (mk f)</code> を 1 歩ずつ進めます（<a href="#tbl-loop">表 4.8</a>）。式は、本物の Lean が表示する形で書きました。</p>
 
 <figure class="tbl" id="tbl-loop">
-<figcaption><b class="no">表 4.7</b>f (mk f) を 1 歩ずつ計算する</figcaption>
+<figcaption><b class="no">表 4.8</b>f (mk f) を 1 歩ずつ計算する</figcaption>
 <div class="scroll"><table>
 <thead><tr><th>歩</th><th>すること。下の行が、できた式</th></tr></thead>
 <tbody>
