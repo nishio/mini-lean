@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini-lean 4.1 帰納型の宣言と構成子</title>
+<meta name="description" content="Lean の証明検査器を Python で小さく作る本の、清書の見本。帰納型の宣言を検査器がどう確かめるかを、自然数の宣言を 4 つの段で追って説明する。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@600;900&display=swap">
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header class="running">
+  <a class="book" href="index.html">ちいさな Lean カーネルを作る</a>
+  <span class="where">第 I 部　4 章 帰納型</span>
+  <span class="draft">清書の見本</span>
+</header>
+<main>
+<article>
+<h1><span class="secno">4.1</span>帰納型の宣言と構成子</h1>
+
+<p class="lead">自然数のような型を、検査器に新しく教える仕組みを作ります。教えるのは、その型の値の作り方の一覧です。mini-lean は一覧を 1 つずつ確かめ、全部が通ったときだけ、新しい型を使える環境を返します。</p>
+
+<p>3 章までの mini-lean が知っている型は、宇宙 <code>Type u</code> と Π 型だけでした。自然数が要るときは、関数で数を表す Church 数で代用していました（<span class="secref" title="まだ清書していない節">2 章</span>）。関数で表した数は、足し算のような計算には使えます。けれども、「全ての数について成り立つ」ことを帰納法で証明することや、0 と 1 が違うと証明することは、できないことが知られています。この章で足す帰納型は、その穴を埋めるためのものです（<span class="secref" title="まだ清書していない節">4 章「この章の扉」</span>で扱います）。</p>
+
+<p><dfn id="term-帰納型">帰納型</dfn><span class="en">（inductive type）</span>は、値の作り方を並べて定義する型です。作り方の 1 つ 1 つを<dfn id="term-構成子">構成子</dfn><span class="en">（constructor）</span>と呼びます。自然数の型 <code>Nat</code> なら、構成子は 2 つです。<code>zero</code> は、それだけで <code>Nat</code> の値です。<code>succ</code> は、<code>Nat</code> の値を 1 つ受け取って、<code>Nat</code> の値を返します。<code>succ (succ zero)</code> が 2 です。<code>Nat</code> の値は、この 2 つで作れるものが全部で、ほかにはありません。</p>
+
+<p>本物の Lean では、この宣言を次のように書きます。<code>|</code> で始まる 1 行が、構成子 1 つです。</p>
+<pre class="lit">inductive Nat where
+  | zero : Nat
+  | succ : Nat → Nat</pre>
+
+<h2>mini-lean に宣言を渡す</h2>
+
+<p>mini-lean には、文字で書かれた宣言を読む部分がまだありません（<span class="secref" title="まだ清書していない節">6 章</span>で作ります）。そこで、宣言を Python の値として直接渡します。渡すのは、型の名前、その型を置く宇宙、構成子の名前と型の組の並びです。</p>
+<pre class="lit">IndDecl(&quot;Nat&quot;, 0, [(&quot;zero&quot;, N), (&quot;succ&quot;, arr(N, N))])</pre>
+<p>1 つめの <code>"Nat"</code> が型の名前です。2 つめの <code>0</code> は、<code>Nat</code> を <code>Type 0</code> に置く、という意味です。この節では、宣言でその型が入る宇宙を決めることを、宇宙に「置く」と言います。3 つめが構成子で、<code>zero</code> の型は <code>N</code>、<code>succ</code> の型は <code>arr(N, N)</code> です。</p>
+
+<p><code>N</code> と <code>arr(N, N)</code> は、<code>Nat</code> と <code>Nat → Nat</code> を表す Python の値です。mini-lean の中では、型も値も、2 章と 3 章で作った項で表します。<code>Sort(u)</code> は <code>Type u</code>、<code>Pi</code> は Π 型、<code>App</code> は関数に引数を渡す項、<code>Const</code> は環境にある宣言を名前で指す項でした。毎回書くと長いので、4 章のコードのファイル <code>ind.py</code> では、テストの所で短い書き方を定義しています（<a href="#tbl-notation">表 4.1</a>）。</p>
+
+<figure class="tbl" id="tbl-notation">
+<figcaption><b class="no">表 4.1</b>本物の Lean の書き方と、mini-lean の値</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>本物の Lean</th><th>mini-lean の値</th><th>短い書き方</th></tr></thead>
+<tbody>
+<tr><td><code>Nat</code></td><td><code>Const(&quot;Nat&quot;, 0)</code></td><td><code>N</code>。<code>c("名前")</code> は <code>Const("名前", 0)</code> を作る</td></tr>
+<tr><td><code>Nat → Nat</code></td><td><code>Pi(N, N)</code></td><td><code>arr(N, N)</code></td></tr>
+<tr><td><code>Type 0</code>、<code>Type 1</code></td><td><code>Sort(0)</code>、<code>Sort(1)</code></td><td><code>T0</code>、<code>T1</code></td></tr>
+<tr><td><code>succ (succ zero)</code></td><td><code>App(c(&quot;succ&quot;), App(c(&quot;succ&quot;), c(&quot;zero&quot;)))</code></td><td><code>nat(2)</code></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>補足が 2 つあります。<code>Const("Nat", 0)</code> の <code>0</code> は宇宙ではありません。この節では使わない数で、<span class="secref" title="まだ清書していない節">4.3 節</span>で説明します。<code>arr(N, N)</code> は <span class="checked">Pi(N, N) と同じ</span>値です。<code>arr</code> を別に用意しているのは、変数を含む型のためです（<span class="secref" title="まだ清書していない節">2.3 節</span>）。</p>
+
+<p>宣言を渡して、できた環境を使うところまでを、2 行で書くとこうなります。</p>
+<pre class="lit">env = addInd(correct, [], IndDecl(&quot;Nat&quot;, 0, [(&quot;zero&quot;, N), (&quot;succ&quot;, arr(N, N))]))
+infer(correct, env, fuel, [], nat(2))</pre>
+<p>1 行めの <code>addInd</code> が、この節で作る関数です。<code>correct</code> は壊していない版、<code>[]</code> は空の環境で、返ってきた <code>env</code> が <code>Nat</code> の入った新しい環境です。2 行めは、その環境で <code>succ (succ zero)</code> の型を求めています。<code>fuel</code> は燃料（計算の上限。<span class="secref" title="まだ清書していない節">2.5 節</span>）で、<code>ind.py</code> の中で <span class="checked">1000</span> と決めてあります。その次の <code>[]</code> は空の文脈です。答えは <code><span class="checked">Nat</span></code> です。</p>
+
+<h2>宣言から値までを Nat で追う</h2>
+
+<p><code>addInd</code> の中で、検査は 4 つの段で進みます。環境が変わるたびに、同じ 2 つの型を <code>infer</code> に求めさせてみます。<code>Nat → Nat</code> の型と、<code>succ (succ zero)</code> の型です。答えが変わっていく様子が<a href="#fig-env">図 4.1</a>です。(3) の段は環境が変わらないので、代わりに、構成子の型の読み方を載せました。</p>
+
+<figure class="fig" id="fig-env">
+<figcaption><b class="no">図 4.1</b>Nat の宣言を検査する 4 つの段と、段ごとの環境</figcaption>
+<ol class="steps">
+<li><h3><b>(1)</b>渡す前</h3>
+<dl>
+<dt>環境</dt><dd><span class="checked">[]</span></dd>
+<dt><code>Nat → Nat</code> の型</dt><dd class="reject"><span class="checked">知らない名前 Nat</span></dd>
+<dt><code>succ (succ zero)</code> の型</dt><dd class="reject"><span class="checked">知らない名前 succ</span></dd>
+</dl>
+<p>環境には、まだ何もありません。どちらも拒まれます。</p></li>
+<li><h3><b>(2)</b>型の名前を仮に置く</h3>
+<dl>
+<dt>環境</dt><dd><span class="checked">[Nat]</span></dd>
+<dt><code>Nat → Nat</code> の型</dt><dd class="pass"><span class="checked">Type 0</span></dd>
+<dt><code>succ (succ zero)</code> の型</dt><dd class="reject"><span class="checked">知らない名前 succ</span></dd>
+</dl>
+<p>型の名前 <code>Nat : Type 0</code> だけを足します。構成子は、まだ足しません。</p></li>
+<li><h3><b>(3)</b>構成子を 1 つずつ読む</h3>
+<dl>
+<dt>環境</dt><dd>(2) のまま</dd>
+<dt><code>zero</code> の型</dt><dd><span class="checked">受け取るものの型: なし／返すものの型: Nat</span></dd>
+<dt><code>succ</code> の型</dt><dd><span class="checked">受け取るものの型: Nat／返すものの型: Nat</span></dd>
+</dl>
+<p>構成子ごとに、その型を 2 つに分けて読み、3 つの検査をします。</p></li>
+<li><h3><b>(4)</b>全部通ったら環境が返る</h3>
+<dl>
+<dt>環境</dt><dd><span class="checked">[Nat.rec, succ, zero, Nat]</span></dd>
+<dt><code>Nat → Nat</code> の型</dt><dd class="pass"><span class="checked">Type 0</span></dd>
+<dt><code>succ (succ zero)</code> の型</dt><dd class="pass"><span class="checked">Nat</span></dd>
+</dl>
+<p>後から足したものが先頭に並びます。ここで初めて、2 に型が付きます。<code>Nat.rec</code> は、検査器が自動で足す名前です（下で説明します）。</p></li>
+</ol>
+</figure>
+
+<p>(2) で型の名前を先に置くのは、構成子の型を読むためです。<code>succ</code> の型 <code>Nat → Nat</code> には <code>Nat</code> が出てきます。<code>Nat</code> が環境に無ければ、(1) のように、この型は拒まれます。名前を置いた (2) では、型を求めると <code>Type 0</code> が返ります。<code>Nat → Nat</code> が型として認められた、ということです。ただし (2) の環境にあるのは型の名前だけで、<code>succ</code> はまだ知らない名前のままです。</p>
+
+<p>(3) では、構成子の型を「受け取るものの型」と「返すものの型」に分けます。<code>succ : Nat → Nat</code> なら、受け取るものの型が <code>Nat</code>、返すものの型も <code>Nat</code> です。そのうえで、次の 3 つを確かめます。</p>
+<ol>
+<li>返すものの型が、宣言している型そのものであること。</li>
+<li>受け取るものの型が入る宇宙が、宣言した宇宙を超えないこと。これを、宣言した宇宙に「収まる」と言います。</li>
+<li><dfn id="term-厳密正値性">厳密正値性</dfn><span class="en">（strict positivity）</span>を守ること。受け取るものの型の中で、宣言している型が出てよい位置を限る決まりです。<code>succ : Nat → Nat</code> のように、宣言している型の値をそのまま受け取るのは通ります。<code>mk : (Bad → Empty) → Bad</code> のように、宣言している型 <code>Bad</code> を受け取る関数を受け取る形は、「<span class="checked">mk の引数に Bad が正でない位置に出る</span>」と拒まれます（<code>Empty</code> は値の無い型で、すぐ後で宣言します）。理由と作り方は<span class="secref" title="まだ清書していない節">4.2 節</span>で扱います。</li>
+</ol>
+<p>検査器が拒むときの文では、返すものを「結果」、受け取るものを「引数」と言っています。</p>
+
+<p><code>zero</code> と <code>succ</code> は、3 つとも通ります。全部の構成子が通ると (4) に進み、型と構成子、それに <code>Nat.rec</code> を足した環境が返ります。どれか 1 つの検査でも落ちたら、(4) には進みません。環境は返らず、<code>Nat</code> も <code>zero</code> も <code>succ</code> も足されません。</p>
+
+<p><code>Nat.rec</code> は宣言には書いていません。検査器が、構成子の一覧から自動で作ります。これを<dfn id="term-再帰子">再帰子</dfn><span class="en">（recursor）</span>と呼びます。Python の <code>match</code> 文に再帰を足したような道具で、構成子ごとの答えを渡しておくと、値がどの構成子で作られたかを見て、答えを選びます。たとえば 2 倍する関数は、<code>zero</code> のときの答えを <code>zero</code>、<code>succ k</code> のときの答えを「<code>k</code> での答えに <code>succ</code> を 2 回」と渡して作ります。<code>succ</code> のときの答えに、1 つ前の数 <code>k</code> での答えを使えるのが、「再帰を足した」の意味です。こうして作った関数に 2 を渡すと、<span class="checked">答えは 4 になります</span>。構成子の一覧から再帰子を作れるのは、値の作り方がその一覧で全部だからです。型と計算は<span class="secref" title="まだ清書していない節">4.3 節</span>から作ります。</p>
+
+<h2>構成子が無い型、1 つだけの型</h2>
+
+<p>構成子が 1 つも無い宣言も通ります。</p>
+<pre class="lit">IndDecl(&quot;Empty&quot;, 0, [])</pre>
+<p>(3) で読むものが無いので、そのまま (4) に進み、<code><span class="checked">[Empty.rec, Empty]</span></code> が返ります。作り方が無いので、<code>Empty</code> の値は 1 つもありません。</p>
+<pre class="lit">IndDecl(&quot;Unit&quot;, 0, [(&quot;star&quot;, c(&quot;Unit&quot;))])</pre>
+<p>こちらは、構成子 <code>star</code> を 1 つだけ持つ型です。<code>star</code> の型は <code><span class="checked">Unit</span></code> で、<code>Unit</code> の値は <code>star</code> だけです。</p>
+
+<p>型を命題、値をその証明と読むと（<span class="secref" title="まだ清書していない節">1 章</span>）、値の無い <code>Empty</code> は「偽」に、いつでも値のある <code>Unit</code> は「真」に当たります。<code>Empty</code> の値が作れてしまったら、偽の命題に証明が付いたことになります。</p>
+
+<h2>1 か所だけ違う宣言</h2>
+
+<p>落ちる場合を見ます。まず、構成子が 1 つだけの型 <code>W</code> です。</p>
+<pre class="lit">IndDecl(&quot;W&quot;, 0, [(&quot;mk&quot;, c(&quot;W&quot;))])</pre>
+<p>これは通り、<code><span class="checked">[W.rec, mk, W]</span></code> という環境が返ります。<code>W</code> の値は <code>mk</code> の 1 つだけです。この宣言を 1 か所だけ変えて、<code>mk</code> が <code>Nat</code> を返すことにします。</p>
+<pre class="lit">IndDecl(&quot;W&quot;, 0, [(&quot;mk&quot;, N)])</pre>
+<p><code>Nat</code> の入った環境にこの宣言を渡すと、(2) で <code>W</code> の名前が仮に置かれ、(3) で <code>mk</code> を読みます。<code>mk</code> は何も受け取らず、<code>Nat</code> を返します（<span class="checked">受け取るものの型: なし／返すものの型: Nat</span>）。<code>W</code> の構成子なのに <code>W</code> を返さないので、1 つめの検査で落ちます。検査器は「<span class="checked">mk の結果が W でない</span>」と言って拒みます。(4) には進まないので、<code>W</code> も <code>mk</code> も足されません。</p>
+
+<p>拒む理由は、構成子がどう環境に入るかを見ると分かります。構成子は、証明も計算もなしに、「この型の値です」と環境に足される名前です。値の欄が無い点は、3 章の公理と同じです。それが許されるのは、足す先が、いま宣言している新しい型だからです。新しい型の値を何と決めても、前からある型には響きません。返すものの型を自由に書けるなら、前からあるどんな型にも、証明なしで値を足せてしまいます。</p>
+
+<aside class="box break">
+<h3>結果の型を見ない版では、偽の命題に証明が付く</h3>
+<p>1 つめの検査を外した版 <code>noCodomainCheck</code>（codomain は、関数が返すものの型のこと）に、上の <code>mk</code> が <code>Nat</code> を返す宣言を渡すと、通ります。<code>mk</code> の型は <code><span class="checked">Nat</span></code> になり、<code>Nat</code> に、<code>zero</code> でも <code>succ</code> でもない値が 1 つ増えます。<code>Nat</code> を受け取る関数は、<code>zero</code> の場合と <code>succ</code> の場合の答えを渡して作りました。<code>mk</code> はどちらでもないので、<code>Nat.rec</code> に <code>mk</code> を渡すと、計算は<span class="checked">進みません</span>。</p>
+<p>返すものの型を <code>Empty</code> にすると、もっとはっきりします。</p>
+<pre class="lit">IndDecl(&quot;W&quot;, 0, [(&quot;mk&quot;, c(&quot;Empty&quot;))])</pre>
+<p>壊していない版は、これも「<span class="checked">mk の結果が W でない</span>」と拒みます。<code>noCodomainCheck</code> は通し、<code>mk</code> の型は <code><span class="checked">Empty</span></code> になります。値が 1 つも無いはずの型に、値ができました。これを証明に使った定理も<span class="checked">通ります</span>。</p>
+<pre class="lit">Decl(&quot;boom&quot;, Kind.thm, c(&quot;Empty&quot;), c(&quot;mk&quot;))</pre>
+<p><code>boom</code> は、偽の命題 <code>Empty</code> の「証明済みの定理」です。1 行の宣言で、検査器が何でも証明できる状態になりました。</p>
+</aside>
+
+<p>本物の Lean も、この形の宣言を拒みます。<code>inductive W where | mk : Nat</code> と書くと、Lean <span class="checked">4.36.0</span> は「<code><span class="checked">Unexpected resulting type for constructor `W.mk`: Expected W but found Nat</span></code>」と言います。</p>
+
+<h2>宇宙の検査: 値を包むか、型を包むか</h2>
+
+<p>2 つめの検査は宇宙です。宇宙は、型の型でした（<span class="secref" title="まだ清書していない節">2.1 節</span>）。<code>Nat</code> は <code>Type 0</code> に入り、<code>Type 0</code> 自身は <code>Type 1</code> に入ります。検査が見るのは、構成子が受け取るものの型が、どの宇宙に入るかです。</p>
+
+<p>2 つの宣言を並べます。どちらも、構成子 <code>mk</code> が 1 つのものを受け取って包みます。包むものが違います。</p>
+<pre class="lit">IndDecl(&quot;Box&quot;, 0, [(&quot;mk&quot;, arr(N, c(&quot;Box&quot;)))])</pre>
+<pre class="lit">IndDecl(&quot;Big&quot;, 0, [(&quot;mk&quot;, arr(T0, c(&quot;Big&quot;)))])</pre>
+
+<figure class="tbl" id="tbl-box">
+<figcaption><b class="no">表 4.2</b>値を包む Box と、型を包む Big。どちらも Type 0 に置くと宣言した場合</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>宣言</th><th>mk が受け取るもの</th><th>受け取るものの型</th><th>その型が入る宇宙</th><th>検査の結果</th></tr></thead>
+<tbody>
+<tr><td><code>Box</code></td><td><code>zero</code> のような値</td><td><code>Nat</code></td><td><span class="checked">Type 0</span></td><td class="pass"><span class="checked">通る</span></td></tr>
+<tr><td><code>Big</code></td><td><code>Nat</code> のような型</td><td><code>Type 0</code></td><td><span class="checked">Type 1</span></td><td class="reject"><span class="checked">mk の引数が Type 0 に収まらない</span></td></tr>
+</tbody></table></div>
+</figure>
+
+<p><code>Box</code> の <code>mk</code> が受け取るのは、<code>zero</code> のような値です。受け取るものの型は <code>Nat</code> で、<code>Nat</code> は <code>Type 0</code> に入ります。宣言した宇宙 <code>Type 0</code> を超えないので、通ります。</p>
+
+<p><code>Big</code> の <code>mk</code> が受け取るのは、<code>Nat</code> のような型です。受け取るものの型は <code>Type 0</code> で、<code>Type 0</code> は <code>Type 1</code> に入ります。宣言した宇宙 <code>Type 0</code> を超えるので、拒まれます。</p>
+
+<p>包むものが値なら、包む型は、中身の型と同じ宇宙に置けます。包むものが型なら、包む型は 1 つ上の宇宙に置かなければなりません。<code>Big</code> を <code>Type 1</code> に置くと宣言し直すと、通ります。</p>
+<pre class="lit">IndDecl(&quot;Big&quot;, 1, [(&quot;mk&quot;, arr(T0, c(&quot;Big&quot;)))])</pre>
+<p>このとき <code>mk Nat</code> の型は <code><span class="checked">Big</span></code>、<code>Big</code> の型は <code><span class="checked">Type 1</span></code> です。なお、mini-lean の構成子は、型の名前を付けない短い名前で環境に入ります。<code>Box</code> と <code>Big</code> を同じ環境に入れようとすると、「<span class="checked">mk はもうある</span>」と拒まれます。この節の例は、宣言ごとに別の環境で動かしています。</p>
+
+<aside class="box break">
+<h3>宇宙を見ない版は、Big の中に Big 自身を入れる</h3>
+<p>2 つめの検査を外した版 <code>noUnivCheck</code> は、<code>Big</code> を <code>Type 0</code> に置く宣言を通します。<code>Big</code> の値は、<code>Type 0</code> に入る型を 1 つ包んだものです。ところが <code>Big</code> 自身も <code>Type 0</code> に入る型になったので、<code>mk</code> に渡せます。<code>mk Big</code> の型を求めると <code><span class="checked">Big</span></code> です。<code>Big</code> の値の中に、<code>Big</code> そのものが入りました。</p>
+<p><span class="secref" title="まだ清書していない節">2.1 節</span>で <code>Type 0 : Type 0</code> を拒んだのは、<code>Type 0</code> が自分自身をその中に持たないようにするためでした。ここでは、<code>Type 0</code> の型をどれでも包める <code>Big</code> が、<code>Type 0</code> の中に居ます。同じ形です。この形が何を招くかは、<span class="secref" title="まだ清書していない節">2.1 節</span>で見ました。1 つ上の宇宙に置かせる検査は、この形を作らせないためにあります。</p>
+</aside>
+
+<h3>本物の Lean との違い</h3>
+
+<p>この検査には、本物の Lean と違う点が 2 つあります。なお、Lean では <code>Type 0</code> を<span class="checked">ふつう <code>Type</code> と書きます</span>。</p>
+
+<p>1 つは、宇宙を書かないときです。mini-lean は、宣言で宇宙を必ず決めます。本物の Lean は、<code>inductive Big where | mk : Type → Big</code> のように宇宙を書かないと、自分で <code><span class="checked">Type 1</span></code> を選びます。拒むのは、<code>inductive Big2 : Type where | mk : Type → Big2</code> のように、<code>Type</code> に置くと書いたときです。</p>
+
+<p>もう 1 つは、拒むときの文に出る番号です。Lean の文は「<code><span class="checked">Parameter has type Type at universe level 2</span></code> … <code><span class="checked">resulting universe level 1</span></code>」です。前半は、受け取るものの型 <code>Type</code> が、番号 2 の宇宙に入っている、と言っています。後半は、<code>Big2</code> を置くと書いた宇宙の番号が 1 だ、と言っています。2 は 1 を超えるので拒む、という文です。</p>
+
+<p>この universe level という番号は、宇宙の名前の数字より 1 つ大きくなります。<span class="checked"><code>Type</code>（<code>Type 0</code>）が番号 1、<code>Type 1</code> が番号 2 です</span>。文の前半の「番号 2 の宇宙」は <code>Type 1</code> で、mini-lean の「<code>Type 0</code> は <code>Type 1</code> に入る」と同じことを言っています。番号 0 は、命題のための宇宙 <code>Prop</code> のもので、<span class="secref" title="まだ清書していない節">5.1 節</span>で入れます。</p>
+
+<h2>コード: 宣言を検査して環境を返す addInd</h2>
+
+<p>4 つの段を、そのままコードにしたのが <code>addInd</code> です（<a href="#code-addind">コード 4.1</a>）。</p>
+
+<figure class="code" id="code-addind"><figcaption><b class="no">コード 4.1</b>宣言を検査して環境を返す <code>addInd</code><span class="src">ind.py 535〜557 行。Lean 版は Ind.lean 332 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="noCodomainCheck">noCodomainCheck</button><button type="button" data-pick="noUnivCheck">noUnivCheck</button><button type="button" data-pick="noPositivity">noPositivity</button></div><pre><span class="ln"><i>535</i>def addInd(m: Mutant, env: Env, i: IndDecl) -&gt; Env:</span><span class="ln"><i>536</i>    &quot;&quot;&quot;inductive 宣言を足す。帰納型を先に環境に入れてから、構成子の型を検査する&quot;&quot;&quot;</span><span class="ln"><i>537</i>    names = [i.name, i.name + &quot;.rec&quot;, *(c for c, _ in i.ctors)]</span><span class="ln"><i>538</i>    for n in names:</span><span class="ln"><i>539</i>        if env_get(env, n) is not None:</span><span class="ln"><i>540</i>            raise TypeCheckError(f&quot;{n} はもうある&quot;)</span><span class="ln"><i>541</i>    indDecl = Decl(i.name, Ind(tuple(c for c, _ in i.ctors)), Sort(i.univ), None)</span><span class="ln"><i>542</i>    env1 = [indDecl, *env]</span><span class="ln"><i>543</i>    for c, cty in i.ctors:</span><span class="ln"><i>544</i>        args, r = unpi(cty)</span><span class="ln" data-mut="noCodomainCheck"><i>545</i>        if <span class="mut">m != noCodomainCheck and </span>not isConst(i.name, r):</span><span class="ln" data-mut="noCodomainCheck"><i>546</i>            raise TypeCheckError(f&quot;{c} の結果が {i.name} でない&quot;)</span><span class="ln"><i>547</i>        u = asSort(m, env1, fuel, infer(m, env1, fuel, [], cty))</span><span class="ln" data-mut="noUnivCheck"><i>548</i>        if <span class="mut">m != noUnivCheck and </span>u != i.univ:</span><span class="ln" data-mut="noUnivCheck"><i>549</i>            raise TypeCheckError(f&quot;{c} の引数が Type {i.univ} に収まらない&quot;)</span><span class="ln" data-mut="noPositivity"><i>550</i>        if <span class="mut">m != noPositivity and </span>any(classify(i.name, a) == ArgKind.bad for a in args):</span><span class="ln" data-mut="noPositivity"><i>551</i>            raise TypeCheckError(f&quot;{c} の引数に {i.name} が正でない位置に出る&quot;)</span><span class="ln"><i>552</i>    ctorDecls = []</span><span class="ln"><i>553</i>    for j in range(len(i.ctors)):</span><span class="ln"><i>554</i>        c, cty = getD(i.ctors, j, (&quot;&quot;, Sort(0)))</span><span class="ln"><i>555</i>        ctorDecls.append(Decl(c, Ctor(i.name, j), cty, None))</span><span class="ln"><i>556</i>    recDecl = Decl(i.name + &quot;.rec&quot;, Recur(i.name), Sort(0), None)</span><span class="ln"><i>557</i>    return [recDecl, *reversed(ctorDecls), *env1]</span></pre></figure>
+
+<p>段との対応を見ます。537 行からの 4 行は、足そうとしている名前が、もう環境に無いかを確かめています。<code>env_get</code> は環境から名前で宣言を探す関数で、無ければ <code>None</code> を返します。(2) は 542 行で、型の名前だけを足した <code>env1</code> を作ります。(3) は、その次の <code>for</code> の中です。変数 <code>c</code> は構成子の名前、<code>cty</code> はその型です（この <code>c</code> は、<a href="#tbl-notation">表 4.1</a>の <code>c("名前")</code> とは別のものです）。</p>
+
+<p>544 行の <code>unpi</code> が、構成子の型を、受け取るものの型の並び <code>args</code> と、返すものの型 <code>r</code> に分けます。受け取るものが 2 つある構成子の型は、<code>arr(N, arr(N, N))</code> のように入れ子に書きます。<code>unpi</code> は外から順にはがして、「<span class="checked">受け取るものの型: Nat、Nat／返すものの型: Nat</span>」と分けます。</p>
+
+<p>続く 3 つの <code>if</code> が、3 つの検査です。<code>raise</code> に当たると、その場で失敗が外へ伝わり、環境は返りません。1 つめの <code>if</code> の <code>isConst(i.name, r)</code> は、<code>r</code> が宣言している型の名前を指す <code>Const</code> かを見ています。3 つめの <code>if</code> が厳密正値性で、<code>classify</code> と <code>ArgKind</code> は<span class="secref" title="まだ清書していない節">4.2 節</span>で作ります。</p>
+
+<p>2 つめの検査は、547 行と次の行です。受け取るものの型を 1 つずつ見る代わりに、構成子の型全体が入る宇宙を 1 度だけ求めています。<code>infer</code> が構成子の型の型を求め、<code>asSort</code> がそこから <code>Type u</code> の u を取り出します。Π 型 <code>A → B</code> が入る宇宙は、A が入る宇宙と B が入る宇宙の、大きい方でした（<span class="secref" title="まだ清書していない節">2.2 節</span>）。入れ子になっていても同じなので、u は、受け取るものの型それぞれが入る宇宙と、返すものの型が入る宇宙の中で、いちばん大きいものです。返すものの型は宣言している型で、宣言した宇宙に入ります。だから u は、宣言の宇宙より小さくはなりません。u が宣言の宇宙と同じなら、受け取るものの型はどれも収まっています。違うなら、収まらないものがあります。<code>Box</code> では u は <span class="checked">0</span>、<code>Type 0</code> に置いた <code>Big</code> では u は <span class="checked">1</span> です。</p>
+
+<p>(4) は、552 行から最後までです。構成子と再帰子の宣言を作り、環境の先頭に足して返します。<code>Decl(名前, 種類, 型, 値)</code> が宣言 1 つです。「種類」の欄には、帰納型なら <code>Ind(構成子の名前の組)</code>、構成子なら <code>Ctor(型の名前, 何番めか)</code>、再帰子なら <code>Recur(型の名前)</code> を入れます。この欄は、再帰子の計算が、値がどの構成子で作られたかを見るときに使います（<span class="secref" title="まだ清書していない節">4.6 節</span>）。帰納型と構成子には値が無いので、最後の欄は <code>None</code> です。</p>
+
+<p>細かい点を 2 つ補います。<code>getD(並び, j, 既定の値)</code> は、並びの j 番めを取り出し、無ければ既定の値を返す関数で、Lean の <code>List.getD</code> に合わせてあります。Python だけなら <code>enumerate</code> で書く所を、Lean 版と 1 行ずつ対応するように、こう書いています。もう 1 つ、再帰子の型の欄には、仮に <code>Sort(0)</code> を置いています。<code>infer</code> は、名前が再帰子を指しているときは、この欄を見ずに、その場で型を作って返します（<span class="secref" title="まだ清書していない節">4.3 節</span>）。</p>
+
+<p>それぞれの <code>if</code> の頭にある <code>m != noCodomainCheck and</code> のような部分は、壊した版を選ぶ切り替えです（<span class="secref" title="まだ清書していない節">1 章</span>）。ふつうは <code>m</code> に <code>correct</code> を渡すので、この部分はいつも真で、検査はそのまま働きます。<code>m</code> に <code>noCodomainCheck</code> を渡したときだけ、その検査が飛ばされます。3 つめの <code>noPositivity</code> は、厳密正値性を外した版です。画面では、コードの上のボタンで版を選ぶと、その版が飛ばす行に印が付きます。</p>
+
+<aside class="box lean">
+<h3>失敗するかもしれないことが、型に出る</h3>
+<p>Lean 版の <code>addInd</code> は、<code>Ind.lean</code> に、同じ名前で、同じ順に書いてあります。1 行めはこうです。<code>:= do</code> から下が本体です。</p>
+<pre class="lit">def addInd (m : Mutant) (env : Env) (i : IndDecl) : Except String Env := do</pre>
+<p><code>Except String Env</code> は、「成功なら新しい環境、失敗ならエラーの文」という型です。Python 版の <code>-&gt; Env</code> は、例外で失敗することを型に書いていません。Lean 版では、失敗の場合があることを、返す型が言っています。</p>
+</aside>
+
+<h2>壊した版とテスト</h2>
+
+<p>4 章全体のテストは、合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本です。合格させる 5 本は、足し算や帰納法の証明のような、通るべき宣言の組で、中身は後の節で 1 つずつ出てきます。落とさせる 4 本のうち 2 本が、この節の <code>Big</code> と <code>W</code> です。残りの 2 本（<span class="checked">「正でない帰納型から矛盾」、「2 + 2 = 5」</span>）は後の節で扱います。この節の 2 つの検査を 1 つずつ外した版で、全部を動かしました（<a href="#tbl-mut">表 4.3</a>）。</p>
+
+<figure class="tbl" id="tbl-mut">
+<figcaption><b class="no">表 4.3</b>検査を 1 つ外した版と、テストの結果</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>版</th><th>外した検査</th><th>合格させるテストで落ちた</th><th>落とさせるテストで通った</th><th>通ってしまったテスト</th></tr></thead>
+<tbody>
+<tr><td><code>correct</code></td><td>なし</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td></td></tr>
+<tr><td><code>noUnivCheck</code></td><td>構成子の宇宙</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">1</span> 本</td><td><span class="checked">宇宙に収まらない構成子</span>（<code>Big</code>）</td></tr>
+<tr><td><code>noCodomainCheck</code></td><td>構成子の結果の型</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">1</span> 本</td><td><span class="checked">結果が別の型の構成子</span>（<code>W</code>）</td></tr>
+</tbody></table></div>
+</figure>
+
+<p>どちらも、通してはいけないものを通す誤りです。合格させるテストは 1 本も落ちません。捕まえたのは、落とさせるテストだけでした。拒むべきものを拒むかのテストを別に持つ理由（<span class="secref" title="まだ清書していない節">1 章</span>）が、ここでも数に出ています。</p>
+
+<aside class="box question">
+<h3>型の名前を先に置いて、定義の中で自分を使う。それだけなら、ふつうの言語にもあるのでは</h3>
+<p>あります。定義の中で自分の名前を使える型は、多くの言語にあります。たとえば OCaml では、自然数を <code>type nat = Zero | Succ of nat</code> と書けます。名前と構成子を持ち、場合分けもできます。帰納型にかなり近い形です。</p>
+<p>違うのは検査です。OCaml は <code>type bad = Bad of (bad -&gt; int)</code> という宣言も<span class="checked">通します</span>。「<code>bad</code> を受け取って整数を返す関数」を 1 つ包む型で、上の 3 つめの検査が拒む形です。<code>let f b = match b with Bad g -&gt; g b</code> は、包まれた関数 <code>g</code> を取り出して、<code>b</code> 自身に渡す関数です。これを <code>f (Bad f)</code> と自分自身に使うと、取り出される <code>g</code> は <code>f</code> なので、同じ呼び出しが終わらずに続きます。OCaml <span class="checked">5.4.0</span> で動かすと、<span class="checked">5 秒待っても止まりませんでした</span>。</p>
+<p>プログラムなら、止まらないだけです。Lean では型を命題として読むので、同じ形から、偽の命題の証明が作れてしまいます（<span class="secref" title="まだ清書していない節">4.2 節</span>で、検査を外した版を使って実際に作ります）。Lean の帰納型は、自分を使える型に、3 つの検査と、構成子の一覧から作る再帰子を足したものです。</p>
+</aside>
+
+<h2>まだ宣言できない型</h2>
+
+<p>ここで宣言できるのは、<code>Nat</code> や <code>W</code> のように、型そのものが引数を取らないものだけです。<code>List α</code> の <code>α</code> のような<dfn id="term-型の引数">型の引数</dfn><span class="en">（parameter）</span>は<span class="secref" title="まだ清書していない節">9 章</span>で足します。構成子ごとに違う値を取れる<dfn id="term-添字">添字</dfn><span class="en">（index）</span>は<span class="secref" title="まだ清書していない節">10 章</span>で、2 つの型を互いに使って同時に定義する相互の帰納型は<span class="secref" title="まだ清書していない節">12 章</span>で足します。</p>
+
+</article>
+<nav class="pager" aria-label="前後の節">
+  <span class="secref" title="まだ清書していない節">前: 3 章 定義と公理</span>
+  <span class="secref" title="まだ清書していない節">次: 4.2 節 厳密正値性</span>
+</nav>
+</main>
+<script src="book.js"></script>
+</body>
+</html>
