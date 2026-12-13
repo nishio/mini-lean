@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini-lean 4.5 succ の場合に番号を入れて読む</title>
+<meta name="description" content="Lean の証明検査器を Python で小さく作る本の、清書の見本。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@600;900&display=swap">
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header class="running">
+  <a class="book" href="index.html">ちいさな Lean カーネルを作る</a>
+  <span class="where">第 I 部　4 章 帰納型</span>
+  <span class="draft">清書の見本</span>
+</header>
+<main>
+<article>
+<h1><span class="secno">4.5</span>succ の場合に番号を入れて読む</h1>
+
+<p class="lead">この節では、新しいコードを足しません。前の節で書いた <code>minorType</code> に、<code>succ</code> の場合の具体的な数を入れて、式に出てくる番号が 1 つずつ何を指すかを読みます。そのうえで、番号を 1 つ取り違えた版を作って動かし、何が起きるかを見ます。</p>
+
+<p>読むだけの節を置くのは、ここが間違えやすい所だからです。mini-lean は、変数を名前でなく番号で持ちます（<span class="secref" title="まだ清書していない所">1 章</span>）。番号が 1 つ違えば別の変数を指しますが、項の形は変わりません。この本のコードを初めに書いたときも、再帰子の型を作る所で、この取り違えをしていました。そのときのコードは残っていないので、同じ型を作る誤りを、この節の後半で再現します。再現した版を 4 章のテスト <span class="checked">9</span> 本に掛けると、誤りに気づくのは <span class="checked">1</span> 本だけです。</p>
+
+<h2>同じ変数が、場所によって違う番号になる</h2>
+
+<p><code>Nat</code> の再帰子 <code>Nat.rec</code> の型は、名前を付けて書くと次の形でした（<a href="04-3.html">4.3 節</a>）。</p>
+<p><code><span class="checked">(motive : Nat → Type 0) → motive zero → ((a : Nat) → motive a → motive (succ a)) → (t : Nat) → motive t</span></code></p>
+<p>かっこで囲んだ 3 つめが、<code>succ</code> の場合の型です。真ん中の <code>motive a</code> が帰納法の仮定の型、最後の <code>motive (succ a)</code> が答えの型でした（<a href="04-4.html">4.4 節</a>）。ここまでの節では、<code>succ</code> が受け取る数を <code>k</code> と書いてきました。この節では <code>a</code> と書きます。コードの中の <code>k</code> が、受け取るものの数という別の意味を持つからです。</p>
+
+<p>mini-lean が持っている項には、名前がありません。同じ型を、<code>Var(2)</code> を <code>#2</code> と略して、番号のまま書くと、こうでした。</p>
+<p><code><span class="checked">(Nat → Type 0) → #0 zero → (Nat → #2 #0 → #3 (succ #1)) → Nat → #3 #0</span></code></p>
+
+<p>かっこの中で、<code>motive</code> は 1 度めが <code>#2</code>、2 度めが <code>#3</code> です。<code>a</code> は 1 度めが <code>#0</code>、2 度めが <code>#1</code> です。束縛の下に入るたびに番号が 1 つずれる、と前の節で見ました。この節では、どの束縛を数えるとこの 4 つの番号になるのかを、1 つずつ確かめます。</p>
+
+<p>番号は、その変数を書く場所から外へ向かって、束縛を内側から 0、1、2 と数えたものです（<span class="secref" title="まだ清書していない所">1 章</span>）。束縛は、<code>Pi</code> や <code>Lam</code> が変数を 1 つ用意することです。名前を付けた形では、内側で使われる束縛にだけ名前を書いています。けれども、<code>motive a → …</code> のような名前の無い <code>→</code> も <code>Pi</code> なので、右側から見ると束縛が 1 つ増えています。名前の無い束縛を呼ぶために、<code>zero</code> の場合を <code>z</code>、帰納法の仮定を <code>ih</code> と呼ぶことにします。場所を 1 つずつ内側へ進めて、それぞれの束縛が何番になるかを並べたのが<a href="#tbl-stairs">表 4.8</a>です。</p>
+
+<figure class="tbl" id="tbl-stairs">
+<figcaption><b class="no">表 4.8</b>Nat.rec の型の中の 4 つの場所と、そこから見た束縛の番号。空欄は、その場所ではまだ束縛されていないもの</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>書く場所</th><th><code>motive</code></th><th><code>z</code></th><th><code>a</code></th><th><code>ih</code></th><th>そこにある項</th><th>名前で読むと</th></tr></thead>
+<tbody>
+<tr><td><code>zero</code> の場合の型</td><td><span class="checked">#0</span></td><td></td><td></td><td></td><td><code><span class="checked">#0 zero</span></code></td><td><code><span class="checked">motive zero</span></code></td></tr>
+<tr><td><code>a</code> の型</td><td><span class="checked">#1</span></td><td><span class="checked">#0</span></td><td></td><td></td><td><code><span class="checked">Nat</span></code></td><td><code><span class="checked">Nat</span></code></td></tr>
+<tr><td>帰納法の仮定の型</td><td><span class="checked">#2</span></td><td><span class="checked">#1</span></td><td><span class="checked">#0</span></td><td></td><td><code><span class="checked">#2 #0</span></code></td><td><code><span class="checked">motive a</span></code></td></tr>
+<tr><td>答えの型</td><td><span class="checked">#3</span></td><td><span class="checked">#2</span></td><td><span class="checked">#1</span></td><td><span class="checked">#0</span></td><td><code><span class="checked">#3 (succ #1)</span></code></td><td><code><span class="checked">motive (succ a)</span></code></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>表を縦に読みます。<code>motive</code> の番号は、0、1、2、3 と増えていきます。場所が 1 つ内側へ進むたびに、間に束縛が 1 つ挟まるからです。<code>a</code> も、仮定の型では <code>#0</code>、答えの型では <code>#1</code> です。間に <code>ih</code> が挟まりました。</p>
+
+<p><code>z</code> と <code>ih</code> は、この型のどの項からも<span class="checked">指されていません</span>。それでも束縛なので、番号を 1 つ使います。使われない束縛を数え忘れると、番号は 1 つずれます。</p>
+
+<p>数え方は 1 つにまとまります。ある変数を指す番号は、その変数の束縛と、いま書いている場所との間にある束縛の数です。答えの型と <code>a</code> の間には <code>ih</code> が 1 つあるので、<code>a</code> は <code>#1</code> です。<code>motive</code> との間には <code>z</code>、<code>a</code>、<code>ih</code> の 3 つがあるので、<code>#3</code> です。</p>
+
+<h2>コード: minorType の式に数を入れる</h2>
+
+<p>この数え方を式で書いたのが <code>minorType</code> です（<a href="#code-minortype">コード 4.7</a>）。どの行が何を作るかは、前の節で読みました。同じ関数をもう一度載せて、今度は <code>succ</code> の場合の数を入れていきます。</p>
+
+<figure class="code" id="code-minortype"><figcaption><b class="no">コード 4.7</b>構成子 1 つぶんの場合の型を作る <code>minorType</code><span class="src">ind.py 292〜310 行。Lean 版は Ind.lean 152 行から</span></figcaption><pre><span class="ln"><i>292</i>def minorType(I: str, c: str, cty: Term, i: int) -&gt; Term:</span><span class="ln"><i>293</i>    &quot;&quot;&quot;i 番目の構成子の場合の型。外側に motive と、前の場合 i 個が束縛されている&quot;&quot;&quot;</span><span class="ln"><i>294</i>    args, _ = unpi(cty)</span><span class="ln"><i>295</i>    k = len(args)</span><span class="ln"><i>296</i>    # 再帰する引数の位置</span><span class="ln"><i>297</i>    recs = [p for p in range(k)</span><span class="ln"><i>298</i>            if p &lt; len(args) and classify(I, args[p]) in (ArgKind.direct, ArgKind.func)]</span><span class="ln"><i>299</i>    R = len(recs)</span><span class="ln"><i>300</i></span><span class="ln"><i>301</i>    # 帰納法の仮定の型（r 個目。k 個の引数と r 個の仮定の内側で書く）</span><span class="ln"><i>302</i>    def ihType(r: int, p: int) -&gt; Term:</span><span class="ln"><i>303</i>        a = args[p] if p &lt; len(args) else Sort(0)</span><span class="ln"><i>304</i>        bs, _ = unpi(shift(max(0, k - p) + r, 0, a))</span><span class="ln"><i>305</i>        n = len(bs)</span><span class="ln"><i>306</i>        return piAll(bs, App(Var(i + k + r + n), ap(Var(max(0, k - 1 - p) + r + n), vars_(n))))</span><span class="ln"><i>307</i></span><span class="ln"><i>308</i>    ihs = [ihType(r, getD(recs, r, 0)) for r in range(R)]</span><span class="ln"><i>309</i>    result = App(Var(i + k + R), ap(Const(c, 0), vars_(k + R)[:k]))</span><span class="ln"><i>310</i>    return piAll(args, piAll(ihs, result))</span></pre></figure>
+
+<p><code>succ</code> の場合の型を作る呼び出しは、<code>minorType(&quot;Nat&quot;, &quot;succ&quot;, arr(N, N), 1)</code> でした。このとき、関数の中の変数に入る値を、上から順に書き出します（<a href="#tbl-vals">表 4.9</a>）。</p>
+
+<figure class="tbl" id="tbl-vals">
+<figcaption><b class="no">表 4.9</b>succ の場合を作るときに、minorType の中の変数に入る値</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>変数</th><th>表すもの</th><th>succ の場合の値</th></tr></thead>
+<tbody>
+<tr><td><code>i</code></td><td>この場合より前に並ぶ場合の数</td><td><span class="checked">1</span>。前に <code>zero</code> の場合がある</td></tr>
+<tr><td><code>args</code>、<code>k</code></td><td>受け取るものの型の並びと、その数</td><td><code><span class="checked">[Nat]</span></code>、<span class="checked">1</span></td></tr>
+<tr><td><code>recs</code>、<code>R</code></td><td>帰納法の仮定を付ける相手の位置と、仮定の数</td><td><code><span class="checked">[0]</span></code>、<span class="checked">1</span>。<code>Nat</code> は <code><span class="checked">direct</span></code></td></tr>
+<tr><td><code>r</code>、<code>p</code></td><td>いま作る仮定が何個めか、何番めの受け取るものに付けるか</td><td><span class="checked">0</span>、<span class="checked">0</span></td></tr>
+<tr><td><code>a</code></td><td><code>p</code> 番めの受け取るものの型</td><td><code><span class="checked">Nat</span></code></td></tr>
+<tr><td><code>bs</code>、<code>n</code></td><td><code>a</code> が関数のとき、その関数が受け取るものの型の並びと、その数</td><td><code><span class="checked">[]</span></code>、<span class="checked">0</span>。<code>Nat</code> は関数でない</td></tr>
+</tbody></table></div>
+</figure>
+
+<p><code>i</code> は、呼び出しの最後に渡した 1 です。293 行の説明の文字列にある「前の場合 i 個」のことで、<code>succ</code> の前には <code>zero</code> の場合が 1 つあります。<code>ihType</code> は、308 行から <code>ihType(0, 0)</code> として 1 度だけ呼ばれます。<code>getD(recs, r, 0)</code> が取り出す、<code>recs</code> の 0 番めが 0 だからです。</p>
+
+<p>値が決まったので、残りの行に入れます。304 行で <code>shift</code> に渡す数は <code>max(0, k - p) + r</code> で、<span class="checked">max(0, 1 - 0) + 0 = 1</span> です。<code>a</code> を、構成子の型の中から仮定の型の中へ持ってくるときに、間に挟まる束縛の数です。ただ、<code>Nat</code> の中には変数が無いので、ずらしても何も変わりません。306 行では、<code>bs</code> も <code>vars_(0)</code> も空なので、<code>piAll</code> と <code>ap</code> は何も足しません。できる仮定の型は <code>App(Var(2), Var(0))</code>、つまり <code><span class="checked">#2 #0</span></code> です。309 行の答えの型は <code>App(Var(3), App(c(&quot;succ&quot;), Var(1)))</code>、つまり <code><span class="checked">#3 (succ #1)</span></code> です。最後の行が、受け取るもの、仮定、答えの型の順に <code>Pi</code> でつなぎます。<code>Var</code> に渡している式に数を入れた結果が、<a href="#tbl-plug">表 4.10</a>です。</p>
+
+<figure class="tbl" id="tbl-plug">
+<figcaption><b class="no">表 4.10</b>succ の場合の 4 つの番号と、それを作る式</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>場所</th><th>番号</th><th>コードの式</th><th>数を入れると</th><th>指すもの</th></tr></thead>
+<tbody>
+<tr><td>仮定の型</td><td><code>#2</code></td><td><code>i + k + r + n</code></td><td><span class="checked">1 + 1 + 0 + 0 = 2</span></td><td><code>motive</code></td></tr>
+<tr><td>仮定の型</td><td><code>#0</code></td><td><code>max(0, k - 1 - p) + r + n</code></td><td><span class="checked">max(0, 1 - 1 - 0) + 0 + 0 = 0</span></td><td><code>a</code></td></tr>
+<tr><td>答えの型</td><td><code>#3</code></td><td><code>i + k + R</code></td><td><span class="checked">1 + 1 + 1 = 3</span></td><td><code>motive</code></td></tr>
+<tr><td>答えの型</td><td><code>#1</code></td><td><code>vars_(k + R)[:k]</code></td><td><code><span class="checked">[#1]</span></code></td><td><code><span class="checked">a</span></code></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>上の 3 つの式は、間にある束縛を種類ごとに数えて、足しているだけです。1 つめは、仮定の型と動機の間です。前の場合が <code>i</code> 個、受け取るものが <code>k</code> 個、先に置いた仮定が <code>r</code> 個、仮定の中の束縛が <code>n</code> 個あります。2 つめは、仮定の型と、<code>p</code> 番めの受け取るものの間です。それより後ろの受け取るものが <code>k - 1 - p</code> 個で、残りは 1 つめと同じです。3 つめは、答えの型と動機の間で、前の場合、受け取るもの、仮定の全部を数えます。<a href="#tbl-stairs">表 4.8</a>の数え方を、どの構成子にも使える形にしたものです。4 つめの式は、すぐ後で読みます。</p>
+
+<p>式の中の <code>max(0, …)</code> と、<code>p &lt; len(args)</code>、<code>else Sort(0)</code> は、Lean 版と行をそろえるための書き方でした（<a href="04-4.html">4.4 節</a>）。<code>succ</code> の場合には、どれも値を<span class="checked">変えません</span>。</p>
+
+<p><code>n</code> が 0 でない例も、1 つ見ておきます。木の構成子 <code>node</code> は、関数 <code>f : Nat → Tree</code> を受け取るので、<code>n</code> は <span class="checked">1</span> です。仮定の型 <code><span class="checked">(x : Nat) → motive (f x)</span></code> は、番号で書くと <code><span class="checked">Nat → #3 (#1 #0)</span></code> です。仮定の中に <code>x</code> の束縛が増えた分、<code>motive</code> も <code>f</code> も、<code>succ</code> のときの <code>#2</code> と <code>#0</code> より 1 つずつ大きくなっています。</p>
+
+<h2>誤りの版: 内側から取ってしまう</h2>
+
+<p><a href="#tbl-plug">表 4.10</a>の最後の行に残した、<code>vars_(k + R)[:k]</code> を読みます。答えの型では、構成子に、受け取ったものを全部渡します。その番号の並びを作る式です。<code>vars_(n)</code> は、すぐ外にある <code>n</code> 個の束縛の番号を、外側のものから順に並べます。答えの型のすぐ外には、受け取るもの <code>k</code> 個と仮定 <code>R</code> 個が、この順に並んでいます。<code>succ</code> なら、<code>vars_(k + R)</code> は <code><span class="checked">[#1, #0]</span></code> で、<span class="checked">a、ih</span> の順です。<code>[:k]</code> で先頭の <code>k</code> 個を取ると、<code>a</code> だけが残ります。</p>
+
+<p>この式を含む行を、次のように書いたとします。上が正しい行、下が誤りの行です。</p>
+<pre class="lit">result = App(Var(i + k + R), ap(Const(c, 0), vars_(k + R)[:k]))</pre>
+<pre class="lit">result = App(Var(i + k + R), ap(Const(c, 0), vars_(k)))</pre>
+
+<p>「受け取るものは <code>k</code> 個だから、<code>vars_(k)</code>」と書いた形です。<code>vars_(k)</code> は <code><span class="checked">[#0]</span></code> です。<code>#0</code> は、1 つ手前の、仮定の型を書く場所でなら <code>a</code> でした。けれども、答えの型を書く場所では、間に <code>ih</code> が挟まっています。ここでの <code>#0</code> は <code><span class="checked">ih</span></code> です（<a href="#fig-result">図 4.7</a>）。この版を、番号を取り違えた版と呼びます。</p>
+
+<figure class="fig" id="fig-result">
+<figcaption><b class="no">図 4.7</b>答えの型で、構成子 succ に渡す番号の取り方。すぐ外の束縛は、外側から a、ih の 2 つ</figcaption>
+<ol class="steps">
+<li><h3><b>正</b>外側の k 個を取る</h3>
+<dl>
+<dt>式</dt><dd><code>vars_(k + R)[:k]</code></dd>
+<dt>取れる番号</dt><dd><span class="checked">[#1]</span></dd>
+<dt>指すもの</dt><dd><span class="checked">a</span></dd>
+<dt>答えの型</dt><dd><span class="checked">#3 (succ #1)</span></dd>
+<dt>名前で読むと</dt><dd><span class="checked">motive (succ a)</span></dd>
+</dl>
+<p><code>a</code> と <code>ih</code> を合わせた 2 個を外側から並べ、先頭の 1 個を取ります。</p></li>
+<li><h3><b>誤</b>内側の k 個を取る</h3>
+<dl>
+<dt>式</dt><dd><code>vars_(k)</code></dd>
+<dt>取れる番号</dt><dd><span class="checked">[#0]</span></dd>
+<dt>指すもの</dt><dd><span class="checked">ih</span></dd>
+<dt>答えの型</dt><dd><span class="checked">#3 (succ #0)</span></dd>
+<dt>名前で読むと</dt><dd><span class="checked">motive (succ ih)</span></dd>
+</dl>
+<p>いちばん内側の 1 個を取ります。そこにあるのは <code>ih</code> です。</p></li>
+</ol>
+</figure>
+
+<p>取り違えた版が作る <code>succ</code> の場合の型は、<code><span class="checked">(a : Nat) → (ih : motive a) → motive (succ ih)</span></code> です。<code>succ</code> に、数 <code>a</code> ではなく、帰納法の仮定 <code>ih</code> を渡しています。番号で書けば <code><span class="checked">Nat → #2 #0 → #3 (succ #0)</span></code> で、正しい版との違いは、<span class="checked">数字 1 つだけ</span>です。</p>
+
+<p>どちらの式も、番号を <code>k</code> 個取ります。違うのは、取り始める端です。正しい版は、受け取るものと仮定を合わせた <code>k + R</code> 個のうち、外側の <code>k</code> 個を取ります。取り違えた版は、内側の <code>k</code> 個を取ります。仮定が 1 つも無い構成子では、2 つは同じ並びになります。<code>zero</code> の場合の型は、取り違えた版でも変わりません。違いが出るのは、仮定のある構成子だけです。</p>
+
+<h3>9 本のテストのうち、気づくのは 1 本</h3>
+
+<p>この誤りは、<code>m</code> で選ぶ壊した版の一覧には入っていません。<code>minorType</code> が、引数 <code>m</code> を受け取らないからです。そこで、前の節と同じやり方で、<code>minorType</code> のこの 1 行だけを差し替えた関数を作り、4 章のテストを全部動かしました。テストは、合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本です（<a href="04-1.html">4.1 節</a>）。</p>
+
+<p>合格させるテストで落ちたのは <span class="checked">1</span> 本で、<span class="checked">「0 + n = n を帰納法で」</span>でした。落とさせるテストで通ってしまったものは <span class="checked">0</span> 本です。残りの <span class="checked">8</span> 本は、正しい版のときと同じ結果でした。</p>
+
+<p>気づかなかったテストの中にも、再帰子を使うものはあります。合格させるテストの中で、再帰子を使う定義と定理は <span class="checked">5</span> つあります。<span class="checked">足し算、<code>IsZero</code>、0 + n = n の証明、<code>Bool</code> の否定、木の大きさ</span>です。そのうち <span class="checked">4</span> つの動機は、足し算の <code>Lam(N, N)</code> のように、受け取った値を使わずに、いつも同じ型を返す関数です。この動機を渡すと、検査器が <code>succ</code> の場合に求める答えの型は、正しい版では <code><span class="checked">Nat</span></code>、取り違えた版でも <code><span class="checked">Nat</span></code> です。動機が中身を見ないので、<code>motive (succ a)</code> と <code>motive (succ ih)</code> は同じ型になります。<span class="checked">求める型が同じなので、誤りは表に出ません</span>。</p>
+
+<p>落ちた 1 本は、動機が値を使う残りの <span class="checked">1</span> つです（<a href="04-4.html">4.4 節</a>）。動機は「0 + n = n」という、<code>n</code> ごとに違う命題です。証明は、<code>succ</code> の場合として、「0 + a = a」の証明から<span class="checked">「0 + succ a = succ a」の証明</span>を作る関数を渡します。正しい版の再帰子が求めるのも、この型です。取り違えた版の再帰子は、<span class="checked">「0 + succ ih = succ ih」の証明</span>を求めます。<code>a</code> と <code>ih</code> は別の変数なので、<span class="checked">2 つの型は合いません</span>。検査器は、この証明を「<span class="checked">引数の型が合わない</span>」と拒みました。</p>
+
+<aside class="box break">
+<h3>構成子を付け忘れた版では、0 で成り立つだけで、どの数でも成り立つことになる</h3>
+<p>同じ行で、もう 1 つ別の誤りを作ります。答えの型で、構成子を掛け忘れて、受け取ったものをそのまま動機に渡す版です。</p>
+<pre class="lit">result = App(Var(i + k + R), vars_(k + R)[0] if k else Const(c, 0))</pre>
+<p>受け取るものがあれば、その最初の 1 つを動機に渡します。無ければ、正しい版と同じく、構成子そのものを渡します。<code>succ</code> の場合の型は、<code><span class="checked">(a : Nat) → motive a → motive a</span></code> になります。命題として読むと、「<code>a</code> で成り立つなら、<code>a</code> で成り立つ」です。受け取った証明をそのまま返せば、示せてしまいます。</p>
+<p>これで、偽の命題を証明します。使うのは、前の節の囲みと同じ <code>IsZero</code> です（<a href="04-3.html">4.3 節</a>）。<code>IsZero 0</code> は <code><span class="checked">Unit</span></code> に、<code>IsZero 1</code> は <code><span class="checked">Empty</span></code> に計算される型で、「その数は 0 である」という命題に当たります。</p>
+<pre class="lit">Decl(&quot;boom&quot;, Kind.thm, c(&quot;Empty&quot;), ap(Const(&quot;Nat.rec&quot;, 0), [
+    c(&quot;IsZero&quot;),                                    # 動機
+    c(&quot;star&quot;),                                      # zero の場合
+    Lam(N, Lam(App(c(&quot;IsZero&quot;), Var(0)), Var(0))),  # succ の場合
+    nat(1)]))                                       # 答えを知りたい数</pre>
+<p><code>zero</code> の場合には、<code>Unit</code> の値 <code>star</code> を渡します。<code>succ</code> の場合に渡すのは、<code>a</code> と <code>ih</code> を受け取って、<code>ih</code> をそのまま返す関数です。<code>Const("Nat.rec", 0)</code> の <code>0</code> は、答えの型が入る宇宙でした。ここでの答えの型 <code>IsZero 1</code> は <code><span class="checked">Type 0</span></code> に入るので、0 です。</p>
+<p>動機と 2 つの場合を渡した所で、再帰子の型は <code><span class="checked">(t : Nat) → IsZero t</span></code> になります。どの数も 0 である、という偽の命題です。それに 1 を渡した <code>boom</code> の型は <code>IsZero 1</code>、つまり <code>Empty</code> です。構成子を付け忘れた版は、この <code>boom</code> を<span class="checked">通します</span>。値が 1 つも無いはずの <code>Empty</code> に、値ができました。</p>
+<p>正しい版は、同じ <code>boom</code> を「<span class="checked">引数の型が合わない</span>」と拒みます。正しい <code>succ</code> の場合は、<code>IsZero a</code> の値から <code>IsZero (succ a)</code> の値を作ることを求めます。<code>ih</code> を返すだけの関数は、その型を持ちません。</p>
+</aside>
+
+<h2>誤りの版とテスト</h2>
+
+<p>番号を取り違えた版と、囲みで作った、構成子を付け忘れた版。この 2 つの誤りの版の結果を、正しい版と並べます（<a href="#tbl-tests">表 4.11</a>）。右端の列は、囲みの偽の証明 <code>boom</code> を通すかどうかです。</p>
+
+<figure class="tbl" id="tbl-tests">
+<figcaption><b class="no">表 4.11</b>答えの型を作る 1 行を差し替えた版と、テストの結果</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>版</th><th>succ の場合の答えの型</th><th>合格させるテストで落ちた</th><th>落とさせるテストで通った</th><th><code>boom</code></th></tr></thead>
+<tbody>
+<tr><td>正しい版</td><td><code><span class="checked">motive (succ a)</span></code></td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="reject"><span class="checked">拒む</span></td></tr>
+<tr><td>取り違えた版</td><td><code><span class="checked">motive (succ ih)</span></code></td><td class="num"><span class="checked">1</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="reject"><span class="checked">拒む</span></td></tr>
+<tr><td>付け忘れた版</td><td><code><span class="checked">motive a</span></code></td><td class="num"><span class="checked">1</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="pass"><span class="checked">通す</span></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>2 つの版に気づいたのは、どちらも同じ 1 本、<span class="checked">「0 + n = n を帰納法で」</span>でした。構成子を付け忘れた版でも、この証明は「<span class="checked">引数の型が合わない</span>」で落ちます。再帰子が <code>succ</code> の場合に求めるのが、<span class="checked">「0 + a = a」の証明</span>に変わるからです。</p>
+
+<p>前の節で作った 2 つの版とも比べます。仮定を 1 つも足さない版は、合格させるテストが <span class="checked">5</span> 本とも落ちて、すぐに見つかりました。場合の型の形そのものが変わるからです。これから作る答えを仮定にした版は、形は正しい版と同じで、中身だけが違います。この版に気づいたのも、<span class="checked">同じ 1 本</span>でした。形が合っていて中身だけが違う 3 つの版は、3 つとも、この 1 本にしか捕まっていません。</p>
+
+<p><a href="04-1.html">4.1 節</a>の壊した版は、落とさせるテストだけが捕まえました。ここでは逆に、合格させるテストの 1 本だけが捕まえています。構成子を付け忘れた版は、通してはいけない <code>boom</code> を通す版です。それでも、落とさせるテストの 4 本は、どれも拒まれたままでした。4 本が見ているのは、宣言の検査と計算の結果で、場合の型が緩んだことを突く証明は入っていません。<code>boom</code> を 5 本めの落とさせるテストとして足して動かすと、付け忘れた版は<span class="checked">これを通してしまうので、捕まります</span>。番号を取り違えた版は <code>boom</code> を拒むので、<span class="checked">このテストでは捕まりません</span>。</p>
+
+<p>再帰子の型は、人が書くものではありません。検査器が、構成子の一覧から作ります。作り方を誤ると、その型を使う証明の全部に響きます。それなのに、計算の結果を比べるテストも、宣言を拒むかを見るテストも、この誤りを素通りしました。捕まえたのは、動機が値を使い、場合の型を答えの型まで突き合わせる証明でした。検査器のテストには、計算だけでなく、帰納法の証明を入れておく必要があります。</p>
+
+<aside class="box question">
+<h3>作った型を、検査器が自分で検査すれば、見つかったのでは</h3>
+<p>2 つの誤りのうち、1 つだけ見つかります。mini-lean の <code>infer</code> は、再帰子の名前に出会うと、<code>recType</code> が作った型をそのまま返します（<a href="04-3.html">4.3 節</a>）。作った型が、型として正しいかは確かめていません。そこで、作った <code>Nat.rec</code> の型そのものを <code>infer</code> に渡してみました。</p>
+<p>正しい版の型には、<code><span class="checked">Type 1</span></code> と答えが返ります。型として認められた、ということです。番号を取り違えた版の型は、「<span class="checked">引数の型が合わない</span>」と拒まれます。<code>succ</code> は <code>Nat</code> の値を受け取る構成子なのに、渡された <code>ih</code> の型は <code>motive a</code> だからです。この誤りは、作った型を検査していれば、テストを待たずに見つかりました。</p>
+<p>構成子を付け忘れた版の型には、<code><span class="checked">Type 1</span></code> と答えが返ります。<code>motive a → motive a</code> は、型としてはどこもおかしくありません。型として正しいことと、帰納法として正しいことは、別のことです。こちらを見つけるには、やはり証明のテストが要ります。</p>
+</aside>
+
+<aside class="box lean">
+<h3>本物の Lean の Nat.rec にも、同じ番号が並んでいる</h3>
+<p>変数を番号で持つのは、本物の Lean の検査器も同じです。Lean <span class="checked">4.36.0</span> が持っている <code>Nat.rec</code> の型から、<code>succ</code> の場合を取り出して、番号のまま書き出しました。書き出しには、Lean の項を文字に直す短い関数を、Lean で書いて使っています。</p>
+<p><code><span class="checked">(n : Nat) → (n_ih : #2 #0) → #3 (Nat.succ #1)</span></code></p>
+<p>番号は <span class="checked">2、0、3、1</span> で、mini-lean が作った <code><span class="checked">Nat → #2 #0 → #3 (succ #1)</span></code> と<span class="checked">同じ</span>です。Lean の項は、番号のほかに、束縛ごとの名前も持っています。受け取る数が <code>n</code>、帰納法の仮定が <code>n_ih</code> です。</p>
+</aside>
+
+<aside class="box question">
+<h3>shift は Nat を変えなかった。この行は要るのか</h3>
+<p>要ります。ただし、働くのは、受け取るものの型の中に変数があるときだけです。4 章のテストに出る構成子は <span class="checked">10</span> 個で、そういう型を受け取るものは <span class="checked">0</span> 個です。304 行の <code>shift</code> を外して、<code>a</code> をそのまま <code>unpi</code> に渡す <code>minorType</code> を作り、テストを全部動かしても、結果は <span class="checked">1 本も変わりません</span>。</p>
+<p>働く例を作ります。木の構成子 <code>node</code> は、<code>Nat</code> の値ごとに枝を 1 本返す関数を受け取りました。その <code>Nat</code> の所を、<code>node</code> が一緒に受け取る型 <code>A</code> に替えた型です。型を受け取るので、<code>Type 1</code> に置きます（<a href="04-1.html">4.1 節</a>）。</p>
+<pre class="lit">IndDecl(&quot;BigTree&quot;, 1, [
+    (&quot;node&quot;, Pi(T0, arr(arr(Var(0), c(&quot;BigTree&quot;)), c(&quot;BigTree&quot;))))])</pre>
+<p><code>Pi(T0, …)</code> が型 <code>A</code> を受け取る所で、その内側の <code>Var(0)</code> が <code>A</code> です。<code>node</code> は、型 <code>A</code> と、関数 <code>f : A → BigTree</code> を受け取ります。構成子の型は、番号で書くと <code><span class="checked">Type 0 → (#0 → BigTree) → BigTree</span></code> です。<code>f</code> の型の中の <code>A</code> は <code>#0</code> です。<code>A</code> のすぐ内側に書いてあるからです。帰納法の仮定の型を書く場所では、<code>A</code> との間に <code>f</code> が挟まるので、<code>A</code> は <code>#1</code> になります。<code>shift</code> が足すのは、この 1 です。</p>
+<p>正しい版の仮定の型は <code><span class="checked">(x : A) → motive (f x)</span></code> です。<code>shift</code> を外した版では、<code><span class="checked">(x : f) → motive (f x)</span></code> になりました。番号で書くと、<code><span class="checked">#1 → #3 (#1 #0)</span></code> と <code><span class="checked">#0 → #3 (#1 #0)</span></code> の違いです。外した版は、関数 <code>f</code> を型として使っています。この版が作った再帰子の型を <code>infer</code> に渡すと、「<span class="checked">型でないもの</span>」と拒まれます。</p>
+</aside>
+
+<h2>まだできないこと</h2>
+
+<p>この節の誤りの版は、<code>minorType</code> の 1 行を差し替えた関数を、その場で作って動かしたものです。<code>m</code> で選べる壊した版にはなっていないので、コードの上に、版を選ぶボタンは出ません。<code>boom</code> も、4 章の落とさせるテストには、まだ入っていません。</p>
+
+<p>読んだのは、再帰子の型だけです。型は、<code>succ</code> の場合として渡した関数に、帰納法の仮定として「<code>a</code> についての答え」を渡す、と約束しています。その答えを誰がどう作るのかは、再帰子の計算の話です。<a href="04-6.html">4.6 節</a>で作ります。</p>
+
+</article>
+<nav class="pager" aria-label="前後の節">
+  <a href="04-4.html">前: 4.4 場合の型に帰納法の仮定を足す</a>
+  <a href="04-6.html">次: 4.6 ι 簡約</a>
+</nav>
+</main>
+<script src="book.js"></script>
+</body>
+</html>

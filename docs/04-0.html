@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini-lean 4 帰納型</title>
+<meta name="description" content="Lean の証明検査器を Python で小さく作る本の、清書の見本。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@600;900&display=swap">
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header class="running">
+  <a class="book" href="index.html">ちいさな Lean カーネルを作る</a>
+  <span class="where">第 I 部　4 章 帰納型</span>
+  <span class="draft">清書の見本</span>
+</header>
+<main>
+<article>
+<h1><span class="secno">4 章</span>帰納型</h1>
+
+<p class="lead">3 章までの mini-lean には、自然数の型がありませんでした。数が要るときは、関数で代用していました。この章では、自然数のような型を、値の作り方を並べた宣言 1 つで、検査器に足せるようにします。こうして宣言する型を、帰納型と呼びます。帰納型には、場合分けと再帰と帰納法を 1 つにまとめた道具を、検査器が自動で付けます。この道具を、再帰子と呼びます。</p>
+
+<h2>関数で表した数の、3 つの欠点</h2>
+
+<p>2 章と 3 章では、自然数を Church 数で表しました。Church 数の 3 は、「関数 <code>f</code> と値 <code>x</code> を受け取り、<code>x</code> に <code>f</code> を 3 回当てる関数」です。Python で書くと、次の 1 行です。</p>
+<pre class="lit">three = lambda f: lambda x: f(f(f(x)))</pre>
+<p><code>three(lambda k: k + 1)(0)</code> と呼ぶと、<span class="checked">3</span> が返ります。m + n は、「<code>f</code> を n 回当てた後に、m 回当てる関数」と書けます。3 章では、この形で書いた 1 + 1 = 2 の証明を、検査器に<span class="checked">通しました</span>。</p>
+
+<p>足し算のような計算は、これで書けます。それでも、この表し方には欠点があります。言い出したのは、帰納型を作った人たちです。Lean の論理の土台には、構成の計算という体系があります。型と項の作り方と、検査の決まりを定めたものです。構成の計算は、2 章で作ったような Π 型を持ち、帰納型を持ちません。自然数は、やはり関数で表していました。1989 年に、Coquand と Paulin-Mohring が、構成の計算に帰納型を足しました。Lean の論理は、この足した後の体系の仲間です。関数で表すやり方の欠点として 2 人が挙げたものを、Benjamin Werner が 1992 年の論文で、次の 3 つにまとめて伝えています。Werner は、当時 Coq を作っていた 1 人です（Coq は Lean と同じ種類の道具で、今の名前は Rocq です）。</p>
+
+<ol>
+<li>1 を引く関数を、定数時間で計算できません。定数時間は、数の大きさに依らない手間のことです。Church 数にできるのは、渡された <code>f</code> を決まった回数だけ当てることです。その数が何の次なのかを見て、1 つ前の数をそのまま取り出す道具は、ありません。</li>
+<li>帰納法を、体系の中で証明できません。帰納法は、「0 で成り立つ」と「k で成り立てば k + 1 でも成り立つ」から、「全ての数で成り立つ」を導く規則です。体系の中で証明できないとは、この規則を型に書いても、その型を持つ項が無い、ということです。帰納型では、再帰で関数を書くことと、帰納法で証明することが、同じ 1 つの道具でできます。Werner は、関数で表すと、帰納法が再帰と対応しなくなる、とも書いています。</li>
+<li>0 と 1 が違うことを、証明できません。違うと示すには、0 では成り立ち、1 では成り立たない性質が要ります。性質は、数を受け取って命題を返す関数です。Werner は、構成の計算だけでは、そういう関数を定義する望みが無い、と書いています。</li>
+</ol>
+
+<p>3 つめは、検査器が 0 = 1 を通してしまう、という話ではありません。3 章の検査器も、Church 数の 0 と 1 が等しいと主張する偽の定理は<span class="checked">拒みました</span>。Werner が言うのは、その先です。「0 = 1 ならば偽」という命題を、構成の計算の中で、定理として証明することができません。</p>
+
+<p>0 と 1 の件は、構成の計算を作った Coquand 本人も、2020 年の講演のスライドに書いています。帰納法の件は、Geuvers が 2001 年の論文で厳密に証明しました。こちらは後から示された結果で、1989 年の動機そのものではありません。参考文献は、次のとおりです。Werner「<a href="https://www.lfcs.inf.ed.ac.uk/research/types-bra/proc/proc92.ps.gz">A Normalization Proof for an Impredicative Type System with Large Elimination over Integers</a>」（1992 年、予稿集の 341〜357 ページ）。Coquand「<a href="https://www.cse.chalmers.se/~coquand/itc.pdf">Some remarks about impredicativity</a>」（2020 年、講演のスライド）。Geuvers「<a href="http://www.cs.ru.nl/~herman/PUBS/IndNonder.pdf">Induction is not derivable in second order dependent type theory</a>」（2001 年）。帰納型を足した年は、Rocq のリファレンスマニュアルの「<a href="https://rocq-prover.org/doc/V9.0.0/refman/history.html">History</a>」の章によります。</p>
+
+<h2>この章で足すもの</h2>
+
+<p>足すものは 4 つです。型の宣言、宣言に掛ける 3 つの検査、再帰子の型、再帰子の計算です。</p>
+
+<p>帰納型の宣言に並べる、値の作り方の 1 つ 1 つを、構成子と呼びます。自然数の型 <code>Nat</code> なら、構成子は、0 を表す <code>zero</code> と、1 つ前の数を受け取る <code>succ</code> の 2 つです。<a href="04-1.html">4.1 節</a>で、宣言を受け取る関数 <code><span class="checked">addInd</span></code> を作ります。<code>addInd</code> は、構成子の型を <span class="checked">3</span> つの検査に掛け、全部通ったときだけ、新しい型を環境に足します。検査が見るのは、構成子が返すものの型、受け取るものの型が入る宇宙、厳密正値性の 3 つです。厳密正値性は、構成子が受け取るものの型の中で、宣言している型が出てよい位置を限る決まりです。<a href="04-2.html">4.2 節</a>で、これを見る関数 <code><span class="checked">classify</span></code> を作ります。この検査を外した版では、偽の命題の証明が<span class="checked">通ります</span>。</p>
+
+<p>再帰子は、宣言した型の値を使うための道具です。構成子ごとの答えを渡しておくと、値がどの構成子で作られたかを見て、答えを選びます。<code>succ</code> の答えを作るときには、1 つ前の数での答えも使えます。再帰子は人が書きません。検査器が、構成子の一覧から作ります。<a href="04-3.html">4.3 節</a>の <code><span class="checked">recType</span></code> が、再帰子の型の外枠を作ります。この型を命題として読むと、帰納法そのものになります。<a href="04-4.html">4.4 節</a>の <code><span class="checked">minorType</span></code> が、その外枠の中に並ぶ、構成子 1 つぶんの答えの型を作ります。<a href="04-5.html">4.5 節</a>では、新しいコードを足さずに、<code>minorType</code> の中の変数の番号を、1 つずつ読みます。ここを 1 行書き違えるだけで、偽の命題の証明が<span class="checked">通る</span>再帰子ができるからです。</p>
+
+<p>型だけでは、再帰子は計算できません。<a href="04-6.html">4.6 節</a>で、再帰子の計算の決まりである ι 簡約を、関数 <code><span class="checked">iotaStep</span></code> として作ります。再帰子に、構成子で作った値が渡されたら、その構成子の答えを選んで、計算を 1 歩進めます。たとえば、<code>zero</code> での答えを <code>zero</code>、<code>succ k</code> での答えを <code>k</code> として再帰子に渡すと、1 を引く関数になります。これに 3 を渡すと <span class="checked">2</span> が、30 を渡すと <span class="checked">29</span> が返り、どちらも ι 簡約は <span class="checked">1</span> 回です。<code>succ k</code> の形をした値からは、<code>k</code> をそのまま取り出せます。1 つめの欠点は、ここで埋まります。</p>
+
+<p><a href="04-7.html">4.7 節</a>では、ι 簡約を、枝が無限にある木の型で動かします。補助の関数 <code><span class="checked">instArgs</span></code> は、そこで使います。<a href="04-8.html">4.8 節</a>は、足したものとテストの一覧です。</p>
+
+<h2>読み終えると、できること</h2>
+
+<p>自然数の型 <code>Nat</code> を宣言し、足し算 <code>add</code> を再帰子で定義できます。そのうえで、次の 3 つを証明して、検査器に通せます。3 つとも、この章の合格させるテストに入っています。</p>
+<ul>
+<li>2 + 2 = 4。両辺を計算すると同じになることで示します。この証明は<span class="checked">通ります</span>。同じやり方で 2 + 2 = 5 と書いた定理は、<span class="checked">拒まれます</span>。</li>
+<li>全ての n について 0 + n = n。n が決まっていないと、<code>add 0 n</code> の計算は<span class="checked">進みません</span>。そこで、再帰子を帰納法として使って示します。この証明も<span class="checked">通ります</span>。2 つめの欠点は、ここで埋まります。</li>
+<li>0 と 1 が違うこと。再帰子で、数から型を作る関数を書きます。0 を渡すと、値のある型 <code><span class="checked">Unit</span></code> になり、1 を渡すと、値の無い型 <code><span class="checked">Empty</span></code> になる関数です。これが、0 では成り立ち 1 では成り立たない性質になり、証明が<span class="checked">通ります</span>。3 つめの欠点は、ここで埋まります。</li>
+</ul>
+
+<p>ほかに、2 つの値を持つ型 <code>Bool</code> とその否定、枝が無限にある木の型も、宣言して計算に使います。ここまでの 5 つが、この章の合格させるテスト <span class="checked">5</span> 本で、<span class="checked">5 本とも通ります</span>。落とさせるテストは <span class="checked">4</span> 本あり、中身は<a href="04-8.html">4.8 節</a>の表にあります。</p>
+
+<p>この章でまだ足さないものもあります。<code>List α</code> のように、型そのものが引数を取る型は、<span class="secref" title="まだ清書していない所">9 章</span>で足します。命題のための宇宙 <code>Prop</code> は、<span class="secref" title="まだ清書していない所">5 章</span>で足します。</p>
+
+</article>
+<nav class="pager" aria-label="前後の節">
+  <span></span>
+  <a href="04-1.html">次: 4.1 帰納型の宣言と構成子</a>
+</nav>
+</main>
+<script src="book.js"></script>
+</body>
+</html>

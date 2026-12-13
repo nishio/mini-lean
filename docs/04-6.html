@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini-lean 4.6 ι 簡約</title>
+<meta name="description" content="Lean の証明検査器を Python で小さく作る本の、清書の見本。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@600;900&display=swap">
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header class="running">
+  <a class="book" href="index.html">ちいさな Lean カーネルを作る</a>
+  <span class="where">第 I 部　4 章 帰納型</span>
+  <span class="draft">清書の見本</span>
+</header>
+<main>
+<article>
+<h1><span class="secno">4.6</span>ι 簡約</h1>
+
+<p class="lead">再帰子に、計算の決まりを付けます。再帰子に渡した値が構成子で作られていたら、その構成子の場合を選んで、式を書き換える決まりです。これで、再帰子で書いた足し算 <code>add 2 2</code> が、検査器の中で 4 まで計算されます。</p>
+
+<p><a href="04-3.html">4.3 節</a>から<a href="04-5.html">4.5 節</a>で作ったのは、再帰子の型でした。型が決めるのは、再帰子に何を渡せて、どんな型のものが返るかです。返ってくるものを実際に求める手順は、まだありません。今のままでは、<code>Nat.rec</code> に値を渡した式は、そこから 1 歩も進みません。</p>
+
+<p>mini-lean が式を計算する決まりは、ここまでに 2 つありました。1 つは、関数に引数を渡す計算です（<span class="secref" title="まだ清書していない所">2 章</span>）。もう 1 つは、定義の名前をその値に置き換える展開です（<span class="secref" title="まだ清書していない所">3 章</span>）。この節で 3 つめを足します。再帰子に、構成子で作った値を渡した式を、その構成子の場合を使った式に書き換える計算です。これを<dfn id="term-ι 簡約">ι 簡約</dfn><span class="en">（iota reduction）</span>と呼びます。ι はギリシャ文字のイオタです。関数に引数を渡す計算は β 簡約、定義の展開は δ 簡約と呼ばれていて、それに並ぶ名前です。</p>
+
+<h2>決まり: 値を作った構成子の場合を選ぶ</h2>
+
+<p><code>Nat.rec</code> には、4 つのものを渡すのでした（<a href="04-3.html">4.3 節</a>）。動機 <code>motive</code>、<code>zero</code> の場合 <code>z</code>、<code>succ</code> の場合 <code>s</code>、そして答えを作りたい値です。動機は、答えの型を値ごとに決める関数でした。場合は、構成子 1 つぶんの答えでした。ι 簡約が見るのは、最後に渡した値です。その値が <code>zero</code> か、<code>succ k</code> の形かで、書き換え方が決まります（<a href="#fig-rule">図 4.8</a>）。</p>
+
+<figure class="fig" id="fig-rule">
+<figcaption><b class="no">図 4.8</b>Nat の ι 簡約。最後に渡した値を作った構成子で、書き換え方が決まる</figcaption>
+<ol class="steps">
+<li><h3><b>(a)</b>値が zero のとき</h3>
+<dl>
+<dt>書き換える前</dt><dd><span class="checked">Nat.rec motive z s zero</span></dd>
+<dt>選ぶ場合</dt><dd>z</dd>
+<dt>場合に渡すもの</dt><dd>なし</dd>
+<dt>書き換えた後</dt><dd><span class="checked">z</span></dd>
+</dl>
+<p><code>zero</code> は何も受け取らないので、<code>zero</code> の場合が、そのまま答えになります。</p></li>
+<li><h3><b>(b)</b>値が succ k のとき</h3>
+<dl>
+<dt>書き換える前</dt><dd><span class="checked">Nat.rec motive z s (succ k)</span></dd>
+<dt>選ぶ場合</dt><dd>s</dd>
+<dt>場合に渡すもの</dt><dd>k と、<span class="checked">Nat.rec motive z s k</span></dd>
+<dt>書き換えた後</dt><dd><span class="checked">s k (Nat.rec motive z s k)</span></dd>
+</dl>
+<p><code>succ</code> の場合に、<code>succ</code> が受け取っていた k と、帰納法の仮定が渡ります。</p></li>
+</ol>
+</figure>
+
+<p>図の式は、動機と 2 つの場合と k を変数のままにして、mini-lean に計算させて出したものです。</p>
+
+<p>(b) を見ます。<code>succ k</code> は、構成子 <code>succ</code> に k を渡して作った値です。選ばれた場合 <code>s</code> には、まずその k が渡ります。次に渡るのが帰納法の仮定です。<a href="04-4.html">4.4 節</a>で、<code>succ</code> の場合の型を <code><span class="checked">(k : Nat) → motive k → motive (succ k)</span></code> と作りました。2 つめに受け取る <code>motive k</code> の値が、k についての答え、つまり帰納法の仮定でした。ι 簡約は、その場所に、同じ再帰子を k についてもう一度呼ぶ式 <code>Nat.rec motive z s k</code> を入れます。もとの式の最後の値を、<code>succ k</code> から k に替えたものです。</p>
+
+<p><a href="04-3.html">4.3 節</a>で、再帰子の動きを Python の整数でまねた関数 <code>nat_rec</code> を書きました。もう一度載せます。</p>
+<pre class="lit">def nat_rec(z, s, n):
+    if n == 0:
+        return z
+    k = n - 1
+    return s(k, nat_rec(z, s, k))</pre>
+<p><code>n</code> が 0 でないとき、<code>s</code> に、1 つ前の数 <code>k</code> と、<code>k</code> での答え <code>nat_rec(z, s, k)</code> を渡しています。<a href="#fig-rule">図 4.8</a>の (b) と同じ形です。足し算なら、<code>nat_rec(2, lambda k, ih: ih + 1, 2)</code> が <span class="checked">4</span> を返します。</p>
+
+<p>違いが 1 つあります。Python は、<code>s</code> を呼ぶ前に、<code>nat_rec(z, s, k)</code> を最後まで計算します。ι 簡約は、<code>Nat.rec motive z s k</code> という式を置くだけです。その式の中を計算するのは、必要になってからです。この違いは、次の例の途中で見えます。</p>
+
+<h2>add 2 2 を 1 歩ずつ計算する</h2>
+
+<p>足し算 <code>add</code> は、再帰子で定義します。<code>ind.py</code> のテストの所で、どのテストにも初めに入れる宣言の並び <code>prelude</code> に、次の宣言が入っています。</p>
+<pre class="lit">    mkDef(&quot;add&quot;, arr(N, arr(N, N)),
+          Lam(N, Lam(N, ap(Const(&quot;Nat.rec&quot;, 0),
+              [Lam(N, N), Var(1), Lam(N, Lam(N, App(c(&quot;succ&quot;), Var(0)))), Var(0)])))),</pre>
+<p><code>mkDef(名前, 型, 値)</code> は、定義の宣言を作る短い書き方です。<code>ap(f, [x, y])</code> は、<code>f</code> に <code>x</code> と <code>y</code> を順に渡した項を作ります。型は <code><span class="checked">Nat → Nat → Nat</span></code> です。変数は番号で持つのでした（<span class="secref" title="まだ清書していない所">1 章</span>）。並びの 2 つめの <code>Var(1)</code> が 1 つめの数 m、最後の <code>Var(0)</code> が 2 つめの数 n です。値を、変数に名前を付けて書くと、こうなります。</p>
+<p><code><span class="checked">fun m n =&gt; Nat.rec (fun _ =&gt; Nat) m (fun k ih =&gt; succ ih) n</span></code></p>
+
+<p><code>Nat.rec</code> に渡している 4 つを、順に読みます。動機は <code><span class="checked">fun _ =&gt; Nat</span></code> で、どの値についても答えの型は <code>Nat</code> です。<code>zero</code> の場合は m です。0 を足した答えは m のまま、という意味です。<code>succ</code> の場合は <code><span class="checked">fun k ih =&gt; succ ih</span></code> です。k + 1 を足した答えは、k を足した答え <code>ih</code> に <code>succ</code> を付けたもの、という意味です。最後の値が n なので、<code>add m n</code> は、2 つめの数 n がどの構成子で作られたかを見て計算します。</p>
+
+<p><code>add 2 2</code> の計算を、1 歩ずつ追います（<a href="#tbl-trace">表 4.12</a>）。式が長くなるので、書き方を 3 つ決めます。動機 <code>fun _ =&gt; Nat</code> を <code>motive</code>、<code>succ</code> の場合 <code>fun k ih =&gt; succ ih</code> を <code>s</code> と書きます。数は数字で書きます。2 は <code>succ (succ zero)</code> のことです。ただし、再帰子に最後に渡す値だけは、外側の構成子が見えるように、<code>succ 1</code> や <code>zero</code> と書きます。<code>succ 1</code> と 2 は同じ値です。</p>
+
+<figure class="tbl" id="tbl-trace">
+<figcaption><b class="no">表 4.12</b>add 2 2 の計算。どの段の式も、mini-lean を 1 歩ずつ動かして出した</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>段</th><th>式</th><th>前の段から何をしたか</th></tr></thead>
+<tbody>
+<tr><td>(1)</td><td><code><span class="checked">add 2 2</span></code></td><td>出発点</td></tr>
+<tr><td>(2)</td><td><code><span class="checked">Nat.rec motive 2 s (succ 1)</span></code></td><td><span class="checked">定義の展開を 1 回、引数を渡す計算を 2 回</span></td></tr>
+<tr><td>(3)</td><td><code><span class="checked">s 1 (Nat.rec motive 2 s (succ 0))</span></code></td><td><span class="checked">ι 簡約。値が <code>succ 1</code> なので、<code>succ</code> の場合 <code>s</code> を選ぶ</span></td></tr>
+<tr><td>(4)</td><td><code><span class="checked">succ (Nat.rec motive 2 s (succ 0))</span></code></td><td><span class="checked">引数を渡す計算を 2 回</span></td></tr>
+<tr><td>(5)</td><td><code><span class="checked">succ (s 0 (Nat.rec motive 2 s zero))</span></code></td><td><span class="checked"><code>succ</code> の中で ι 簡約。値が <code>succ 0</code> なので、<code>s</code> を選ぶ</span></td></tr>
+<tr><td>(6)</td><td><code><span class="checked">succ (succ (Nat.rec motive 2 s zero))</span></code></td><td><span class="checked"><code>succ</code> の中で、引数を渡す計算を 2 回</span></td></tr>
+<tr><td>(7)</td><td><code><span class="checked">succ (succ 2)</span></code></td><td><span class="checked">2 つの <code>succ</code> の中で ι 簡約。値が <code>zero</code> なので、<code>zero</code> の場合 2 を選ぶ</span></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>(1) から (2) は、前の章までの計算です。<code>add</code> をその定義に置き換え、m と n に 2 を渡します。すると、再帰子に 4 つのものを渡した式になります。動機が <code>motive</code>、<code>zero</code> の場合が 2、<code>succ</code> の場合が <code>s</code>、値が <code>succ 1</code> です。</p>
+
+<p>(2) から (3) が ι 簡約です。値 <code>succ 1</code> は、構成子 <code>succ</code> に 1 を渡して作った値です。<a href="#fig-rule">図 4.8</a>の (b) のとおり、<code>succ</code> の場合 <code>s</code> が選ばれ、<code>s</code> に、1 と帰納法の仮定が渡ります。仮定は、(2) の式の最後の値を、<code>succ 1</code> から 1 に替えた式です。その 1 は、再帰子に最後に渡す値なので、<code>succ 0</code> と書いてあります。</p>
+
+<p>(3) から (4) は、関数 <code>s</code> に 2 つの引数を渡す計算です。<code>s</code> は <code>fun k ih =&gt; succ ih</code> でした。k に 1 が、<code>ih</code> に仮定の式が入り、<code>succ ih</code> が (4) の式になります。k は使われないので、1 は消えます。</p>
+
+<p>(4) で、式の先頭が構成子 <code>succ</code> になりました。<code>whnf</code> は、式の先頭だけを計算する関数でした（<span class="secref" title="まだ清書していない所">2.4 節</span>）。先頭が構成子なら、先頭にはもう書き換えるものがありません。<code>add 2 2</code> を <code>whnf</code> に渡すと、<span class="checked">(4)</span> の式が返ります。<code>succ</code> の中の <code>Nat.rec motive 2 s (succ 0)</code> は、計算されないまま残っています。Python の <code>nat_rec</code> との違いが、ここに出ています。</p>
+
+<p>中を計算するのは、比べるときです。2 つの式が同じかを見る関数 <code>isDefEq</code> は、まず両方を <code>whnf</code> で計算するのでした（<span class="secref" title="まだ清書していない所">2.4 節</span>）。<code>add 2 2</code> と 4 を比べると、<code>add 2 2</code> は (4) の式、4 は <code>succ 3</code> で、どちらも <code>succ</code> に 1 つ渡した形です。そこで <code>isDefEq</code> は、渡してあるもの同士を比べに行きます。<code>Nat.rec motive 2 s (succ 0)</code> と 3 です。ここで初めて中が計算され、(5) と (6) に進みます。もう一度同じことが起きて、(7) では値が <code>zero</code> なので、<code>zero</code> の場合の 2 が選ばれます。</p>
+
+<p>(7) の <code>succ (succ 2)</code> は <span class="checked">4</span> です。<code>isDefEq</code> は、<code>add 2 2</code> と 4 を<span class="checked">同じと答え</span>、5 とは<span class="checked">違うと答えます</span>。ι 簡約は全部で <span class="checked">3</span> 回でした。足す数の 2 が、<code>succ</code> 2 つと <code>zero</code> 1 つでできているからです。</p>
+
+<h2>足し算をするのは、証明を書く人ではなく検査器</h2>
+
+<p><code>add 2 2</code> が 4 に等しいことを、定理にします。合格させるテストの 1 本めです。</p>
+<pre class="lit">add22 = ap(c(&quot;add&quot;), [nat(2), nat(2)])
+Decl(&quot;two_add_two&quot;, Kind.thm, leq(N, add22, nat(4)), byCompute(N, add22))</pre>
+<p>型の欄の <code>leq(N, add22, nat(4))</code> が主張です。<span class="secref" title="まだ清書していない所">3 章</span>のライプニッツの等しさで、「<code>add 2 2</code> と 4 は等しい」と書いています。定義を開くと <code><span class="checked">(P : Nat → Type 0) → P (add 2 2) → P 4</span></code> になります。どんな性質 P でも、<code>P (add 2 2)</code> の証明から <code>P 4</code> の証明が作れる、と読みます。値の欄の <code>byCompute(N, add22)</code> が証明で、中身は <code><span class="checked">fun P h =&gt; h</span></code> です。<code>P (add 2 2)</code> の証明 <code>h</code> を受け取って、そのまま返します。</p>
+
+<p>主張が求めているのは <code>P 4</code> の証明なので、字面は合いません。けれども検査器は、2 つの型が同じかを、計算してから比べるのでした（<span class="secref" title="まだ清書していない所">2.4 節</span>）。<code>P (add 2 2)</code> と <code>P 4</code> を比べる途中で、<a href="#tbl-trace">表 4.12</a>の計算が検査器の中で走り、2 つは同じと認められます。定理は<span class="checked">通ります</span>。足し算をしたのは、証明を書いた人ではなく、検査器です。4 を 5 に変えた主張は、「<span class="checked">wrong の値の型が合わない</span>」と拒まれます（<code>wrong</code> は、テストでのその定理の名前です）。</p>
+
+<h2>コード: whnf が再帰子を見つけて iotaStep を呼ぶ</h2>
+
+<p><code>whnf</code> は、<span class="secref" title="まだ清書していない所">2 章</span>で作り、<span class="secref" title="まだ清書していない所">3 章</span>で定義の展開を足した関数です。この章で、再帰子の計算を足しました（<a href="#code-whnf">コード 4.8</a>）。3 つの計算の決まりが、この 1 つの関数に並んでいます。</p>
+
+<figure class="code" id="code-whnf"><figcaption><b class="no">コード 4.8</b>式の先頭を計算する <code>whnf</code>。再帰子の計算が加わった<span class="src">ind.py 407〜437 行。Lean 版は Ind.lean 243 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="noIota">noIota</button></div><pre><span class="ln"><i>407</i>def whnf(m: Mutant, env: Env, fuel: int, t: Term) -&gt; Term:</span><span class="ln"><i>408</i>    if fuel == 0:</span><span class="ln"><i>409</i>        return t</span><span class="ln"><i>410</i>    f1 = fuel - 1</span><span class="ln"><i>411</i>    match t:</span><span class="ln"><i>412</i>        case App(f, x):</span><span class="ln"><i>413</i>            match whnf(m, env, f1, f):</span><span class="ln"><i>414</i>                case Lam(_, b):</span><span class="ln"><i>415</i>                    return whnf(m, env, f1, inst(b, x))</span><span class="ln"><i>416</i>                case f2:</span><span class="ln"><i>417</i>                    t2 = App(f2, x)</span><span class="ln" data-mut="noIota"><i>418</i>                    if <span class="mut">m == noIota</span>:</span><span class="ln" data-mut="noIota"><i>419</i>                        return t2</span><span class="ln"><i>420</i>                    h, args = spine(t2)</span><span class="ln"><i>421</i>                    info = recInfo(env, h)</span><span class="ln"><i>422</i>                    if info is None:</span><span class="ln"><i>423</i>                        return t2</span><span class="ln"><i>424</i>                    I, w = info</span><span class="ln"><i>425</i>                    if len(args) != len(ctorsOf(env, I)) + 2:</span><span class="ln"><i>426</i>                        return t2</span><span class="ln"><i>427</i>                    r = iotaStep(m, env, I, w, args, whnf(m, env, f1, x))</span><span class="ln"><i>428</i>                    if r is None:</span><span class="ln"><i>429</i>                        return t2</span><span class="ln"><i>430</i>                    return whnf(m, env, f1, r)</span><span class="ln"><i>431</i>        case Const(n, u):</span><span class="ln"><i>432</i>            d = env_get(env, n)</span><span class="ln"><i>433</i>            if d is not None and d.kind == Kind.defn and d.value is not None:</span><span class="ln"><i>434</i>                return whnf(m, env, f1, d.value)</span><span class="ln"><i>435</i>            return Const(n, u)</span><span class="ln"><i>436</i>        case _:</span><span class="ln"><i>437</i>            return t</span></pre></figure>
+
+<p>前からあった部分を、先に見ます。初めの 3 行は燃料です（<span class="secref" title="まだ清書していない所">2.5 節</span>）。0 なら何もせずに返し、残っていれば、1 減らした <code>f1</code> を中の計算に渡します。<code>case App(f, x)</code> は、<code>f</code> に <code>x</code> を渡した項です。<code>f</code> の側を計算して <code>Lam</code> になったら、<code>inst</code> で本体 <code>b</code> の変数に <code>x</code> を入れ、続きを計算します。これが、関数に引数を渡す計算です。下の <code>case Const(n, u)</code> は名前です。<code>env_get</code> で環境から宣言を引き、種類が定義 <code>Kind.defn</code> なら、値に置き換えて続けます。これが、定義の展開です。構成子や再帰子の名前は定義ではないので、そのまま返ります。最後の <code>case _</code> には、計算するものがありません。</p>
+
+<p>416 行から430 行までが、この章で足した部分です。<code>f</code> の側を計算しても <code>Lam</code> にならなかったときに、ここへ来ます。計算した <code>f</code> の側が <code>f2</code> で、<code>t2</code> は、それに <code>x</code> を渡し直した項です。<span class="secref" title="まだ清書していない所">3 章</span>までの <code>whnf</code> は、この <code>t2</code> を返して終わりでした。</p>
+
+<p>420 行の <code>spine</code> は、関数に引数を次々に渡した項を、先頭と、引数の並びに分けます。(2) の式なら、先頭 <code>h</code> が <code>Nat.rec</code>、<code>args</code> が、動機と 2 つの場合と値の 4 つです。次の <code>recInfo</code> は、先頭が再帰子の名前かを、環境で調べる関数です。再帰子なら、型の名前 <code>I</code> と、<code>Const</code> の 2 つめの数 <code>w</code> の組を返します。<code>w</code> は、答えの型が入る宇宙を選ぶ数でした（<a href="04-3.html">4.3 節</a>）。再帰子でなければ <code>None</code> が返り、書き換えるものは無いので、<code>t2</code> を返します。</p>
+
+<p>425 行は、引数の数を見ています。<code>ctorsOf</code> は、型の名前から構成子の名前の並びを引く関数です。再帰子が計算できるのは、動機が 1 つ、場合が構成子の数だけ、値が 1 つ、全部そろったときです。<code>Nat.rec</code> なら 1 + 2 + 1 で 4 つです。数が違えば、まだ計算しません。</p>
+
+<p>427 行で、<code>iotaStep</code> を呼びます。最後に渡しているのは、値 <code>x</code> そのものではなく、<code>x</code> を <code>whnf</code> で計算したものです。値が <code>add 1 1</code> のような、まだ計算していない式でも、先に <code>succ (…)</code> の形まで計算してから、構成子を見るためです。たとえば <code>add 2 (add 1 1)</code> も、<span class="checked">4</span> と同じと認められます。</p>
+
+<p><code>iotaStep</code> は、書き換えた式か <code>None</code> を返します。<code>None</code> は「書き換えられない」という答えで、そのときは <code>t2</code> を返します。書き換えられたら、結果 <code>r</code> をもう一度 <code>whnf</code> に渡します。<a href="#tbl-trace">表 4.12</a>で、(3) の後に引数を渡す計算が続いたのは、この行の働きです。</p>
+
+<p><code>if m == noIota:</code> の 2 行は、壊した版の切り替えです（<span class="secref" title="まだ清書していない所">1 章</span>）。<code>m</code> に <code>noIota</code> を渡すと、再帰子を探す前に <code>t2</code> を返すので、<span class="secref" title="まだ清書していない所">3 章</span>までの <code>whnf</code> と同じ動きになります。画面では、コードの上のボタンで版を選ぶと、その版で動きが変わる行に印が付きます。</p>
+
+<h2>コード: iotaStep が場合を選び、仮定を作る</h2>
+
+<p><code>iotaStep</code> は長いので、2 つに分けて読みます。前半は、値を作った構成子を調べて、場合を選ぶまでです（<a href="#code-iota-a">コード 4.9</a>）。<a href="#tbl-trace">表 4.12</a>の (2) から (3) への 1 歩で、変数に何が入るかを添えていきます。</p>
+
+<figure class="code" id="code-iota-a"><figcaption><b class="no">コード 4.9</b><code>iotaStep</code> の前半。値を作った構成子を調べて、場合を選ぶ<span class="src">ind.py 349〜365 行。Lean 版は Ind.lean 199 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="iotaWrongMinor">iotaWrongMinor</button></div><pre><span class="ln"><i>349</i>def iotaStep(m: Mutant, env: Env, I: str, w: int, args: list[Term], major: Term) -&gt; Term | None:</span><span class="ln"><i>350</i>    cs = ctorsOf(env, I)</span><span class="ln"><i>351</i>    n = len(cs)</span><span class="ln"><i>352</i>    motive = getD(args, 0, Sort(0))</span><span class="ln"><i>353</i>    minors = args[1:][:n]</span><span class="ln"><i>354</i>    match spine(major):</span><span class="ln"><i>355</i>        case (Const(c, _), cargs):</span><span class="ln"><i>356</i>            d = env_get(env, c)</span><span class="ln"><i>357</i>            match d:</span><span class="ln"><i>358</i>                case Decl(_, Ctor(I2, i), cty, _):</span><span class="ln"><i>359</i>                    if I2 != I:</span><span class="ln"><i>360</i>                        return None</span><span class="ln"><i>361</i>                    atys, _ = unpi(cty)</span><span class="ln"><i>362</i>                    if len(cargs) != len(atys):</span><span class="ln"><i>363</i>                        return None</span><span class="ln" data-mut="iotaWrongMinor"><i>364</i>                    j = max(0, n - 1 - i) if <span class="mut">m == iotaWrongMinor</span> else i</span><span class="ln"><i>365</i>                    minor = getD(minors, j, Sort(0))</span></pre></figure>
+
+<p>受け取るものは 6 つです。壊した版の切り替え <code>m</code>、環境 <code>env</code>、型の名前 <code>I</code>、宇宙を選ぶ数 <code>w</code>、再帰子に渡した引数の並び <code>args</code>、そして <code>whnf</code> が先に計算しておいた値 <code>major</code> です。書き換えた項か、<code>None</code> を返します。</p>
+
+<p>初めの 4 行は、<code>args</code> を分けています。<code>n</code> は構成子の数です。<code>motive</code> は <code>args</code> の 0 番めです。<code>getD</code> は、並びの j 番めを取り出し、無ければ既定の値を返す関数でした（<a href="04-1.html">4.1 節</a>）。既定の値 <code>Sort(0)</code> は、<code>whnf</code> から呼ぶかぎり使われません。<code>minors</code> は、その次から n 個で、場合の並びです。(2) の式では <code><span class="checked">[2, s]</span></code> です。</p>
+
+<p>354 行で、値を、先頭と、それに渡してあるものの並び <code>cargs</code> に分けます。<code>succ 1</code> なら <span class="checked">succ と [1]</span>、<code>zero</code> なら <span class="checked">zero と []</span> です。先頭が名前なら、その名前が <code>c</code> で、環境から宣言 <code>d</code> を引きます。構成子の宣言は、種類の欄に <code>Ctor(型の名前, 何番めか)</code> を持っていました（<a href="04-1.html">4.1 節</a>）。<code>zero</code> なら <code><span class="checked">Ctor("Nat", 0)</span></code>、<code>succ</code> なら <code><span class="checked">Ctor("Nat", 1)</span></code> です。<code>case Decl(_, Ctor(I2, i), cty, _)</code> は、この欄から型の名前 <code>I2</code> と番号 <code>i</code> を、型の欄から構成子の型 <code>cty</code> を取り出しています。</p>
+
+<p>続く 2 つの <code>if</code> は、計算してよいかの確かめです。1 つめは、その構成子が、再帰子と同じ型のものかを見ます。<code>Nat.rec</code> に、ほかの型の構成子で作った値が来たら、<code>None</code> を返します。2 つめは、構成子に渡すものが全部そろっているかを見ます。<code>unpi</code> で構成子の型を分けると、受け取るものの型の並び <code>atys</code> が出ます。<code>succ</code> なら <code><span class="checked">[Nat]</span></code> で、1 つです。<code>cargs</code> の数がこれと違えば、値はまだ出来上がっていないので、計算しません。</p>
+
+<p>1 つめの確かめは、<a href="04-1.html">4.1 節</a>の囲みで見たことの理由になっています。結果の型を見ない版 <code>noCodomainCheck</code> は、<code>mk : Nat</code> という、<code>W</code> の構成子を通しました。<code>mk</code> の型は <code>Nat</code> ですが、種類の欄は <code><span class="checked">Ctor("W", 0)</span></code> です。<code>Nat.rec</code> に <code>mk</code> を渡すと、<code>I2</code> が <code>"W"</code>、<code>I</code> が <code>"Nat"</code> で合わず、<code>None</code> が返ります。あの囲みで計算が<span class="checked">進まなかった</span>のは、この行のためです。</p>
+
+<p>最後の 2 行で、場合を選びます。<code>j</code> は、ふつうは構成子の番号 <code>i</code> で、<code>minors</code> の <code>i</code> 番めがその構成子の場合です。<code>succ</code> は 1 番めなので、<code>[2, s]</code> から <code>s</code> が選ばれます。<code>m == iotaWrongMinor</code> は壊した版の切り替えで、この版は、後ろから数えた <code>n - 1 - i</code> 番めを選びます。<code>max(0, …)</code> は、0 より下に行かない Lean の自然数の引き算に合わせた書き方です。</p>
+
+<p>後半は、帰納法の仮定を作り、選んだ場合に渡します（<a href="#code-iota-b">コード 4.10</a>）。</p>
+
+<figure class="code" id="code-iota-b"><figcaption><b class="no">コード 4.10</b><code>iotaStep</code> の後半。帰納法の仮定を作り、場合に渡す<span class="src">ind.py 367〜390 行。Lean 版は Ind.lean 199 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="iotaNoIH">iotaNoIH</button></div><pre><span class="ln"><i>367</i>                    def recApp(shiftBy: int, x: Term) -&gt; Term:</span><span class="ln"><i>368</i>                        return ap(Const(I + &quot;.rec&quot;, w), [shift(shiftBy, 0, t) for t in [motive, *minors]] + [x])</span><span class="ln"><i>369</i></span><span class="ln"><i>370</i>                    ihs = []</span><span class="ln"><i>371</i>                    for p in range(len(atys)):</span><span class="ln"><i>372</i>                        a = getD(atys, p, Sort(0))</span><span class="ln"><i>373</i>                        x = getD(cargs, p, Sort(0))</span><span class="ln"><i>374</i>                        match classify(I, a):</span><span class="ln"><i>375</i>                            case ArgKind.direct:</span><span class="ln" data-mut="iotaNoIH"><i>376</i>                                ihs.append(x if <span class="mut">m == iotaNoIH</span> else recApp(0, x))</span><span class="ln"><i>377</i>                            case ArgKind.func:</span><span class="ln" data-mut="iotaNoIH"><i>378</i>                                if <span class="mut">m == iotaNoIH</span>:</span><span class="ln" data-mut="iotaNoIH"><i>379</i>                                    ihs.append(x)</span><span class="ln"><i>380</i>                                else:</span><span class="ln"><i>381</i>                                    bs, _ = unpi(instArgs(a, cargs[:p]))</span><span class="ln"><i>382</i>                                    k = len(bs)</span><span class="ln"><i>383</i>                                    ihs.append(lamAll(bs, recApp(k, ap(shift(k, 0, x), vars_(k)))))</span><span class="ln"><i>384</i>                            case _:</span><span class="ln"><i>385</i>                                pass</span><span class="ln"><i>386</i>                    return ap(minor, cargs + ihs)</span><span class="ln"><i>387</i>                case _:</span><span class="ln"><i>388</i>                    return None</span><span class="ln"><i>389</i>        case _:</span><span class="ln"><i>390</i>            return None</span></pre></figure>
+
+<p><code>recApp(shiftBy, x)</code> は、同じ再帰子を <code>x</code> についてもう一度呼ぶ項を作る、補助の関数です。再帰子の名前 <code>I + ".rec"</code> に同じ <code>w</code> を付け、同じ動機と同じ場合を渡し、最後に <code>x</code> を渡します。<code>shift</code> は、変数の番号をずらす関数でした（<span class="secref" title="まだ清書していない所">1 章</span>）。<code>shiftBy</code> が 0 のときは、何も変えません。0 でない使い方は、<a href="04-7.html">4.7 節</a>で出てきます。</p>
+
+<p><code>for</code> は、構成子が受け取るものを、前から 1 つずつ見ます。<code>a</code> が受け取るものの型、<code>x</code> が実際に渡してある値です。<code>classify</code> は、受け取るものの型を 4 種類に分ける関数でした（<a href="04-2.html">4.2 節</a>）。型が、宣言している型そのものなら <code>direct</code> です。<code>succ</code> が受け取る <code>Nat</code> は <code><span class="checked">direct</span></code> です。このとき、仮定の並び <code>ihs</code> に <code>recApp(0, x)</code> を足します。(2) の式では <code>x</code> が 1 なので、足されるのは <code><span class="checked">Nat.rec motive 2 s (succ 0)</span></code> です。同じ行の <code>m == iotaNoIH</code> は壊した版の切り替えで、この版は、仮定の所に <code>x</code> そのものを入れます。</p>
+
+<p>377 行からの 7 行は、受け取るものが「宣言している型の値を返す関数」のときです。木の型 <code>Tree</code> の構成子 <code>node</code> が、これに当たります。この 7 行は<a href="04-7.html">4.7 節</a>で読みます。その下の <code>case _</code> は、残りの種類です。宣言している型を含まない <code><span class="checked">plain</span></code> には、帰納法の仮定が付かないので、何も足しません。残る 1 種類の <code>bad</code> は、宣言のときに拒まれています（<a href="04-2.html">4.2 節</a>）。</p>
+
+<p>386 行で、選んだ場合 <code>minor</code> に、構成子に渡してあったもの <code>cargs</code> と、仮定 <code>ihs</code> を、この順に渡します。場合の型は、構成子が受け取るものを先に、帰納法の仮定を後に並べて作りました（<a href="04-4.html">4.4 節</a>）。渡す順は、それに合わせてあります。(2) の式では、<code>s</code> に 1 と <code>Nat.rec motive 2 s (succ 0)</code> が渡り、(3) の式ができます。</p>
+
+<p>最後に残った 2 つの <code>case _</code> は、値が構成子で始まっていないときです。引いた宣言が構成子のものでなかったとき、値の先頭が名前でなかったときに、<code>None</code> を返します。値が変数のときは、後のほうに当たります。</p>
+
+<h2>壊した版とテスト</h2>
+
+<p>この節のコードには、壊した版が 3 つありました。<code>noIota</code> は、ι 簡約をしません。<code>iotaWrongMinor</code> は、場合を逆の順に選びます。<code>iotaNoIH</code> は、帰納法の仮定の所に、構成子に渡してあった値そのものを入れます。それぞれの版で、<a href="#tbl-trace">表 4.12</a>の (2) の式を 1 歩だけ進め、<code>add 2 2</code> が 0 から 9 のどの数と同じと認められるかを調べました。この章のテストも全部動かしました（<a href="#tbl-mut">表 4.13</a>）。合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本です。</p>
+
+<figure class="tbl" id="tbl-mut">
+<figcaption><b class="no">表 4.13</b>ι 簡約を壊した 3 つの版と、計算の答え、テストの結果</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>版</th><th>(2) の式を 1 歩進めると</th><th>add 2 2 と同じと認める数</th><th>合格させるテストで落ちた</th><th>落とさせるテストで通った</th></tr></thead>
+<tbody>
+<tr><td><code>correct</code></td><td><code><span class="checked">s 1 (Nat.rec motive 2 s (succ 0))</span></code></td><td class="num"><span class="checked">4</span></td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
+<tr><td><code>noIota</code></td><td>進まない。<code><span class="checked">Nat.rec motive 2 s (succ 1)</span></code> のまま</td><td class="num"><span class="checked">なし</span></td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
+<tr><td><code>iotaWrongMinor</code></td><td><code><span class="checked">2 1 (Nat.rec motive 2 s (succ 0))</span></code></td><td class="num"><span class="checked">なし</span></td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
+<tr><td><code>iotaNoIH</code></td><td><code><span class="checked">s 1 1</span></code></td><td class="num"><span class="checked">2</span></td><td class="num"><span class="checked">3</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
+</tbody></table></div>
+</figure>
+
+<p><code>noIota</code> では、<code>add 2 2</code> は (2) の式のまま止まります。どの数とも同じと認められないので、定理 <code>two_add_two</code> は「<span class="checked">two_add_two の値の型が合わない</span>」と拒まれます。正しい定理が通らなくなる壊れ方です。合格させる 5 本は全部落ちました。5 本とも、どこかで再帰子の計算に頼っている、ということです。</p>
+
+<p><code>iotaWrongMinor</code> は、<code>succ</code> で作った値に、<code>zero</code> の場合を選びます。(2) の式は、<code>zero</code> の場合の 2 に、1 と仮定を渡した形になります。2 は関数ではないので、ここから先へは進めません。こちらも 5 本とも落ちました。</p>
+
+<p><code>iotaNoIH</code> では、(2) の式は <code>s 1 1</code> になります。仮定の所に、1 つ前の数での答えではなく、1 つ前の数そのものが入りました。<code>s</code> は仮定に <code>succ</code> を付けて返すので、答えは <code><span class="checked">succ 1</span></code>、つまり 2 です。落ちたのは 3 本で、<span class="checked">「2 + 2 = 4 を計算で」、「0 + n = n を帰納法で」、「無限に枝分かれする木」</span>です。<span class="checked">残りの 2 本は通りました</span>。1 本は <code>Bool</code> の否定で、<code>Bool</code> の構成子は何も受け取らないので、仮定そのものがありません。もう 1 本は 0 と 1 が違うことの証明で、そこで使う <code>succ</code> の場合 <code><span class="checked">fun k ih =&gt; Empty</span></code> は、<code>ih</code> を使いません。仮定を使わない計算は、この壊し方では変わりません。</p>
+
+<aside class="box break">
+<h3>仮定を取り違えた版では、2 + 2 = 2 が定理になる</h3>
+<p><code>iotaNoIH</code> は、正しい定理を落とすだけではありません。<code>add 2 2</code> を 2 と計算するので、次の定理を通します。<code>add22</code> は、上で定義した <code>add 2 2</code> の項です。</p>
+<pre class="lit">Decl(&quot;two_add_two_is_two&quot;, Kind.thm, leq(N, add22, nat(2)), byCompute(N, add22))</pre>
+<p>主張は「<code>add 2 2</code> と 2 は等しい」です。壊していない版は「<span class="checked">two_add_two_is_two の値の型が合わない</span>」と拒みます。<code>iotaNoIH</code> では<span class="checked">通ります</span>。足し算についての正しくない等式が、証明済みの定理になりました。</p>
+</aside>
+
+<p><a href="04-1.html">4.1 節</a>の 2 つの壊した版を捕まえたのは、落とさせるテストだけでした。この節の 3 つは逆で、捕まえたのは合格させるテストだけです。囲みで見たとおり、計算の誤りは、偽の等式を通す誤りでもあります。それでも落とさせるテストが 1 本も通らなかったのは、試した偽の等式が「2 + 2 = 5」だけだったからです。どの版も、<code>add 2 2</code> を 5 とは計算しません。</p>
+
+<h2>まだ計算できないもの</h2>
+
+<p>ι 簡約が起きるのは、値が構成子で始まっているときだけです。値が変数のときは、<code>zero</code> で作られたのか <code>succ</code> で作られたのかが分かりません。場合を選べないので、<code>Nat.rec motive z s n</code> は<span class="checked">進まない</span>まま残ります。</p>
+
+<p>足し算で見ます。n を変数とします。<code>add n 0</code> は、場合を選ぶための値が <code>zero</code> なので、ι 簡約で <code>zero</code> の場合が選ばれ、<code><span class="checked">n</span></code> になります。<code>add 0 n</code> は、場合を選ぶための値が変数 n です。<code>whnf</code> に渡すと <code><span class="checked">Nat.rec motive 0 s n</span></code> が返り、そこで止まります。</p>
+
+<p>この違いは、証明に出ます。主張 <code><span class="checked">(n : Nat) → LEq Nat (add n 0) n</span></code> は、受け取った <code>h</code> をそのまま返す証明 <code><span class="checked">fun n P h =&gt; h</span></code> で<span class="checked">通ります</span>。主張 <code><span class="checked">(n : Nat) → LEq Nat (add 0 n) n</span></code> に同じ証明を付けると、「<span class="checked">zero_add の値の型が合わない</span>」と拒まれます。どの n でも成り立つ主張ですが、計算だけでは示せません。こちらは、再帰子を帰納法として使って証明します。その証明は、合格させるテスト「0 + n = n を帰納法で」に入っていて、<span class="checked">通ります</span>。</p>
+
+<aside class="box lean">
+<h3>本物の Lean でも、0 + n = n は計算だけでは通らない</h3>
+<p>本物の Lean の自然数でも、同じことが起きます。<code>rfl</code> は、両辺を計算すると同じになることで等式を示す証明で、mini-lean の <code>byCompute</code> に当たります。</p>
+<pre class="lit">example (n : Nat) : n + 0 = n := rfl</pre>
+<pre class="lit">example (n : Nat) : 0 + n = n := rfl</pre>
+<p>Lean <span class="checked">4.36.0</span> は、1 行めを<span class="checked">通し</span>、2 行めを「<code><span class="checked">Type mismatch</span></code>」と言って<span class="checked">拒みます</span>。Type mismatch は、型が合わない、という意味です。</p>
+</aside>
+
+<p>この節で読まなかった所が、もう 1 つあります。構成子が関数を受け取るときの、帰納法の仮定です。<code>iotaStep</code> の <code>func</code> の場合がそれで、<a href="04-7.html">4.7 節</a>で、木の型を使って読みます。</p>
+
+</article>
+<nav class="pager" aria-label="前後の節">
+  <a href="04-5.html">前: 4.5 succ の場合に番号を入れて読む</a>
+  <a href="04-7.html">次: 4.7 木の ι 簡約</a>
+</nav>
+</main>
+<script src="book.js"></script>
+</body>
+</html>

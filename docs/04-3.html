@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini-lean 4.3 再帰子の型を作る</title>
+<meta name="description" content="Lean の証明検査器を Python で小さく作る本の、清書の見本。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@600;900&display=swap">
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header class="running">
+  <a class="book" href="index.html">ちいさな Lean カーネルを作る</a>
+  <span class="where">第 I 部　4 章 帰納型</span>
+  <span class="draft">清書の見本</span>
+</header>
+<main>
+<article>
+<h1><span class="secno">4.3</span>再帰子の型を作る</h1>
+
+<p class="lead">再帰子に型を付けます。型があれば、検査器は、再帰子に渡されたものが正しいかを、計算する前に確かめられます。再帰子の型は、人が書くものではありません。検査器が、宣言にある構成子の一覧から作ります。この節では、その型の外枠を作ります。何を、どの順に受け取って、何を返すかを決める部分です。</p>
+
+<h2>Nat.rec に渡す 4 つ</h2>
+
+<p><a href="04-1.html">4.1 節</a>では、再帰子を「Python の <code>match</code> 文に再帰を足したような道具」と言いました。構成子ごとの答えを渡しておくと、値がどの構成子で作られたかを見て、答えを選びます。<code>Nat</code> の値を Python の整数で代用すれば、同じ働きの関数を Python で書けます。</p>
+<pre class="lit">def nat_rec(z, s, n):
+    if n == 0:
+        return z
+    k = n - 1
+    return s(k, nat_rec(z, s, k))</pre>
+<p><code>z</code> は、値が 0 のときの答えです。<code>s</code> は、値が 0 でないときの答えを作る関数です。1 つ前の数 <code>k</code> と、<code>k</code> での答えを受け取ります。2 倍する関数なら、<code>z</code> は 0、<code>s</code> は「<code>k</code> での答えに 2 を足す」です。<code>nat_rec(0, lambda k, ih: ih + 2, 2)</code> は <span class="checked">4</span> を返します。</p>
+
+<p>構成子 1 つぶんの答えを、場合（minor premise）と呼びます。<code>z</code> が <code>zero</code> の場合、<code>s</code> が <code>succ</code> の場合に当たります。</p>
+
+<p>mini-lean の <code>Nat.rec</code> も、2 つの場合と値を受け取ります。違うのは、その前にもう 1 つ、答えの型を受け取ることです。Python は、動かす前に答えの型を確かめません。だから <code>nat_rec</code> には、答えの型を渡す所がありません。型検査器は、<code>zero</code> の場合が答えの型に入っているか、<code>succ</code> の場合が答えの型に入るものを返すかを、計算する前に確かめます。そのために、答えの型を先に教えてもらいます。</p>
+
+<p>答えの型は、型 1 つとしてではなく、関数として渡します。値を受け取って、その値についての答えの型を返す関数です。これを<dfn id="term-動機">動機</dfn><span class="en">（motive）</span>と呼びます。2 倍する関数では、どの数についても答えの型は <code>Nat</code> です。だから動機は、何を受け取っても <code>Nat</code> を返す関数 <code>fun _ =&gt; Nat</code> です。関数にしておく理由は、この後の「型の形」の項で見ます。</p>
+
+<p>2 を 2 倍するとき、<code>Nat.rec</code> に渡すものは 4 つです（<a href="#fig-four">図 4.3</a>）。それぞれを、名前で書いた形と、mini-lean の値の両方で示します。名前で書いた形の <code>fun k ih =&gt; …</code> は、Python の <code>lambda k, ih: …</code> に当たる、Lean の関数の書き方です。<code>_</code> は、受け取って使わないものに付けます。mini-lean の値は 2 章の項で、<code>Lam(N, …)</code> が、<code>Nat</code> の値を受け取る関数です。</p>
+
+<figure class="fig" id="fig-four">
+<figcaption><b class="no">図 4.3</b>2 を 2 倍するときに Nat.rec に渡す 4 つ</figcaption>
+<ol class="steps">
+<li><h3><b>(1)</b>動機</h3>
+<dl>
+<dt>名前で書くと</dt><dd><span class="checked">fun _ =&gt; Nat</span></dd>
+<dt>mini-lean の値</dt><dd><code>Lam(N, N)</code></dd>
+<dt>その型</dt><dd><span class="checked">Nat → Type 0</span></dd>
+</dl>
+<p>値ごとの答えの型です。ここでは、どの数についても <code>Nat</code> です。<code>Lam(N, N)</code> の 1 つめの <code>N</code> は受け取るものの型、2 つめの <code>N</code> は返す型です。</p></li>
+<li><h3><b>(2)</b>zero の場合</h3>
+<dl>
+<dt>名前で書くと</dt><dd><span class="checked">zero</span></dd>
+<dt>mini-lean の値</dt><dd><code>nat(0)</code></dd>
+<dt>その型</dt><dd><span class="checked">Nat</span></dd>
+</dl>
+<p>値が <code>zero</code> のときの答えです。</p></li>
+<li><h3><b>(3)</b>succ の場合</h3>
+<dl>
+<dt>名前で書くと</dt><dd><span class="checked">fun k ih =&gt; succ (succ ih)</span></dd>
+<dt>mini-lean の値</dt><dd><code>Lam(N, Lam(N, App(c(&quot;succ&quot;), App(c(&quot;succ&quot;), Var(0)))))</code></dd>
+<dt>その型</dt><dd><span class="checked">Nat → Nat → Nat</span></dd>
+</dl>
+<p>値が <code>succ k</code> のときの答えです。<code>k</code> と、<code>k</code> での答え <code>ih</code> を受け取ります。<code>Var(0)</code> が <code>ih</code> を指します。</p></li>
+<li><h3><b>(4)</b>値</h3>
+<dl>
+<dt>名前で書くと</dt><dd><span class="checked">succ (succ zero)</span></dd>
+<dt>mini-lean の値</dt><dd><code>nat(2)</code></dd>
+<dt>その型</dt><dd><span class="checked">Nat</span></dd>
+</dl>
+<p>答えを作りたい値です。</p></li>
+</ol>
+</figure>
+
+<p>4 つを <code>Nat.rec</code> に順に渡した項は、こう書きます。</p>
+<pre class="lit">ap(Const(&quot;Nat.rec&quot;, 0), [
+    Lam(N, N),                                               # 動機
+    nat(0),                                                  # zero の場合
+    Lam(N, Lam(N, App(c(&quot;succ&quot;), App(c(&quot;succ&quot;), Var(0))))),  # succ の場合
+    nat(2),                                                  # 値
+])</pre>
+<p><code>ap(f, [x1, x2])</code> は、<code>f</code> に <code>x1</code>、<code>x2</code> を順に渡した項 <code>App(App(f, x1), x2)</code> を作る、<code>ind.py</code> の関数です。<code>Const("Nat.rec", 0)</code> の <code>0</code> は、この節の後半で説明します。</p>
+
+<p><code>Nat</code> の入った環境で、この項の型を <code>infer</code> に求めさせると、<code><span class="checked">(fun _ =&gt; Nat) (succ (succ zero))</span></code> が返ります。動機に、値をそのまま渡した形です。計算すると <code><span class="checked">Nat</span></code> になります。再帰子に 4 つとも渡した項の型は、いつも「動機に値を渡したもの」です。項そのものを計算すると、<span class="checked">4 と等しくなります</span>。計算の進め方は<a href="04-6.html">4.6 節</a>で作ります。</p>
+
+<h2>型の形: 動機、場合、値の順に受け取る</h2>
+
+<p>では、<code>Nat.rec</code> そのものの型は、どう書けるでしょうか。4 つを順に受け取り、動機に値を渡した型の答えを返す関数の型です。mini-lean が作る型を、受け取るものに名前を付けて書くと、次のとおりです。</p>
+<p><code><span class="checked">(motive : Nat → Type 0) → motive zero → ((k : Nat) → motive k → motive (succ k)) → (t : Nat) → motive t</span></code></p>
+<p><code>(motive : Nat → Type 0) → …</code> は、受け取るものに <code>motive</code> と名前を付けて、右側の型の中でその名前を使う Π 型です（<span class="secref" title="まだ清書していない所">2.2 節</span>）。右側の型が、受け取ったものによって変わります。左から 5 つに分けて読みます（<a href="#tbl-parts">表 4.6</a>）。</p>
+
+<figure class="tbl" id="tbl-parts">
+<figcaption><b class="no">表 4.6</b>Nat.rec の型の 5 つの部分</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>部分</th><th>型の中の形</th><th>読み方</th></tr></thead>
+<tbody>
+<tr><td>動機</td><td><code><span class="checked">(motive : Nat → Type 0)</span></code></td><td><code>Nat</code> の値を受け取って、<code>Type 0</code> に入る型を返す関数を受け取る</td></tr>
+<tr><td>zero の場合</td><td><code><span class="checked">motive zero</span></code></td><td>動機に <code>zero</code> を渡して返ってくる型。その型の値を受け取る</td></tr>
+<tr><td>succ の場合</td><td><code><span class="checked">(k : Nat) → motive k → motive (succ k)</span></code></td><td><code>k</code> と、<code>k</code> での答えを受け取って、<code>succ k</code> での答えを返す関数を受け取る</td></tr>
+<tr><td>値</td><td><code><span class="checked">(t : Nat)</span></code></td><td>答えを作りたい値を、<code>t</code> という名前で受け取る</td></tr>
+<tr><td>答え</td><td><code><span class="checked">motive t</span></code></td><td>動機に <code>t</code> を渡して返ってくる型。その型の値を返す</td></tr>
+</tbody></table></div>
+</figure>
+
+<p>場合の型は、構成子の型から作ります。<code>succ</code> の場合がなぜこの形になるかは、次の<a href="04-4.html">4.4 節</a>で扱います。この節では、出来上がった形として読んでください。</p>
+
+<p>動機を渡すと、残りの型が決まります。<code>Nat.rec</code> に 2 倍の動機だけを渡した項の型を求め、動機を呼び出している所を計算すると、<code><span class="checked">Nat → (Nat → Nat → Nat) → Nat → Nat</span></code> です。<code>zero</code> の場合には <code>Nat</code> の値を、<code>succ</code> の場合には <code>Nat → Nat → Nat</code> の関数を渡せ、と言っています。<a href="#fig-four">図 4.3</a>の「その型」と合っています。合わないものを渡すと、検査器は拒みます。<code>zero</code> の場合に <code>Unit</code> の値 <code>star</code> を渡すと、「<span class="checked">引数の型が合わない</span>」です。</p>
+
+<p>動機を関数にしておくのは、答えの型が値によって変わる使い方があるからです。証明がそうです。「どの <code>n</code> についても <code>P n</code> が成り立つ」を示すとします。<code>P</code> は、数を受け取って命題を返す関数です。<code>zero</code> についての答えは <code>P zero</code> の証明で、<code>succ zero</code> についての答えは <code>P (succ zero)</code> の証明です。値ごとに、答えの型が違います。このときは、動機として <code>P</code> を渡します。すると再帰子の型は、こう読めます。<code>P zero</code> の証明と、「<code>P k</code> の証明から <code>P (succ k)</code> の証明を作る関数」を渡せば、どの <code>t</code> についても <code>P t</code> の証明が返る、という型です。数学的帰納法の形です。実際の証明は<a href="04-4.html">4.4 節</a>で書きます。</p>
+
+<h3>構成子の数だけ、場合が並ぶ</h3>
+
+<p>外枠は、どの帰納型でも同じ形です。型の名前を <code>I</code> とすると、<code>(motive : I → Type w) → 場合 → … → 場合 → (t : I) → motive t</code> です。場合は、構成子と同じ数だけ、宣言の順に並びます。<code>Type w</code> の <code>w</code> は、後の「動機の宇宙」の項で説明します。構成子の数が違う 3 つの型で、mini-lean が作った型を比べます（<a href="#fig-three">図 4.4</a>）。<code>Bool</code> は、何も受け取らない構成子 <code>tt</code> と <code>ff</code> を持つ型です。</p>
+<pre class="lit">IndDecl(&quot;Bool&quot;, 0, [(&quot;tt&quot;, c(&quot;Bool&quot;)), (&quot;ff&quot;, c(&quot;Bool&quot;))])</pre>
+
+<figure class="fig" id="fig-three">
+<figcaption><b class="no">図 4.4</b>構成子の数と、再帰子の型（w は 0）</figcaption>
+<ol class="steps">
+<li><h3>Empty</h3>
+<dl>
+<dt>構成子</dt><dd><span class="checked">なし</span></dd>
+<dt>場合の数</dt><dd><span class="checked">0</span></dd>
+<dt>再帰子の型</dt><dd><span class="checked">(motive : Empty → Type 0) → (t : Empty) → motive t</span></dd>
+</dl></li>
+<li><h3>Bool</h3>
+<dl>
+<dt>構成子</dt><dd><span class="checked">tt、ff</span></dd>
+<dt>場合の数</dt><dd><span class="checked">2</span></dd>
+<dt>再帰子の型</dt><dd><span class="checked">(motive : Bool → Type 0) → motive tt → motive ff → (t : Bool) → motive t</span></dd>
+</dl></li>
+<li><h3>Nat</h3>
+<dl>
+<dt>構成子</dt><dd><span class="checked">zero、succ</span></dd>
+<dt>場合の数</dt><dd><span class="checked">2</span></dd>
+<dt>再帰子の型</dt><dd><span class="checked">(motive : Nat → Type 0) → motive zero → ((k : Nat) → motive k → motive (succ k)) → (t : Nat) → motive t</span></dd>
+</dl></li>
+</ol>
+</figure>
+
+<p><code>Bool</code> の再帰子は、<code>tt</code> のときの答えと <code>ff</code> のときの答えを受け取ります。<code>if</code> 文と同じ働きです。<code>tt</code> の場合に <code>ff</code> を、<code>ff</code> の場合に <code>tt</code> を渡すと、否定になります。<code>tt</code> と <code>ff</code> に使うと、答えは<span class="checked">それぞれ <code>ff</code> と <code>tt</code> に等しくなります</span>。</p>
+
+<p><code>Empty</code> の再帰子は、場合を 1 つも受け取りません。動機と <code>Empty</code> の値を渡せば、どんな動機についても答えが返ります。ただし、<code>Empty</code> の値は作れないので、渡せる値がありません。型を命題と読むと、「偽の証明があれば、何でも証明できる」に当たります。</p>
+
+<h2>動機の宇宙</h2>
+
+<p>動機の型 <code>Nat → Type w</code> の <code>w</code> は、答えの型が入る宇宙を表します。2 倍の例では、答えは数で、答えの型は <code>Nat</code> です。<code>Nat</code> は <code>Type 0</code> に入るので、<code>w</code> は 0 でした。<code>w</code> は、再帰子を使う側が選びます。選ぶ所が、<code>Const</code> の 2 つめの数です。</p>
+
+<p><a href="04-1.html">4.1 節</a>では、<code>Const("Nat", 0)</code> の <code>0</code> の説明を先送りにしました。この数は、名前が再帰子を指すときにだけ、<code>w</code> として読まれます。<code>Const(&quot;Nat.rec&quot;, 0)</code> の型は <code><span class="checked">(motive : Nat → Type 0)</span></code> で始まり、<code>Const(&quot;Nat.rec&quot;, 1)</code> の型は <code><span class="checked">(motive : Nat → Type 1)</span></code> で始まります。<span class="checked">その後ろは同じです</span>。再帰子でない名前では、型を求めるときにこの数を見ません。<code>Const("Nat", 1)</code> の型も <code><span class="checked">Type 0</span></code> です。ただし、2 つの項が同じかを比べるときには、<span class="checked">数が違えば違う項とされます</span>。だから、再帰子でない名前では、いつも 0 を書きます。</p>
+
+<p><code>w</code> を 1 にすると、答えの型を <code>Type 0</code> そのものにできます。<code>Type 0</code> に入るものは、<code>Unit</code> や <code>Empty</code> のような型です。つまり、答えが型になります。数を受け取って型を返す関数を、再帰子で作れます（<a href="#tbl-w">表 4.7</a>）。</p>
+
+<figure class="tbl" id="tbl-w">
+<figcaption><b class="no">表 4.7</b>答え、答えの型、答えの型が入る宇宙</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>作る関数</th><th>動機</th><th>答え</th><th>答えの型</th><th>答えの型が入る宇宙</th><th>w</th></tr></thead>
+<tbody>
+<tr><td>2 倍</td><td><code><span class="checked">fun _ =&gt; Nat</span></code></td><td><code>zero</code> のような数</td><td><code><span class="checked">Nat</span></code></td><td><code><span class="checked">Type 0</span></code></td><td class="num"><span class="checked">0</span></td></tr>
+<tr><td><code>IsZero</code></td><td><code><span class="checked">fun _ =&gt; Type 0</span></code></td><td><code>Unit</code> のような型</td><td><code><span class="checked">Type 0</span></code></td><td><code><span class="checked">Type 1</span></code></td><td class="num"><span class="checked">1</span></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>2 行めの <code>IsZero</code> は、0 なら <code>Unit</code>、それ以外なら <code>Empty</code> を返す関数です。名前で書くと <code><span class="checked">fun n =&gt; Nat.rec (fun _ =&gt; Type 0) Unit (fun k ih =&gt; Empty) n</span></code> です。mini-lean には、次の宣言で渡します。<code>Kind.defn</code> は、宣言の種類が定義だという印です（<span class="secref" title="まだ清書していない所">3 章</span>）。</p>
+<pre class="lit">Decl(&quot;IsZero&quot;, Kind.defn, arr(N, T0),
+     Lam(N, ap(Const(&quot;Nat.rec&quot;, 1), [
+         Lam(N, T0),                   # 動機
+         c(&quot;Unit&quot;),                    # zero の場合
+         Lam(N, Lam(T0, c(&quot;Empty&quot;))),  # succ の場合
+         Var(0),                       # 値
+     ])))</pre>
+<p>1 行めの <code>arr(N, T0)</code> が、<code>IsZero</code> の型 <code><span class="checked">Nat → Type 0</span></code> です。値の所の <code>Var(0)</code> は、外の <code>Lam(N, …)</code> で受け取った <code>n</code> を指します。<code>zero</code> の場合に渡しているのは、数ではなく、型 <code>Unit</code> です。<code>succ</code> の場合は、<code>k</code> と、<code>k</code> での答えを受け取り、どちらも使わずに <code>Empty</code> を返します。この動機を渡した後の残りの型は <code><span class="checked">Type 0 → (Nat → Type 0 → Type 0) → Nat → Type 0</span></code> です。場合に型を渡すことが、型のうえでも求められています。mini-lean はこの宣言を<span class="checked">通します</span>。<code>IsZero zero</code> を計算すると <code><span class="checked">Unit</span></code>、<code>IsZero (succ zero)</code> を計算すると <code><span class="checked">Empty</span></code> になります。</p>
+
+<p>再帰子で、帰納型の値から型を作ることを、<dfn id="term-強い除去">強い除去</dfn><span class="en">（large elimination）</span>と呼びます。<code>w</code> が 0 の再帰子では、これができません。<code>IsZero</code> の宣言の <code>Const("Nat.rec", 1)</code> を <code>Const("Nat.rec", 0)</code> に替えると、「<span class="checked">引数の型が合わない</span>」と拒まれます。<code>w</code> が 0 の再帰子が受け取る動機の型は <code><span class="checked">Nat → Type 0</span></code> です。渡した動機の型は <code><span class="checked">Nat → Type 1</span></code> なので、合いません。逆に、2 倍の動機を <code>w</code> が 1 の再帰子に渡しても、<span class="checked">同じ文で拒まれます</span>。mini-lean では、動機の型と <code>w</code> が、ちょうど合っていなければなりません。</p>
+
+<h3>0 と 1 が違うことの証明</h3>
+
+<p>強い除去があると、0 と 1 が違うことを証明できます。関数で表した数では、できなかったことです（<a href="04-0.html">この章の扉</a>）。「0 = 1」は、ライプニッツの等しさで <code><span class="checked">LEq Nat zero (succ zero)</span></code> と書きます（<span class="secref" title="まだ清書していない所">3 章</span>）。定義を展開すると <code><span class="checked">(P : Nat → Type 0) → P zero → P (succ zero)</span></code> です。どんな <code>P</code> についても、<code>P zero</code> の値を <code>P (succ zero)</code> の値に変えられる、という型です。なお、この章の <code>LEq</code> は、<code>P</code> が返す型の宇宙を、3 章の <code><span class="checked">Type 1</span></code> から <code><span class="checked">Type 0</span></code> に下げてあります。こうしてあるので、型が <code>Nat → Type 0</code> の <code>IsZero</code> を、<code>P</code> としてそのまま渡せます。</p>
+
+<p>0 = 1 の証明 <code>h</code> があるとします。<code>P</code> として <code>IsZero</code> を渡すと、<code>h IsZero</code> の型は <code><span class="checked">IsZero zero → IsZero (succ zero)</span></code> で、計算すると <code><span class="checked">Unit → Empty</span></code> です。これに <code>star</code> を渡せば、<code>Empty</code> の値ができます。つまり <code><span class="checked">fun h =&gt; h IsZero star</span></code> は、0 = 1 の証明から <code>Empty</code> の値を作る関数です。その型は <code><span class="checked">LEq Nat zero (succ zero) → Empty</span></code> で、mini-lean は、これを定理として<span class="checked">通します</span>。<code>Empty</code> は偽に当たる型でした（<a href="04-1.html">4.1 節</a>）。「0 = 1 ならば偽」が、「0 と 1 は違う」の証明です。<code>IsZero</code> を <code>P</code> として渡せるのは、<code>IsZero</code> が型を返す関数だからです。その関数を作るのに、強い除去を使いました。</p>
+
+<h2>コード: 外枠を組む recType</h2>
+
+<p>外枠を作る関数が <code>recType</code> です（<a href="#code-rectype">コード 4.4</a>）。検査器の中では、変数を名前でなく番号で持つのでした（<span class="secref" title="まだ清書していない所">1 章</span>）。<code>recType</code> が返すのも、番号で書いた型です。<code>Nat</code> の再帰子の型は、<code>Var(3)</code> を <code>#3</code> のように略して書くと、こうなります。</p>
+<p><code><span class="checked">(Nat → Type 0) → #0 zero → (Nat → #2 #0 → #3 (succ #1)) → Nat → #3 #0</span></code></p>
+<p>名前で書いた形と比べると、<code>motive</code> のあった所が、左から <span class="checked">#0、#2、#3、#3</span> になっています。番号は、その場所から外へ数えて何番めに受け取ったものかを表し、すぐ外が 0 です。だから、同じ動機でも、場所によって番号が違います。このうち <code>recType</code> が自分で書くのは、最後の <code><span class="checked">#3 #0</span></code> だけです。<code>#0</code> は、すぐ外で受け取った値 <code>t</code> です。その外に場合が 2 つあり、さらに外が動機なので、動機は <code>#3</code> です。場合の中の番号は、<a href="04-5.html">4.5 節</a>で 1 つずつ読みます。</p>
+
+<figure class="code" id="code-rectype"><figcaption><b class="no">コード 4.4</b>再帰子の型の外枠を組む <code>recType</code><span class="src">ind.py 325〜333 行。Lean 版は Ind.lean 181 行から</span></figcaption><pre><span class="ln"><i>325</i>def recType(env: Env, I: str, w: int) -&gt; Term:</span><span class="ln"><i>326</i>    cs = ctorsOf(env, I)</span><span class="ln"><i>327</i>    n = len(cs)</span><span class="ln"><i>328</i>    minors = []</span><span class="ln"><i>329</i>    for i in range(n):</span><span class="ln"><i>330</i>        c = getD(cs, i, &quot;&quot;)</span><span class="ln"><i>331</i>        minors.append(minorType(I, c, ctorType(env, c), i))</span><span class="ln"><i>332</i>    return Pi(Pi(Const(I, 0), Sort(w)),</span><span class="ln"><i>333</i>              piAll(minors, Pi(Const(I, 0), App(Var(n + 1), Var(0)))))</span></pre></figure>
+
+<p>引数の <code>I</code> は型の名前、<code>w</code> は動機の宇宙です。326 行の <code>ctorsOf</code> は、環境にある型の宣言から、構成子の名前の並びを取り出します。<a href="04-1.html">4.1 節</a>で、宣言の種類の欄に <code>Ind(構成子の名前の組)</code> を入れておいたのは、ここで使うためです。<code>n</code> は構成子の数です。</p>
+
+<p>続く <code>for</code> が、構成子ごとに場合の型を作り、並び <code>minors</code> にためます。<code>getD</code> は、並びの <code>i</code> 番めを取り出す関数でした（<a href="04-1.html">4.1 節</a>）。無いときに返す既定の値は、ここでは空の文字です。変数 <code>c</code> は構成子の名前で、短い書き方の <code>c("名前")</code> とは別のものです。<code>ctorType</code> は、環境から構成子の型を取り出します。<code>minorType</code> が場合の型を作る関数で、<a href="04-4.html">4.4 節</a>で作ります。最後に渡している <code>i</code> は、その場合が何番めかです。場合の型の中で動機を指す番号を決めるのに使います。</p>
+
+<p><code>return</code> の 2 行が外枠です。いちばん外の <code>Pi(Pi(Const(I, 0), Sort(w)), …)</code> が、動機の型 <code>I → Type w</code> を受け取る Π 型です。<code>piAll</code> は、並びにある型を順に Π 型で重ねる関数で、<code>piAll([A, B], C)</code> は <code>Pi(A, Pi(B, C))</code> と同じ値です。ここでは、場合の型を <code>n</code> 個重ねます。いちばん内側の <code>Pi(Const(I, 0), App(Var(n + 1), Var(0)))</code> が <code>(t : I) → motive t</code> です。<code>Var(0)</code> が <code>t</code> で、<code>Var(n + 1)</code> が、場合 <code>n</code> 個の外にある動機です。構成子が 2 つの <code>Nat</code> では <code>Var(3)</code> になり、構成子が無い <code>Empty</code> では、最後の部分が <code><span class="checked">#1 #0</span></code> になります。</p>
+
+<p><code>recType</code> を呼ぶのは <code>infer</code> です（<a href="#code-infer">コード 4.5</a>）。</p>
+
+<figure class="code" id="code-infer"><figcaption><b class="no">コード 4.5</b><code>infer</code> のうち、名前の型を求める部分<span class="src">ind.py 504〜510 行。Lean 版は Ind.lean 288 行から</span></figcaption><pre><span class="ln"><i>504</i>        case Const(n, w):</span><span class="ln"><i>505</i>            d = env_get(env, n)</span><span class="ln"><i>506</i>            if d is not None and isinstance(d.kind, Recur):</span><span class="ln"><i>507</i>                return recType(env, d.kind.ind, w)</span><span class="ln"><i>508</i>            if d is not None:</span><span class="ln"><i>509</i>                return d.type</span><span class="ln"><i>510</i>            raise TypeCheckError(f&quot;知らない名前 {n}&quot;)</span></pre></figure>
+
+<p><code>env_get</code> で、名前 <code>n</code> の宣言を環境から探します。宣言の種類が <code>Recur(型の名前)</code> なら、再帰子です。そのときは、<code>Const</code> の 2 つめの数 <code>w</code> を渡して <code>recType</code> を呼び、返ってきた型をそのまま答えにします。再帰子でなければ、宣言の型の欄 <code>d.type</code> を返します。宣言が無ければ、拒みます。</p>
+
+<p>再帰子の型は、<code>w</code> ごとに違います。mini-lean の宣言には、型の欄が 1 つしかありません。そこで、再帰子の型は環境にしまわず、求められるたびに作っています。<a href="04-1.html">4.1 節</a>で、再帰子の宣言の型の欄に仮の <code>Sort(0)</code> を置けたのは、その欄を <code>infer</code> が読まないからです。</p>
+
+<p><code>recType</code> には、壊した版を選ぶ引数 <code>m</code> がありません。<code>ind.py</code> の壊した版の中に、再帰子の型の作り方を壊すものは無いからです。次の囲みでは、代わりに、壊した <code>recType</code> を手で書いて差し替えます。</p>
+
+<aside class="box break">
+<h3>場合を並べ忘れた再帰子は、何でも証明する</h3>
+<p>場合を重ねる部分を抜いた <code>recType</code> を書きます。動機と値だけを受け取る関数の型を返します。</p>
+<pre class="lit">def recTypeNoCases(env, I, w):
+    return Pi(Pi(Const(I, 0), Sort(w)),
+              Pi(Const(I, 0), App(Var(1), Var(0))))</pre>
+<p><code>infer</code> が呼ぶ <code>recType</code> をこれに差し替えると、<code>Nat.rec</code> の型は <code><span class="checked">(motive : Nat → Type 0) → (t : Nat) → motive t</span></code> になります。<span class="checked"><code>Empty</code> の再帰子と同じ形です</span>。場合を 1 つも渡さなくても、どの値についても答えが返る、と言っています。<code>Empty</code> では、渡せる値が無いので害がありませんでした。<code>Nat</code> には <code>zero</code> があります。動機を「どの数についても <code>Empty</code>」にして、<code>zero</code> を渡します。</p>
+<pre class="lit">Decl(&quot;boom&quot;, Kind.thm, c(&quot;Empty&quot;), ap(Const(&quot;Nat.rec&quot;, 0), [Lam(N, c(&quot;Empty&quot;)), nat(0)]))</pre>
+<p>値の型は <code><span class="checked">(fun _ =&gt; Empty) zero</span></code> で、計算すると <code><span class="checked">Empty</span></code> です。この定理は<span class="checked">通ります</span>。偽の命題 <code>Empty</code> に、証明が付きました。元の <code>recType</code> に戻すと、同じ宣言は「<span class="checked">引数の型が合わない</span>」と拒まれます。渡した <code>zero</code> が、値ではなく <code>zero</code> の場合として読まれ、そこには <code>Empty</code> の値が求められるからです。</p>
+<p>場合を構成子の数だけ求めることが、「どの値についても答えがある」と言ってよい根拠になっています。なお、この壊し方は、すぐに見つかります。合格させるテスト <span class="checked">5</span> 本が、<span class="checked">5 本とも落ちる</span>からです。場合の型の中身を間違えたときにどうなるかは、<a href="04-5.html">4.5 節</a>で見ます。</p>
+</aside>
+
+<h2>本物の Lean の Nat.rec と比べる</h2>
+
+<p>本物の Lean も、帰納型を宣言すると、再帰子を自動で作ります。<code>#check @Nat.rec</code> と書くと、Lean <span class="checked">4.36.0</span> は次のように表示します。</p>
+<p><code><span class="checked">@Nat.rec : {motive : Nat → Sort u_1} → motive Nat.zero → ((n : Nat) → motive n → motive n.succ) → (t : Nat) → motive t</span></code></p>
+<p>並びは、mini-lean が作った型と同じです。<code>Nat.zero</code> は <code>zero</code> に当たります。<span class="checked"><code>n.succ</code> は、<code>Nat.succ n</code> の別の書き方です</span>。2 倍の動機を渡した <code>@Nat.rec (fun _ =&gt; Nat)</code> の型も、Lean は <code><span class="checked">Nat → (Nat → Nat → Nat) → Nat → Nat</span></code> と表示します。mini-lean が出した残りの型と同じです。違いは 2 つあります。</p>
+
+<p>1 つは、動機を囲む波かっこです。波かっこは、書かなくても Lean が補う引数の印です。次の 1 行は、動機を書かずに、2 を 2 倍すると 4 になると言っています。<code>example : 主張 := 証明</code> は、名前を付けない定理です。</p>
+<pre class="lit">example : Nat.rec 0 (fun _ ih =&gt; ih + 2) 2 = 4 := rfl</pre>
+<p><code>rfl</code> は、両辺を計算すると同じになる、という証明です。Lean はこれを<span class="checked">通します</span>。<code>4</code> を <code>5</code> に替えると<span class="checked">拒みます</span>。mini-lean には補う仕組みが無いので、動機をいつも自分で書きます。</p>
+
+<p>もう 1 つは、動機の宇宙 <code>Sort u_1</code> です。<code>Sort</code> は、<a href="04-1.html">4.1 節</a>で見た universe level の番号で宇宙を書く書き方で、<span class="checked"><code>Sort 1</code> が <code>Type</code>、<code>Sort 2</code> が <code>Type 1</code> です</span>。<code>u_1</code> は、その番号を表す変数で、使う所で番号を決めます。番号を 1 にした <code>@Nat.rec.{1}</code> の動機の型は <code><span class="checked">Nat → Type</span></code>、2 にした <code>@Nat.rec.{2}</code> では <code><span class="checked">Nat → Type 1</span></code> と表示されます。それぞれ、mini-lean の <code>w</code> が 0 と 1 の再帰子に当たります。mini-lean は、宇宙を変数で書けないので、<code>w</code> ごとに型を作り直しています。宇宙を変数で書く仕組みは<span class="secref" title="まだ清書していない所">8 章</span>で足します。</p>
+
+<h2>テスト</h2>
+
+<p>4 章の合格させるテストは <span class="checked">5</span> 本で、壊していない版では<span class="checked">全部通ります</span>。このうち、<code>w</code> が 1 の再帰子を使うのは <span class="checked">2</span> 本です。1 本が、この節の <code>IsZero</code> と「0 と 1 は違う」の証明です。もう 1 本は帰納法の証明で、<a href="04-4.html">4.4 節</a>で読みます。<code>Bool</code> の否定も、合格させるテストの 1 本です。再帰子の型の外枠だけを壊す版は <code>ind.py</code> に無いので、壊した版とテストの表は、この節にはありません。</p>
+
+<h2>まだできないこと</h2>
+
+<p>ここで作れるのは、<code>Nat</code> や <code>Bool</code> のように、型そのものが引数を取らない帰納型の再帰子だけです。型の引数を持つ帰納型の再帰子は<span class="secref" title="まだ清書していない所">9 章</span>で、添字を持つものは<span class="secref" title="まだ清書していない所">10 章</span>で作ります。</p>
+
+<p>動機の宇宙に選べるのは、<code>Type w</code> だけです。本物の Lean では、番号を 0 にした <code>@Nat.rec.{0}</code> の動機の型が <code><span class="checked">Nat → Prop</span></code> になります。命題のための宇宙 <code>Prop</code> は、<span class="secref" title="まだ清書していない所">5.1 節</span>で入れます。そのとき、宇宙の数え方を Lean にそろえるので、この節の <code>w</code> の数も、強い除去という語の指す範囲も、そこで見直します。</p>
+
+<p>外枠の中に並べた場合の型は、まだ出来上がった形として読んだだけです。次の<a href="04-4.html">4.4 節</a>で、構成子の型から場合の型を作ります。</p>
+
+</article>
+<nav class="pager" aria-label="前後の節">
+  <a href="04-2.html">前: 4.2 厳密正値性</a>
+  <a href="04-4.html">次: 4.4 場合の型に帰納法の仮定を足す</a>
+</nav>
+</main>
+<script src="book.js"></script>
+</body>
+</html>

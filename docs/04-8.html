@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini-lean 4.8 この章のまとめ</title>
+<meta name="description" content="Lean の証明検査器を Python で小さく作る本の、清書の見本。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Old+Mincho:wght@600;900&display=swap">
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header class="running">
+  <a class="book" href="index.html">ちいさな Lean カーネルを作る</a>
+  <span class="where">第 I 部　4 章 帰納型</span>
+  <span class="draft">清書の見本</span>
+</header>
+<main>
+<article>
+<h1><span class="secno">4.8</span>この章のまとめ</h1>
+
+<p class="lead">この章では、帰納型を宣言できるようにし、宣言した型の再帰子の型と計算を、検査器に足しました。足したもの、テストが確かめていること、壊した版がどのテストで捕まったかを、表にまとめます。</p>
+
+<h2>足したもの</h2>
+
+<p>新しく書いた関数は <span class="checked">6</span> つで、合わせて <span class="checked">105</span> 行です（<a href="#tbl-added">表 4.15</a>）。行数は、Python 版の <code>ind.py</code> で数えました。</p>
+
+<figure class="tbl" id="tbl-added">
+<figcaption><b class="no">表 4.15</b>この章で足した関数</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>節</th><th>関数</th><th>行数</th><th>何をするか</th></tr></thead>
+<tbody>
+<tr><td><a href="04-1.html">4.1 節</a></td><td><code><span class="checked">addInd</span></code></td><td class="num"><span class="checked">23</span></td><td>帰納型の宣言を受け取り、構成子ごとに <span class="checked">3</span> つの検査をする。全部通れば、型と構成子と再帰子を環境に足す</td></tr>
+<tr><td><a href="04-2.html">4.2 節</a></td><td><code><span class="checked">classify</span></code></td><td class="num"><span class="checked">7</span></td><td>構成子が受け取るものの型を、宣言している型の出方で <span class="checked">4</span> 種類に分ける。厳密正値性の検査は、そのうちの 1 種類を拒む</td></tr>
+<tr><td><a href="04-3.html">4.3 節</a></td><td><code><span class="checked">recType</span></code></td><td class="num"><span class="checked">9</span></td><td>再帰子の型の外枠を作る。動機、構成子ごとの場合、値の順に並べる</td></tr>
+<tr><td><a href="04-4.html">4.4 節</a></td><td><code><span class="checked">minorType</span></code></td><td class="num"><span class="checked">19</span></td><td>構成子 1 つぶんの場合の型を作り、帰納法の仮定を足す</td></tr>
+<tr><td><a href="04-5.html">4.5 節</a></td><td>なし</td><td class="num"></td><td><code>minorType</code> の中の変数の番号を、<code>succ</code> の場合で 1 つずつ読む</td></tr>
+<tr><td><a href="04-6.html">4.6 節</a></td><td><code><span class="checked">iotaStep</span></code></td><td class="num"><span class="checked">42</span></td><td>ι 簡約の 1 歩。再帰子に渡された値がどの構成子で作られたかを見て、その場合を選ぶ。帰納法の仮定には、再帰子をもう一度呼ぶ項を入れる</td></tr>
+<tr><td><a href="04-7.html">4.7 節</a></td><td><code><span class="checked">instArgs</span></code></td><td class="num"><span class="checked">5</span></td><td>構成子が受け取るものの型に、実際に渡された値を入れる。帰納法の仮定が関数になるときに使う</td></tr>
+</tbody></table></div>
+</figure>
+
+<p><code>classify</code> は、<span class="checked">addInd、minorType、iotaStep</span> から呼ばれます。検査だけでなく、受け取るもののどれに帰納法の仮定を付けるかを決めるのにも使うからです。前の章からある関数のうち、<code>infer</code> と <code>whnf</code> にも手を入れました。<code>infer</code> は、名前が再帰子を指していたら、<code><span class="checked">recType</span></code> が作った型を返します。<code>whnf</code> は、再帰子に値が渡っていたら、<code><span class="checked">iotaStep</span></code> を呼びます。</p>
+
+<h2>テストが確かめていること</h2>
+
+<p>テストは全部で <span class="checked">9</span> 本です。どのテストも、同じ <span class="checked">5</span> つの宣言から始まります。<span class="checked">Nat、Unit、Empty、LEq、add</span> です。<code>LEq</code> はライプニッツの等しさ（<span class="secref" title="まだ清書していない所">3 章</span>）、<code>add</code> は再帰子で書いた足し算です。</p>
+
+<p>合格させるテストは <span class="checked">5</span> 本です（<a href="#tbl-pos">表 4.16</a>）。2 本めの名前にある「大きな除去」は、<a href="04-3.html">4.3 節</a>で強い除去と呼んだものです。テストの名前では「大きな除去」になっています。</p>
+
+<figure class="tbl" id="tbl-pos">
+<figcaption><b class="no">表 4.16</b>合格させるテストと、確かめていること</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>テスト</th><th>確かめていること</th><th>節</th></tr></thead>
+<tbody>
+<tr><td><span class="checked">2 + 2 = 4 を計算で</span></td><td>再帰子で書いた足し算が、ι 簡約で計算できる。<code>add 2 2</code> と 4 は、計算すると<span class="checked">同じ</span>になる</td><td><a href="04-6.html">4.6 節</a></td></tr>
+<tr><td><span class="checked">0 ≠ 1 を大きな除去で</span></td><td>動機が型を返す再帰子が使える。<code>IsZero 0</code> は <code><span class="checked">Unit</span></code>、<code>IsZero 1</code> は <code><span class="checked">Empty</span></code> になる。これを使うと、0 = 1 の証明から <code>Empty</code> の値を作る関数が書ける</td><td><a href="04-3.html">4.3 節</a></td></tr>
+<tr><td><span class="checked">0 + n = n を帰納法で</span></td><td>再帰子が帰納法として使える。n が変数だと、<code>add 0 n</code> の計算は<span class="checked">進まない</span>。そこで、<code>zero</code> の場合と <code>succ</code> の場合の証明を、再帰子に渡す</td><td><a href="04-4.html">4.4 節</a>、<a href="04-5.html">4.5 節</a></td></tr>
+<tr><td><span class="checked">Bool の否定</span></td><td>何も受け取らない構成子だけの型でも、再帰子が場合分けとして働く。<code>not tt</code> は <code><span class="checked">ff</span></code> になる</td><td><a href="04-3.html">4.3 節</a></td></tr>
+<tr><td><span class="checked">無限に枝分かれする木</span></td><td>構成子が関数を受け取る型でも、ι 簡約が進む。構成子は <code>node : <span class="checked">(Nat → Tree) → Tree</span></code>。どの枝も <code>leaf</code> である木の <code>size</code> は <span class="checked">1</span> になる</td><td><a href="04-7.html">4.7 節</a></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>落とさせるテストは <span class="checked">4</span> 本です（<a href="#tbl-neg">表 4.17</a>）。壊していない版は、<span class="checked">4 本とも拒みます</span>。</p>
+
+<figure class="tbl" id="tbl-neg">
+<figcaption><b class="no">表 4.17</b>落とさせるテストと、確かめていること。かぎかっこの中は、壊していない版が拒むときの文</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>テスト</th><th>渡すもの</th><th>確かめていること</th><th>節</th></tr></thead>
+<tbody>
+<tr><td><span class="checked">正でない帰納型から矛盾</span></td><td>型 <code>Bad</code> の宣言。構成子は <code><span class="checked">mk : (Bad → Empty) → Bad</span></code>。通ると、続く宣言で <code>Empty</code> の値 <code>boom</code> ができる</td><td>厳密正値性の検査が拒む。<span class="reject">「<span class="checked">mk の引数に Bad が正でない位置に出る</span>」</span></td><td><a href="04-2.html">4.2 節</a></td></tr>
+<tr><td><span class="checked">宇宙に収まらない構成子</span></td><td><code>Type 0</code> に置いた型 <code>Big</code> の宣言。構成子は <code><span class="checked">mk : Type 0 → Big</span></code></td><td>宇宙の検査が拒む。<span class="reject">「<span class="checked">mk の引数が Type 0 に収まらない</span>」</span></td><td><a href="04-1.html">4.1 節</a></td></tr>
+<tr><td><span class="checked">結果が別の型の構成子</span></td><td>型 <code>W</code> の宣言。構成子は <code><span class="checked">mk : Nat</span></code></td><td>結果の型の検査が拒む。<span class="reject">「<span class="checked">mk の結果が W でない</span>」</span></td><td><a href="04-1.html">4.1 節</a></td></tr>
+<tr><td><span class="checked">2 + 2 = 5</span></td><td><code>add 2 2</code> と 5 が等しい、という定理 <code>wrong</code>。証明の項は、合格させるテストの 1 本めと<span class="checked">同じ形</span></td><td>計算しても同じにならない 2 つを、等しいとは認めない。<span class="reject">「<span class="checked">wrong の値の型が合わない</span>」</span></td><td><a href="04-6.html">4.6 節</a></td></tr>
+</tbody></table></div>
+</figure>
+
+<h2>壊した版とテスト</h2>
+
+<p>検査器を 1 か所だけ壊した版を <span class="checked">6</span> つ作り、それぞれで <span class="checked">9</span> 本のテストを全部動かしました（<a href="#tbl-mut">表 4.18</a>）。</p>
+
+<figure class="tbl" id="tbl-mut">
+<figcaption><b class="no">表 4.18</b>壊した版ごとの、テストの結果</figcaption>
+<div class="scroll"><table>
+<thead><tr><th>版</th><th>壊した所</th><th>合格させるテストで落ちた</th><th>落とさせるテストで通った</th><th>節</th></tr></thead>
+<tbody>
+<tr><td><code><span class="checked">correct</span></code></td><td>なし</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td></td></tr>
+<tr><td><code><span class="checked">noPositivity</span></code></td><td>厳密正値性を見ない</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">1</span> 本。<span class="checked">「正でない帰納型から矛盾」</span></td><td><a href="04-2.html">4.2 節</a></td></tr>
+<tr><td><code><span class="checked">noUnivCheck</span></code></td><td>構成子の宇宙を見ない</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">1</span> 本。<span class="checked">「宇宙に収まらない構成子」</span></td><td><a href="04-1.html">4.1 節</a></td></tr>
+<tr><td><code><span class="checked">noCodomainCheck</span></code></td><td>構成子の結果の型を見ない</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">1</span> 本。<span class="checked">「結果が別の型の構成子」</span></td><td><a href="04-1.html">4.1 節</a></td></tr>
+<tr><td><code><span class="checked">noIota</span></code></td><td>ι 簡約をしない</td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><a href="04-6.html">4.6 節</a></td></tr>
+<tr><td><code><span class="checked">iotaWrongMinor</span></code></td><td>ι 簡約で、場合を逆の順に選ぶ</td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><a href="04-6.html">4.6 節</a></td></tr>
+<tr><td><code><span class="checked">iotaNoIH</span></code></td><td>帰納法の仮定の所に、再帰子を呼んだ項でなく、構成子に渡してあった値そのものを入れる</td><td class="num"><span class="checked">3</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><a href="04-6.html">4.6 節</a>、<a href="04-7.html">4.7 節</a></td></tr>
+</tbody></table></div>
+</figure>
+
+<p>壊した版は、<span class="checked">6 つとも、どれかのテストで捕まりました</span>。ただし、捕まえたテストの種類は、版によって分かれています。構成子の検査を外した <span class="checked">3</span> つの版では、合格させるテストは 1 本も落ちません。捕まえたのは、落とさせるテストだけです。しかも、3 つの版は、<span class="checked">それぞれ別の 1 本</span>にしか掛かっていません。計算を壊した <span class="checked">3</span> つの版では逆に、落とさせるテストは <span class="checked">4</span> 本とも拒まれたままで、合格させるテストだけが落ちました。両方の種類で捕まった版は <span class="checked">0</span> 個です。</p>
+
+<p>テストがどちらか 1 種類だけだったら、<span class="checked">6</span> つのうち <span class="checked">3</span> つを見逃していました。合格させるテストだけなら、<span class="checked">noPositivity、noUnivCheck、noCodomainCheck</span> に気づけません。検査を外した版は、通るものが増えるだけなので、通るべきものをいくら並べても見えません。落とさせるテストだけなら、<span class="checked">noIota、iotaWrongMinor、iotaNoIH</span> に気づけません。この 3 つは、正しい定理を通さなくなったことで見つかりました。合格させるテストと落とさせるテストを両方持つ理由（<span class="secref" title="まだ清書していない所">1 章</span>）が、この章でも数に出ています。</p>
+
+<p><code>iotaNoIH</code> だけは、落ちたのが <span class="checked">3</span> 本です。通ったのは、<span class="checked">「0 ≠ 1 を大きな除去で」、「Bool の否定」</span>です。<code>Bool</code> の構成子は何も受け取らないので、帰納法の仮定そのものがありません。<code>IsZero</code> は、<code>succ</code> の場合の答えに帰納法の仮定を<span class="checked">使いません</span>。</p>
+
+<p>これらのテストにも、穴が残っています。1 つは、偽の等式です。<code>iotaNoIH</code> は、<code>add 2 2</code> と 2 が等しいという定理を<span class="checked">通します</span>（<a href="04-6.html">4.6 節</a>）。落とさせるテストで試している偽の等式は<span class="checked">「2 + 2 = 5」</span>だけで、これはどの版でも拒まれたままでした。もう 1 つは、表に無い誤りです。<a href="04-5.html">4.5 節</a>では、<code>minorType</code> の 1 行を差し替えて、誤りの版を <span class="checked">2</span> つ作りました。番号を取り違えた版と、構成子を付け忘れた版です。どちらも、<span class="checked">9</span> 本のうち<span class="checked">「0 + n = n を帰納法で」</span>の <span class="checked">1</span> 本だけが捕まえました。構成子を付け忘れた版は、偽の命題 <code>Empty</code> の証明を<span class="checked">通します</span>。それでも、落とさせるテストで通ってしまったものは <span class="checked">0</span> 本です。落とさせるテストの中に、この偽の証明に当たるものが無いからです。</p>
+
+<p>Lean 版の <code>Ind.lean</code> を Lean <span class="checked">4.36.0</span> で動かしても、版ごとの結果は Python 版と<span class="checked">同じ</span>です。</p>
+
+<h2>元の記録</h2>
+
+<p>この章は、検査器を作りながら付けた記録を、読み物の形に書き直したものです。元の記録は、<a href="https://scrapbox.io/etude-verification/mini-lean%C2%A74_%E5%B8%B0%E7%B4%8D%E5%9E%8B">この章の元になった公開のノート</a>で読めます。</p>
+
+<h2>次の章で変わること</h2>
+
+<p><span class="secref" title="まだ清書していない所">5 章</span>では、命題のための宇宙 <code>Prop</code> を <code>Type 0</code> の下に足し、命題と、数のようなデータを、宇宙で分けます。それに合わせて、<code>Type 0</code> を表す値は <code>Sort(0)</code> から <code><span class="checked">Sort(1)</span></code> にずれ、<code>Prop</code> に置いた帰納型の再帰子には、動機が返せる型の宇宙に<span class="checked">制限が付きます</span>。</p>
+
+</article>
+<nav class="pager" aria-label="前後の節">
+  <a href="04-7.html">前: 4.7 木の ι 簡約</a>
+  <span></span>
+</nav>
+</main>
+<script src="book.js"></script>
+</body>
+</html>
