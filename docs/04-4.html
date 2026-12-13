@@ -52,7 +52,7 @@
 
 <p>「帰納法の仮定」という名前は、動機を命題にしたときの読み方から来ています。型を命題、値をその証明と読むのでした（<span class="secref" title="まだ清書していない所">1 章</span>）。動機を、数についての命題にすると、succ の場合は、<code>k</code> で成り立つことの証明を受け取って、<code>succ k</code> で成り立つことの証明を返す関数になります。数学的帰納法では、「k で成り立つと仮定して、k + 1 でも成り立つことを示す」と言います。その仮定に当たるのが、この引数です。</p>
 
-<p>実際の証明を 1 つ読みます。4 章のテストの「<span class="checked">0 + n = n を帰納法で</span>」です。示す主張は <code><span class="checked">(n : Nat) → LEq Nat (add zero n) n</span></code> です。数は数字でも書きます。<code>zero</code> が 0、<code>succ k</code> が k + 1 です。<code>LEq Nat a b</code> は「a と b は等しい」を表す型で、中身は <code><span class="checked">(P : Nat → Type 0) → P a → P b</span></code> でした（<a href="04-3.html">4.3 節</a>）。どんな性質 <code>P</code> についても、<code>P a</code> の値を <code>P b</code> の値に変えられる、という型です。</p>
+<p>証明を 1 つ読みます。4 章のテスト「<span class="checked">0 + n = n を帰納法で</span>」の定理 <code><span class="checked">zero_add</span></code> です。示す主張は <code><span class="checked">(n : Nat) → LEq Nat (add zero n) n</span></code> です。数は数字でも書きます。<code>zero</code> が 0、<code>succ k</code> が k + 1 です。<code>LEq Nat a b</code> は「a と b は等しい」を表す型で、中身は <code><span class="checked">(P : Nat → Type 0) → P a → P b</span></code> でした（<a href="04-3.html">4.3 節</a>）。どんな性質 <code>P</code> についても、<code>P a</code> の値を <code>P b</code> の値に変えられる、という型です。</p>
 
 <p><code>add</code> は再帰子で書いた足し算で、定義は<a href="04-6.html">4.6 節</a>で読みます。<code>nat_rec</code> で書けば、こうです。</p>
 <pre class="lit">def add(x, y):

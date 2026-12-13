@@ -38,11 +38,11 @@
 </tbody></table></div>
 </figure>
 
-<p>3 行めのテストの名前にある「大きな除去」は、<a href="04-3.html">4.3 節</a>で強い除去と呼んだものです。テストの名前では「大きな除去」になっています。</p>
+<p>3 行めのテストの名前の「大きな除去」は、<a href="04-3.html">4.3 節</a>の強い除去のことです。</p>
 
 <h2>足したもの</h2>
 
-<p>この章で新しく書いた関数は <span class="checked">18</span> 個です。そのうち、コードの図にして読んだものが <span class="checked">6</span> つで、合わせて <span class="checked">105</span> 行です（<a href="#tbl-added">表 4.20</a>）。残りの <span class="checked">12</span> 個は、項を分けたり重ねたり、環境から宣言を引いたりする、短い補助の関数です。<span class="checked">getD、unpi、piAll、lamAll、spine、vars_、mentions、isConst、ctorsOf、ctorType、recInfo、addItem</span> です。<code>ap</code> は、3 章からある関数です。行数は、<code>ind.py</code> で数えました。</p>
+<p>この章で新しく書いた関数は <span class="checked">18</span> 個です。そのうち、コードの図にして読んだものが <span class="checked">6</span> つで、合わせて <span class="checked">105</span> 行です（<a href="#tbl-added">表 4.20</a>）。残りの <span class="checked">12</span> 個は、項を分けたり重ねたり、環境から宣言を引いたりする、短い補助の関数です。<span class="checked">getD、unpi、piAll、lamAll、spine、vars_、mentions、isConst、ctorsOf、ctorType、recInfo、addItem</span> です。<code>addItem</code> は、<span class="checked">帰納型の宣言を <code>addInd</code> に、ほかを 3 章の <code>addDecl</code> に渡します</span>。<code>ap</code> は、3 章からある関数です。行数は、<code>ind.py</code> で数えました。</p>
 
 <figure class="tbl" id="tbl-added">
 <figcaption><b class="no">表 4.20</b>この章で足した関数のうち、コードの図にして読んだもの</figcaption>
@@ -55,7 +55,7 @@
 <tr><td><a href="04-4.html">4.4 節</a></td><td><code><span class="checked">minorType</span></code></td><td class="num"><span class="checked">19</span></td><td>構成子 1 つぶんの場合の型を作り、帰納法の仮定を足す</td></tr>
 <tr><td><a href="04-5.html">4.5 節</a></td><td>なし</td><td class="num"></td><td><code>minorType</code> の中の変数の番号を、<code>succ</code> の場合で 1 つずつ読む</td></tr>
 <tr><td><a href="04-6.html">4.6 節</a></td><td><code><span class="checked">iotaStep</span></code></td><td class="num"><span class="checked">42</span></td><td>ι 簡約の 1 歩。再帰子に渡された値がどの構成子で作られたかを見て、その場合を選ぶ。帰納法の仮定には、再帰子をもう一度呼ぶ項を入れる</td></tr>
-<tr><td><a href="04-7.html">4.7 節</a></td><td><code><span class="checked">instArgs</span></code></td><td class="num"><span class="checked">5</span></td><td>構成子が受け取るものの型に、前に渡された値を入れる。帰納法の仮定が関数になるときに使う</td></tr>
+<tr><td><a href="04-7.html">4.7 節</a></td><td><code><span class="checked">instArgs</span></code></td><td class="num"><span class="checked">5</span></td><td>構成子が受け取るものの型に、前に渡された値を入れる。その型が前に受け取ったものを使うときに働き、この章のテストの型では<span class="checked">何もしない</span></td></tr>
 </tbody></table></div>
 </figure>
 
@@ -94,7 +94,7 @@
 
 <h2>壊した版とテスト</h2>
 
-<p>検査器を 1 か所だけ壊した版が、<code>ind.py</code> に <span class="checked">6</span> つ用意してあります。それぞれで、<span class="checked">9</span> 本のテストを全部動かしました（<a href="#tbl-mut">表 4.23</a>）。</p>
+<p>検査器を 1 か所だけ壊した版が、<code>ind.py</code> に <span class="checked">6</span> つ用意してあります。それぞれで、<span class="checked">9</span> 本のテストを動かしました（<a href="#tbl-mut">表 4.23</a>）。</p>
 
 <figure class="tbl" id="tbl-mut">
 <figcaption><b class="no">表 4.23</b>壊した版ごとの、テストの結果</figcaption>
@@ -119,7 +119,7 @@
 
 <h2>手で作った版</h2>
 
-<p>節の中では、<code>ind.py</code> には無い壊し方も試しました。関数を手で書き換えた版で、<span class="checked"><a href="04-3.html">4.3 節</a>、<a href="04-4.html">4.4 節</a>、<a href="04-5.html">4.5 節</a>、<a href="04-7.html">4.7 節</a></span>に、合わせて <span class="checked">8</span> つあります（<a href="#tbl-hand">表 4.24</a>）。右端の列は、節で作った偽の証明 <span class="checked">3</span> つを、その版に渡した結果です。3 つは、<a href="04-3.html">4.3 節</a>の <code>boom</code>、<a href="04-5.html">4.5 節</a>の <code>boom</code>、<a href="04-7.html">4.7 節</a>の囲みの定理です。どれも <code>Empty</code> の値を作る定理で、壊していない版は拒みます。</p>
+<p>節の中では、<code>ind.py</code> には無い壊し方も試しました。関数を手で書き換えた版で、<span class="checked"><a href="04-3.html">4.3 節</a>、<a href="04-4.html">4.4 節</a>、<a href="04-5.html">4.5 節</a>、<a href="04-7.html">4.7 節</a></span>に、合わせて <span class="checked">8</span> つあります（<a href="#tbl-hand">表 4.24</a>）。右端の列は、節で作った偽の証明 <span class="checked">3</span> つを、その版に渡した結果です。3 つは、<a href="04-3.html">4.3 節</a>の <code>boom</code>、<a href="04-5.html">4.5 節</a>の <code>boom</code>、<a href="04-7.html">4.7 節</a>の <code><span class="checked">empty_noshift</span></code> です。どれも <code>Empty</code> の値を作る定理で、壊していない版は拒みます。</p>
 
 <figure class="tbl" id="tbl-hand">
 <figcaption><b class="no">表 4.24</b>手で作った版と、テストの結果</figcaption>
@@ -131,7 +131,7 @@
 <tr><td><span class="checked"><a href="04-5.html">4.5 節</a></span></td><td><code>minorType</code> が、答えの型で番号を取り違える</td><td class="num"><span class="checked">1</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
 <tr><td><span class="checked"><a href="04-5.html">4.5 節</a></span></td><td><code>minorType</code> が、答えの型で構成子を付け忘れる</td><td class="num"><span class="checked">1</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="reject"><span class="checked"><a href="04-5.html">4.5 節</a>の <code>boom</code> を通す</span></td></tr>
 <tr><td><span class="checked"><a href="04-5.html">4.5 節</a></span></td><td><code>minorType</code> が、仮定の型で番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
-<tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>iotaStep</code> が、仮定に入れる動機と場合の番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="reject"><span class="checked"><a href="04-7.html">4.7 節</a>の定理を通す</span></td></tr>
+<tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>iotaStep</code> が、仮定に入れる動機と場合の番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="reject"><span class="checked"><a href="04-7.html">4.7 節</a>の <code>empty_noshift</code> を通す</span></td></tr>
 <tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>iotaStep</code> が、仮定に入れる枝の関数の番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
 <tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>instArgs</code> が、何もしない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
 </tbody></table></div>

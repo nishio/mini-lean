@@ -47,7 +47,7 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p>動かす前に、型だけを読みます。Python は型を検査しませんが、コメントの約束を信じれば、式ごとに「何の型の値か」を追えます。</p>
 <ol>
-<li><code>g</code> は、<code>Bad</code> の値を受け取って <code>Empty</code> の値を返す関数です。これが、<code>Bad</code> に包むものの約束です。</li>
+<li><code>Bad</code> は、関数 <code>g</code> を受け取り、包んで <code>Bad</code> の値にします。<code>g</code> は、<code>Bad</code> の値を受け取って <code>Empty</code> の値を返す関数、という約束です。</li>
 <li><code>f</code> は、受け取った値から <code>g</code> を取り出し、<code>g(Bad(g))</code> を返します。<code>Bad(g)</code> は <code>Bad</code> の値なので、<code>g</code> に渡せます。返るのは <code>Empty</code> の値です。だから <code>f</code> は、<code>Bad</code> の値を受け取って <code>Empty</code> の値を返す関数です。</li>
 <li><code>f</code> は 1 の約束どおりの関数なので、包めます。<code>Bad(f)</code> は <code>Bad</code> の値です。</li>
 <li><code>Bad(f)</code> は <code>Bad</code> の値なので、<code>f</code> に渡せます。<code>f(Bad(f))</code> は <code>Empty</code> の値です。</li>
@@ -56,21 +56,21 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p>動かすと、こうなります。<code>f(Bad(f))</code> は、まず、包まれている関数を取り出します。取り出される <code>g</code> は <code>f</code> です。次に <code>g(Bad(g))</code> を呼びます。これは <code>f(Bad(f))</code> で、最初と同じ呼び出しです。同じことが終わらずに続き、Python <span class="checked">3.14.4</span> は <code><span class="checked">RecursionError</span></code> で止めました。<code>Empty</code> の値は、いつまでも返ってきません。なお、<code>Bad(g)</code> は受け取った <code>b</code> と同じ値で、<code>g(b)</code> と書いても<span class="checked">同じように止まります</span>。後で見る mini-lean の書き方に合わせました。</p>
 
-<p>Python なら、動かせば分かります。型検査器は、式を動かして値が返るかを確かめる道具ではありません。式の形から、型の決まりで型を求めます。上の 1 から 4 と同じ読み方です。だから、<code>Bad</code> の宣言を受け付けてしまえば、<code>f(Bad(f))</code> に当たる式に <code>Empty</code> の型を付けます。偽の命題に証明が付く、ということです。そこで検査器は、値を作る式の所ではなく、型を宣言する所で止めます。<code>Bad</code> のような宣言を、初めから受け付けません。実際に通させてみるのは、コードの後です。</p>
+<p>Python なら、動かせば分かります。型検査器は、式を動かして値が返るかを確かめる道具ではありません。式の形から、型の決まりで型を求めます。上の 1 から 4 と同じ読み方です。だから、<code>Bad</code> の宣言を受け付けてしまえば、<code>f(Bad(f))</code> に当たる式に <code>Empty</code> の型を付けます。偽の命題に証明が付く、ということです。そこで検査器は、値を作る式の所ではなく、型を宣言する所で止めます。<code>Bad</code> のような宣言を、初めから受け付けません。通させてみるのは、コードの後です。</p>
 
 <h2>「正」は、プラスとマイナスの正</h2>
 
-<p>検査器が拒むときの文は、「正でない位置」と言っています。この「正」は、正しいの正ではなく、プラスとマイナスの正です。英語の positive に当たります。ここで読むのは、この言葉の由来です。検査器が、符号を数えるわけではありません。</p>
+<p>検査器が拒むときの文は、「正でない位置」と言っています。この「正」は、正しいの正ではなく、プラスとマイナスの正です。英語の positive に当たります。符号は、言葉の由来です。検査器の文の「正」は、プラスより狭い「厳密に正」の意味で使います。</p>
 
 <p>符号は、関数から見た向きを表します。矢印 <code>A → B</code> の右の <code>B</code> は、関数が値を返す側で、プラスです。左の <code>A</code> は、関数が値を受け取る側で、マイナスです。矢印が入れ子のときは、型の外側から目当ての所まで降りていき、矢印の左へ進むたびに符号を入れ替えます。たとえば <code>(X → Y) → Z</code> の <code>X</code> は、左へ 2 回進んだ所にあり、プラスに戻ります。受け取った関数を呼ぶには、こちらから <code>X</code> の値を渡すことになるからです。</p>
 
-<p>この数え方を、構成子が受け取るものの型 1 つに当てます。見るのは、宣言している型が出る所です。<code>succ</code> が受け取るものの型は <code>Nat</code> で、矢印がありません。左へ進んだのは <span class="checked">0</span> 回で、プラスです。<code>mk</code> が受け取るものの型 <code>Bad → Empty</code> では、<code>Bad</code> は矢印の左にあります。左へ進んだのは <span class="checked">1</span> 回で、マイナスです。これが「正でない位置」です。構成子の型の全体 <code>(Bad → Empty) → Bad</code> で数えるのではありません。</p>
+<p>この数え方を、構成子が受け取るものの型 1 つに当て、宣言している型が出る所を見ます。<code>succ</code> が受け取るものの型は <code>Nat</code> で、矢印がありません。左へ進んだのは <span class="checked">0</span> 回で、プラスです。<code>mk</code> が受け取るものの型 <code>Bad → Empty</code> では、<code>Bad</code> は矢印の左にあります。左へ進んだのは <span class="checked">1</span> 回で、マイナスです。これが「正でない位置」です。構成子の型の全体 <code>(Bad → Empty) → Bad</code> で数えるのではありません。</p>
 
 <p>検査器の決まりは、「宣言している型に着くまでに、矢印の左へ 1 度も進まないこと」です。符号がプラスであることより、少し狭い決まりです。左へ 2 回進んだ所はプラスですが、これも拒みます。「厳密」は、この狭さを指す言葉です。2 回進む例は、節の終わりの囲みで見ます。</p>
 
 <h2>受け取るものの型を 4 種類に分ける</h2>
 
-<p>検査器は、回数を数える代わりに、通す形を先に 3 つ決めておきます。どれにも当てはまらないものが、拒む形です。合わせて 4 種類になります（<a href="#tbl-kinds">表 4.5</a>）。3 つめの形の例として、木の型 <code>Tree</code> を用意します。</p>
+<p>検査器は、回数を数える代わりに、通す形を先に 3 つ決めておきます。どれにも当てはまらないものが拒む形で、合わせて 4 種類です（<a href="#tbl-kinds">表 4.5</a>）。3 つめの形の例として、木の型 <code>Tree</code> を用意します。</p>
 <pre class="lit">IndDecl(&quot;Tree&quot;, 0, [(&quot;leaf&quot;, c(&quot;Tree&quot;)),
                     (&quot;node&quot;, arr(arr(N, c(&quot;Tree&quot;)), c(&quot;Tree&quot;)))])</pre>
 <p><code>leaf</code> は葉です。<code>node</code> は、「自然数を受け取って木を返す関数」を 1 つ受け取ります。0 番めの枝、1 番めの枝、と自然数ごとに枝を 1 本ずつ持つ節です。この宣言は<span class="checked">通ります</span>。木は<a href="04-7.html">4.7 節</a>で使います。</p>
@@ -157,9 +157,9 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p>上の 4 つの手順が、そのまま並んでいます。返す型の <code>ArgKind</code> は、4 つの種類を並べた Enum です。</p>
 
-<p>276 行が手順 1 です。<code>mentions(I, a)</code> は、項 <code>a</code> の中を端までたどり、名前が <code>I</code> の <code>Const</code> が 1 つでもあれば真を返す関数です。278 行が手順 2 です。<code>unpi</code> は、<a href="04-1.html">4.1 節</a>で構成子の型を分けるのに使いました。ここでは、もう 1 つ内側で使っています。分けているのは、構成子が受け取るものの型 <code>a</code> です。</p>
+<p>276 行が手順 1 です。<code>mentions(I, a)</code> は、項 <code>a</code> の中を端までたどり、名前が <code>I</code> の <code>Const</code> が 1 つでもあれば真を返す関数です。278 行が手順 2 です。<code>unpi</code> は、<a href="04-1.html">4.1 節</a>で構成子の型を分けるのに使いました。ここでは、もう 1 つ内側の、構成子が受け取るものの型 <code>a</code> を分けています。</p>
 
-<p>279 行が手順 3 の条件です。<code>isConst(I, r)</code> は、<code>r</code> が名前 <code>I</code> の <code>Const</code> そのものかを見ます。<code>all(…)</code> は、<code>bs</code> のどれにも <code>I</code> が出ないことを確かめています。次の行の <code>not bs</code> は、並びが空のときに真です。最後の行が手順 4 です。ここまでに <code>return</code> しなかったものは、全部 bad になります。</p>
+<p>279 行が手順 3 の条件です。<code>isConst(I, r)</code> は、<code>r</code> が名前 <code>I</code> の <code>Const</code> そのものかを見ます。<code>all(…)</code> は、<code>bs</code> のどれにも <code>I</code> が出ないことを確かめています。次の行の <code>not bs</code> は、並びが空のときに真です。最後の行が手順 4 で、ここまでに <code>return</code> しなかったものは全部 bad です。</p>
 
 <p>この関数を呼んで拒むのは、<code>addInd</code> の中の次の行です（<a href="#code-addind-pos">コード 4.3</a>）。</p>
 
@@ -169,7 +169,7 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <h2>テストの宣言の書き方</h2>
 
-<p>検査を外すと何が通るかは、<code>ind.py</code> のテストの宣言を、そのまま使って見ます。テストの所では、宣言を短い書き方で作っています（<a href="#tbl-test">表 4.6</a>）。<a href="04-1.html">4.1 節</a>では <code>IndDecl(…)</code> や <code>Decl(…)</code> をじかに書きました。テストから引くコードは、この節から後も、短い書き方のまま載せます。</p>
+<p>検査を外すと何が通るかは、<code>ind.py</code> のテストの宣言を、そのまま使って見ます。テストの所では、宣言を短い書き方で作っています（<a href="#tbl-test">表 4.6</a>）。<a href="04-1.html">4.1 節</a>では <code>IndDecl(…)</code> や <code>Decl(…)</code> をじかに書きました。テストから引いたコードは短い書き方のまま載せます。この本で新しく書いた宣言は、<code>Decl(…)</code> の形でじかに書くこともあります。</p>
 
 <figure class="tbl" id="tbl-test">
 <figcaption><b class="no">表 4.6</b>ind.py のテストで使う短い書き方</figcaption>
@@ -179,17 +179,17 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 <tr><td><code>mkInd(名前, 構成子の並び)</code></td><td><code>IndDecl(名前, 0, 構成子の並び)</code>。<code>Type 0</code> に置く帰納型の宣言</td></tr>
 <tr><td><code>mkDef(名前, 型, 値)</code></td><td><code>Decl(名前, Kind.defn, 型, 値)</code>。定義の宣言</td></tr>
 <tr><td><code>mkThm(名前, 型, 値)</code></td><td><code>Decl(名前, Kind.thm, 型, 値)</code>。定理の宣言</td></tr>
-<tr><td><code>ap(h, [x, y, z])</code></td><td><code>App(App(App(h, x), y), z)</code>。<code>h</code> に <code>x</code>、<code>y</code>、<code>z</code> を順に渡した項</td></tr>
+<tr><td><code>ap(h, [x, y, z])</code></td><td><code>App(App(App(h, x), y), z)</code>。<code>h</code> に <code>x</code>、<code>y</code>、<code>z</code> を順に渡した項。<span class="checked">3 章からある関数</span></td></tr>
 <tr><td><code>prelude</code></td><td>どのテストも初めに置く、<span class="checked">5</span> つの宣言の並び。<span class="checked">Nat、Unit、Empty、LEq、add</span></td></tr>
 <tr><td>コメントの <code>λ g, …</code></td><td><code>g</code> を受け取る関数。受け取ったものを使わないときは <code>λ _, …</code>。本物の Lean は、<span class="checked"><code>fun g => …</code>、<code>fun x => …</code> と表示する</span></td></tr>
 </tbody></table></div>
 </figure>
 
-<p><code>prelude</code> の <code>Nat</code>、<code>Unit</code>、<code>Empty</code> は、<a href="04-1.html">4.1 節</a>の帰納型です。<code>LEq</code> は<span class="secref" title="まだ清書していない所">3 章</span>の等しさ、<code>add</code> は再帰子で書いた足し算で、この 2 つは定義です。テストは、宣言の並びを前から順に検査器に渡します。1 つでも拒まれたら、そこで止まります。</p>
+<p><code>prelude</code> の <code>Nat</code>、<code>Unit</code>、<code>Empty</code> は、<a href="04-1.html">4.1 節</a>の帰納型です。<code>LEq</code> は<span class="secref" title="まだ清書していない所">3 章</span>の等しさ、<code>add</code> は再帰子で書いた足し算で、この 2 つは定義です。テストは、宣言の並びを前から順に検査器に渡し、1 つでも拒まれたら、そこで止まります。</p>
 
 <aside class="box break">
 <h3>厳密正値性を見ない版は、公理なしで Empty の値を通す</h3>
-<p>検査を外した版 <code>noPositivity</code> に、Python で書いたのと同じ組み立てを渡します。落とさせるテスト「正でない帰納型から矛盾」が、その組み立てです。<code>prelude</code> の後ろに、3 つの宣言を足しています。</p>
+<p>検査を外した版 <code>noPositivity</code> に、Python で書いたのと同じ組み立てを渡します。落とさせるテスト「正でない帰納型から矛盾」が、その組み立てで、<code>prelude</code> の後ろに 3 つの宣言を足しています。</p>
 <pre class="lit">    (&quot;正でない帰納型から矛盾&quot;, prelude + [
         mkInd(&quot;Bad&quot;, [(&quot;mk&quot;, arr(arr(c(&quot;Bad&quot;), c(&quot;Empty&quot;)), c(&quot;Bad&quot;)))]),
         # f b := Bad.rec (λ _, Empty) (λ g, g (mk g)) b
@@ -200,7 +200,7 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p>1 つめは、この節の初めの <code>Bad</code> です。2 つめの <code>f</code> が、Python の <code>def f</code> に当たります。型は <code>Bad → Empty</code> です。値は <code>Lam(c("Bad"), …)</code> で、<code>Bad</code> の値を 1 つ受け取る関数です。その中身は、<code>Bad.rec</code> に 3 つのものを渡した項です。<code>Bad.rec</code> は、<code>Bad</code> を宣言したときに検査器が自動で足した再帰子でした（<a href="04-1.html">4.1 節</a>）。<code>Const("Bad.rec", 0)</code> は、<code>c("Bad.rec")</code> と同じ項です。</p>
 
-<p>再帰子は、ここでは Python の <code>match</code> 文の役をします。「<code>mk g</code> から中の <code>g</code> を取り出して、<code>mk</code> のときの答えに渡す道具」と読めば足ります。再帰子に渡すのは、答えの型を決める関数、構成子ごとの答え、答えを作りたい値です。<code>Bad</code> の構成子は 1 つなので、合わせて 3 つになります。答えの型を先に渡す理由と、再帰子の型と計算の決まりは、<a href="04-3.html">4.3 節</a>から扱います。</p>
+<p>再帰子は、ここでは Python の <code>match</code> 文の役をします。「<code>mk g</code> から中の <code>g</code> を取り出して、<code>mk</code> のときの答えに渡す道具」と読めば足ります。再帰子に渡すのは、答えの型を決める関数、構成子ごとの答え、答えを作りたい値です。<code>Bad</code> の構成子は 1 つなので、合わせて 3 つです。答えの型を先に渡す理由と、再帰子の型と計算の決まりは、<a href="04-3.html">4.3 節</a>から扱います。</p>
 <ol>
 <li><code>Lam(c("Bad"), c("Empty"))</code> は、答えの型を決める関数です。どの値についても、答えの型は <code>Empty</code> だと言っています。コメントでは <code>λ _, Empty</code> です。</li>
 <li><code>Lam(arr(c("Bad"), c("Empty")), App(Var(0), App(c("mk"), Var(0))))</code> は、<code>mk</code> のときの答えです。Python の <code>case Bad(g): return g(Bad(g))</code> に当たります。<code>mk g</code> の形の値から取り出した <code>g</code> を受け取り、<code>g (mk g)</code> を返します。コメントでは <code>λ g, g (mk g)</code> です。</li>
@@ -243,7 +243,7 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p>この環境にある公理は <span class="checked">0</span> 個です。外したのは、<code>Bad</code> の宣言を調べる検査 1 つだけです。<code>Bad</code> さえ通してしまえば、<code>f</code> と <code>boom</code> は、壊していない版の検査でも<span class="checked">通ります</span>。</p>
 
-<p>害は <code>boom</code> で止まりません。<code>Empty.rec</code> には、構成子ごとの答えを 1 つも渡しません。<code>Empty</code> に構成子が無いからです。答えの型を決める関数と、<code>Empty</code> の値を渡せば、どんな型の答えでも返します。落とさせるテスト「2 + 2 = 5」は、名前のとおりの命題に、計算だけの証明を付けようとするテストです。このテストは、<code>noPositivity</code> でも「<span class="checked">wrong の値の型が合わない</span>」と拒まれたままです。ところが、その命題を <code>P</code> と書くと、<code><span class="checked">Empty.rec (fun x => P) boom</span></code> は、<code>P</code> の証明として<span class="checked">通ります</span>。同じやり方で、どんな命題にも証明が付きます。</p>
+<p>害は <code>boom</code> で止まりません。<code>Empty.rec</code> には、構成子ごとの答えを 1 つも渡しません。<code>Empty</code> に構成子が無いからです。答えの型を決める関数と、<code>Empty</code> の値を渡せば、どんな型の答えでも返します。落とさせるテスト「2 + 2 = 5」は、名前のとおりの命題に、計算だけの証明を付けようとするテストです。このテストは、<code>noPositivity</code> でも「<span class="checked">wrong の値の型が合わない</span>」と拒まれたままです（<code>wrong</code> は、テストでのその定理の名前です）。ところが、その命題を <code>P</code> と書くと、<code><span class="checked">Empty.rec (fun x => P) boom</span></code> は、<code>P</code> の証明として<span class="checked">通ります</span>。同じやり方で、どんな命題にも証明が付きます。</p>
 </aside>
 
 <h2>壊した版とテスト</h2>
@@ -274,8 +274,8 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 <p>拒みます。次の宣言では、<code>mk</code> が受け取るものの型は <code><span class="checked">(Bad → Empty) → Empty</span></code> です。<code>Bad</code> に着くまでに、矢印の左へ <span class="checked">2</span> 回進みます。符号はプラスです。</p>
 <pre class="lit">IndDecl(&quot;Bad&quot;, 0, [(&quot;mk&quot;, arr(arr(arr(c(&quot;Bad&quot;), c(&quot;Empty&quot;)), c(&quot;Empty&quot;)),
                               c(&quot;Bad&quot;)))])</pre>
-<p><code>classify</code> の答えは <span class="checked">bad</span> で、検査器は「<span class="checked">mk の引数に Bad が正でない位置に出る</span>」と拒みます。受け取るものの型を分けると、<code>r</code> が <code>Empty</code> で、<code>Bad</code> そのものではないからです。本物の Lean も、<code>inductive Bad where | mk : ((Bad → Empty) → Empty) → Bad</code> を、上と<span class="checked">同じ文</span>で拒みます。どちらの文の「正」も、符号がプラスという意味ではありません。矢印の左へ 1 度も進まない、という狭い意味です。符号がプラスであることを「正」、こちらを「厳密に正」と呼び分けます。</p>
-<p>狭い方を採る理由の 1 つは、命題のための宇宙 <code>Prop</code> です。<code>Prop</code> は<span class="secref" title="まだ清書していない所">5 章</span>で足します。Vilhelm Sjöberg の解説「Why must inductive types be strictly positive?」は、<code>Prop</code> のある体系で、左へ 2 回進む形から矛盾が出ることを、例で示しています。この章の mini-lean には、<code>Prop</code> がまだありません。<code>noPositivity</code> はこの宣言も<span class="checked">通します</span>が、続けてテストの <code>f</code> を渡すと、「<span class="checked">引数の型が合わない</span>」と拒まれます。別の組み立てで <code>Empty</code> の値を作れるかは、確かめていません。決まりは初めから、本物の Lean と同じ狭い方にしてあります。</p>
+<p><code>classify</code> の答えは <span class="checked">bad</span> で、検査器は「<span class="checked">mk の引数に Bad が正でない位置に出る</span>」と拒みます。受け取るものの型を分けると、<code>r</code> が <code>Empty</code> で、<code>Bad</code> そのものではないからです。本物の Lean も、<code>inductive Bad where | mk : ((Bad → Empty) → Empty) → Bad</code> を、上と<span class="checked">同じ文</span>で拒みます。どちらの文の「正」も、符号がプラスという意味ではありません。矢印の左へ 1 度も進まない、という「厳密に正」の意味です。</p>
+<p>狭い方を採る理由の 1 つは、<span class="secref" title="まだ清書していない所">5 章</span>で足す、命題のための宇宙 <code>Prop</code> です。Vilhelm Sjöberg の解説「Why must inductive types be strictly positive?」は、<code>Prop</code> のある体系で、左へ 2 回進む形から矛盾が出ることを、例で示しています。この章の mini-lean には、<code>Prop</code> がまだありません。<code>noPositivity</code> はこの宣言も<span class="checked">通します</span>が、続けてテストの <code>f</code> を渡すと、「<span class="checked">引数の型が合わない</span>」と拒まれます。別の組み立てで <code>Empty</code> の値を作れるかは、確かめていません。決まりは初めから、本物の Lean と同じ狭い方にしてあります。</p>
 </aside>
 
 <h2>まだ受け付けない形</h2>
