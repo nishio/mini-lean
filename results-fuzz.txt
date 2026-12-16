@@ -1,5 +1,5 @@
 # 12.7: 書き出しを 1 か所ずつ壊して、連載の検査器と本物の Lean のカーネル（leanchecker）の答えを比べた（2026-12-09）
-# round0 = 直す前、round1 = elimNested・商型・Unit の 3 つを直した後、round2 = さらに型の引数の比べと再帰子の k を直した後
+# round0 = 直す前、round1 = elimNested・商型・Unit の 3 つを直した後、round2 = さらに型の引数の比べと再帰子の k を直した後、round3 = Lean Kernel Arena のテストが見つけた抜けを直した後（2026-12-16）
 # 列: 記録のファイル（どの書き出しか・乱数の種・数）、試した数、両方通す、両方拒む、連載だけ通す、本物だけ通す、どちらかが不明
 
 round0-prelude-seed2-2000.tsv	2000	42	1914	39	5	0
@@ -61,3 +61,7 @@ round1-prelude-seed4-10000.tsv	10000	236	9758	4	2	0
 round2-core-seed3-10000.tsv	10000	204	9796	0	0	0
 round2-core-seed5-10000.tsv	10000	203	9797	0	0	0
 round2-prelude-seed4-10000.tsv	10000	238	9762	0	0	0
+round3-prelude-seed2-2000.tsv	2000	47	1953	0	0	0
+round3-core-seed3-10000.tsv	10000	204	9796	0	0	0
+round3-core-seed5-10000.tsv	10000	203	9797	0	0	0
+round3-prelude-seed4-10000.tsv	10000	238	9762	0	0	0
