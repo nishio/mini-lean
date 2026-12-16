@@ -59,8 +59,9 @@ inductive Kind where
   /-- 帰納型。構成子の名前を順に、型の引数の数、添字の数、いっしょに定義する型の並び（block）、再帰子の名前。
   入れ子の補助の型なら auxOf -/
   | ind (ctors : List String) (np ni : Nat) (block : List String) (recName : String) (auxOf : Option AuxOf)
-  /-- 構成子。何番目か。入れ子の帰納型の構成子なら、inner に入れ子を補助の型に置き換えた型（再帰子を作るときに使う） -/
-  | ctor (ind : String) (idx : Nat) (inner : Option Term)
+  /-- 構成子。何番目か。入れ子の帰納型の構成子なら、inner に入れ子を補助の型に置き換えた型（再帰子を作るときに使う）。
+  フィールドの型を計算すると形が変わる構成子なら、reduced にフィールドの型を計算した形にした型（再帰するフィールドを決めるのに使う） -/
+  | ctor (ind : String) (idx : Nat) (inner : Option Term) (reduced : Option Term)
   | recur (ind : String) (large k : Bool)  -- 再帰子。large なら動機の宇宙を宇宙変数として持つ。k なら K のような簡約をする
   deriving DecidableEq, Repr
 
@@ -263,6 +264,16 @@ def isConst (n : String) : Term → Bool
   | .const m _ => decide (m = n)
   | _ => false
 
+/-- t に i 番の変数が出てくるか（i は t の外側から数えた番号） -/
+def mentionsVar : Nat → Term → Bool
+  | i, .var j => i == j
+  | i, .pi a b => mentionsVar i a || mentionsVar (i + 1) b
+  | i, .lam a b => mentionsVar i a || mentionsVar (i + 1) b
+  | i, .app f x => mentionsVar i f || mentionsVar i x
+  | i, .letE t v b => mentionsVar i t || mentionsVar i v || mentionsVar (i + 1) b
+  | i, .proj _ _ s => mentionsVar i s
+  | _, _ => false
+
 /-! ## 5. 構成子の引数の分類と、厳密正値性
 
 構成子の引数の型は次のどれか。block は、いっしょに定義する帰納型の名前の並び（相互の帰納型、入れ子の補助の型を含む）。
@@ -346,23 +357,25 @@ def stripAnnotation : Term → Term
   | t => t
 
 /-- block の j 番目の型の構成子 c（全体で g 番目）の場合の型。fields は構成子の型から型の引数の Π をはがしたもの。
-外側に（型の引数、）motive T 個、前の場合 g 個が束縛されている -/
-def minorType (m : Mutant) (block : List String) (j : Nat) (c : String) (fields : Term) (g : Nat)
+rfields は、そのフィールドの型を計算した形（ctorType の reduced）。束縛に書く型は fields のまま、
+再帰するフィールドと帰納法の仮定は rfields で決める。外側に（型の引数、）motive T 個、前の場合 g 個が束縛されている -/
+def minorType (m : Mutant) (block : List String) (j : Nat) (c : String) (fields rfields : Term) (g : Nat)
     (indUs : List Level) (np : Nat) : Term :=
   let T := block.length
   let (args, res) := unpi fields
   let args := args.map stripAnnotation
+  let rargs := (unpi rfields).1.map stripAnnotation
   let k := args.length
   let resIdx := (spine res).2.drop np   -- 構成子の結果の添字 e1 … e_ni（k 個のフィールドの内側）
   -- 再帰する引数の位置と、block の何番目の型か
   let recs := (List.range k).filterMap fun p =>
-    let (kind, kk) := classify block (args.getD p (.sort .zero))
+    let (kind, kk) := classify block (rargs.getD p (.sort .zero))
     if m = mutualOwnOnly && kk != j then none
     else if isRec kind then some (p, kk) else none
   let R := recs.length
   -- 帰納法の仮定の型（r 個目。k 個の引数と r 個の仮定の内側で書く）
   let ihType (r p kk : Nat) : Term :=
-    let a := args.getD p (.sort .zero)
+    let a := rargs.getD p (.sort .zero)
     let (bs, ar) := unpi (shift (Int.ofNat (k - p + r)) 0 a)
     let n := bs.length
     let idx := (spine ar).2.drop np
@@ -394,11 +407,18 @@ def numIndices (env : Env) (I : String) : Nat := ((indKind env I).map (·.ni)).g
 def blockOf (env : Env) (I : String) : List String := ((indKind env I).map (·.block)).getD [I]
 def recNameOf (env : Env) (I : String) : String := ((indKind env I).map (·.recName)).getD (I ++ ".rec")
 
-/-- 構成子の型に、帰納型の宇宙を当てはめたもの。入れ子の帰納型なら、補助の型に置き換えた型 -/
-def ctorType (env : Env) (c : String) (indUs : List Level) : Term :=
+/-- 構成子の型に、帰納型の宇宙を当てはめたもの。入れ子の帰納型なら、補助の型に置き換えた型。
+reduced なら、フィールドの型を計算した形（無ければ同じ型）。再帰するフィールドと帰納法の仮定は、この形で決める -/
+def ctorType (env : Env) (c : String) (indUs : List Level) (reduced : Bool := false) : Term :=
   match env.get? c with
   | some d =>
-    let ty := match d.kind with | .ctor _ _ (some inner) => inner | _ => d.type
+    let ty := match d.kind with
+      | .ctor _ _ inner red =>
+        (match reduced, red, inner with
+         | true, some r, _ => r
+         | _, _, some x => x
+         | _, _, none => d.type)
+      | _ => d.type
     instUniv d.lparams indUs ty
   | none => .sort .zero
 
@@ -491,7 +511,8 @@ def recType (m : Mutant) (env : Env) (I : String) (us : List Level) : Term :=
   let minors := (List.range N).map fun g =>
     let (j, c) := cs.getD g (0, "")
     let fields := shift (Int.ofNat (T + g)) 0 (stripPis np (ctorType env c indUs))
-    minorType m block j c fields g indUs np
+    let rfields := shift (Int.ofNat (T + g)) 0 (stripPis np (ctorType env c indUs true))
+    minorType m block j c fields rfields g indUs np
   let ni := numIndices env I
   let its := ((unpi (typeOf I).1).1.drop np).take ni
   let its2 := (List.range its.length).map fun jj => shift (Int.ofNat (T + N)) jj (its.getD jj (.sort .zero))
@@ -531,9 +552,9 @@ def iotaStep (m : Mutant) (env : Env) (I : String) (us : List Level) (args : Lis
       | none => none
     | _ => some (c0, cargs0)
   let d ← env.get? c
-  let idx ← match d.kind with | .ctor I' i _ => if I' == I then some i else none | _ => none
+  let idx ← match d.kind with | .ctor I' i _ _ => if I' == I then some i else none | _ => none
   let g := ((block.take (block.idxOf I)).map fun Ij => (ctorsOf env Ij).length).sum + idx
-  let (atys, _) := unpi (ctorType env c indUs)
+  let (atys, _) := unpi (ctorType env c indUs true)   -- フィールドの型を計算した形で、再帰するフィールドを決める
   if cargs.length != atys.length then none
   let minor := minors.getD g (.sort .zero)
   let recApp (kk shiftBy : Nat) (idx : List Term) (x : Term) : Term :=
@@ -801,7 +822,15 @@ partial def asSortW (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (t :
   | .sort u => .ok u
   | _ => .error "型でないもの"
 
-/-- s : ts のとき、構造体 I の k 番目のフィールドの型。前のフィールドは射影で置き換える -/
+/-- 型 a が命題か（a の型が Prop か）。本物の Lean のカーネルの is_prop（src/kernel/type_checker.cpp）にあたる -/
+partial def isPropType (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (a : Term) : Except String Bool := do
+  match whnf m env fuel ctx (← inferOnly m env fuel ctx a) with
+  | .sort u => pure (isZero m u)
+  | _ => pure false
+
+/-- s : ts のとき、構造体 I の k 番目のフィールドの型。前のフィールドは射影で置き換える。
+check なら、命題の構造体からの射影を確かめる（本物のカーネルの infer_proj と同じ規則）:
+取り出すフィールドも、それより前にあって後ろのフィールドの型に出てくるフィールドも、命題でなければならない -/
 partial def projType (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (I : String) (k : Nat)
     (s ts : Term) (check : Bool) : Except String Term := do
   let ty := whnf m env fuel ctx ts
@@ -816,24 +845,24 @@ partial def projType (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (I 
     match whnf m env fuel ctx cty with
     | .pi _ b => cty := inst b p
     | _ => throw "構成子の型の形がおかしい"
+  -- 命題の構造体からの射影を確かめるか
+  let propStruct := check && (match env.get? I with
+    | some d => (match (unpi (instUniv d.lparams hus d.type)).2 with | .sort u => isZero m u | _ => false)
+    | none => false)
   for j in List.range k do
     match whnf m env fuel ctx cty with
-    | .pi _ b => cty := inst b (.proj I j s)
+    | .pi a b =>
+      -- 後ろのフィールドの型が j 番目のフィールドに依存していて、そのフィールドが命題でないなら、ここより後ろは取り出せない
+      if propStruct && mentionsVar 0 b then
+        if !(← isPropType m env fuel ctx a) then
+          throw s!"命題 {I} から、命題でないフィールドに依存するフィールドより後ろを射影した"
+      cty := inst b (.proj I j s)
     | _ => throw s!"{I} の射影の番号が大きすぎる"
   let fieldTy ← match whnf m env fuel ctx cty with
     | .pi a _ => pure a
     | _ => throw s!"{I} の射影の番号が大きすぎる"
-  if check then
-    match env.get? I with
-    | some d =>
-      match (unpi (instUniv d.lparams hus d.type)).2 with
-      | .sort u =>
-        if isZero m u then
-          let sf := whnf m env fuel ctx (← inferOnly m env fuel ctx fieldTy)
-          let ok := match sf with | .sort v => isZero m v | _ => false
-          if !ok then throw s!"命題 {I} から、命題でないフィールドを射影した"
-      | _ => pure ()
-    | none => pure ()
+  if propStruct then
+    if !(← isPropType m env fuel ctx fieldTy) then throw s!"命題 {I} から、命題でないフィールドを射影した"
   return fieldTy
 
 partial def inferOnly (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (t : Term) : Except String Term :=
@@ -946,7 +975,7 @@ partial def structEta (m : Mutant) (env : Env) (f : Nat) (ctx : List Term) (s t 
       match env.get? c with
       | some d =>
         match d.kind with
-        | .ctor I _ _ =>
+        | .ctor I _ _ _ =>
           if !structLike env I then false
           else
             let np := numParams env I
@@ -1003,15 +1032,6 @@ def argsAllProp (m : Mutant) (env : Env) (fuel : Nat) : List Term → List Term 
      | .ok s => (match whnf m env fuel ctx s with | .sort u => isZero m u | _ => false)
      | .error _ => false)
     && argsAllProp m env fuel (a :: ctx) rest
-
-def mentionsVar : Nat → Term → Bool
-  | i, .var j => i == j
-  | i, .pi a b => mentionsVar i a || mentionsVar (i + 1) b
-  | i, .lam a b => mentionsVar i a || mentionsVar (i + 1) b
-  | i, .app f x => mentionsVar i f || mentionsVar i x
-  | i, .letE t v b => mentionsVar i t || mentionsVar i v || mentionsVar (i + 1) b
-  | i, .proj _ _ s => mentionsVar i s
-  | _, _ => false
 
 /-- Prop に入りうる帰納型は、型が 1 つで、構成子が無いか、構成子が 1 つでフィールドがどれも
 証明か結果の添字にそのまま出てくるときだけ、どこへでも除去できる。相互の帰納型は Prop にしか除去できない -/
@@ -1084,6 +1104,12 @@ partial def infer (m : Mutant) (env : Env) (fuel : Nat) : List Term → Term →
 
 def fuel : Nat := 1000
 
+/-- 同じ宇宙変数を 2 度宣言していないか。本物の Lean のカーネルの check_duplicated_univ_params（src/kernel/environment.cpp）にあたる -/
+def checkDupUnivParams (lparams : List String) (name : String) : Except String Unit :=
+  match (List.range lparams.length).find? (fun k => (lparams.take k).contains (lparams.getD k "")) with
+  | some k => .error s!"{name} の宇宙変数 {lparams.getD k ""} が重なっている"
+  | none => .ok ()
+
 def checkUnivParams (lparams : List String) (ts : List Term) (name : String) : Except String Unit :=
   let used := ts.foldl (fun acc t => univParamsOf t acc) []
   match used.find? (fun p => !lparams.contains p) with
@@ -1117,8 +1143,11 @@ def addDecl (m : Mutant) (env : Env) (d0 : Decl) : Except String Env := do
       pure { d0 with type := ty, lparams := ps }
     | _ => pure d0
   if (env.get? d.name).isSome then throw s!"{d.name} はもうある"
+  checkDupUnivParams d.lparams d.name
   checkUnivParams d.lparams (d.type :: d.value.toList) d.name
-  let _ ← asSortW m env fuel [] (← infer m env fuel [] d.type)
+  let u ← asSortW m env fuel [] (← infer m env fuel [] d.type)
+  -- 定理の型は命題でなければならない（本物のカーネルの add_theorem の is_prop。src/kernel/environment.cpp）
+  if d.kind == .thm && !isZero m u then throw s!"定理 {d.name} の型が命題でない"
   match d.kind, d.value with
   | .ax, none => pure ()
   | .quot _, none => pure ()
@@ -1233,6 +1262,41 @@ def elimNested (m : Mutant) (env : Env) (i : IndDecl) : Except String (IndDecl �
     k := k + 1
   return (⟨i.lparams, np, newTypes⟩, infos)
 
+/-- 構成子の型に出てくる block の型は、どれも、宣言の宇宙変数と型の引数をそのまま当てた形 `I.{us} p_0 … p_{np-1}` でなければならない。
+計算すると消える所に出ていても拒む（字面で見る）。本物の Lean のカーネルの check_uniform_ind_occs（src/kernel/inductive.cpp）にあたる -/
+def checkUniformOccs (i : IndDecl) : Except String Unit := do
+  let names := i.types.map (·.name)
+  let selfUs := i.lparams.map Level.param
+  -- depth は t の外側の束縛の数（構成子の型の先頭から数える）
+  let rec go (c : String) (depth : Nat) (t : Term) : Except String Unit := do
+    let (h, args) := spine t
+    let occ : Option (String × List Level) := match h with
+      | .const n us => if names.contains n && args.length ≤ i.np then some (n, us) else none
+      | _ => none
+    match occ with
+    | some (n, us) =>
+      if !(args.length == i.np && depth ≥ i.np && us == selfUs && args == paramVars i.np (depth - i.np)) then
+        throw s!"{c} の型で、{n} に宣言の宇宙変数と型の引数をそのまま当てていない"
+    | none =>
+      match t with
+      | .pi a b => go c depth a; go c (depth + 1) b
+      | .lam a b => go c depth a; go c (depth + 1) b
+      | .app f x => go c depth f; go c depth x
+      | .letE ty v b => go c depth ty; go c depth v; go c (depth + 1) b
+      | .proj _ _ x => go c depth x
+      | _ => pure ()
+  for t in i.types do
+    for (c, cty) in t.ctors do
+      go c 0 cty
+
+/-- a を計算し、Π になったら、その中身も同じように計算する（Π の左の型はそのまま）。
+本物の Lean のカーネルは、構成子の引数の型をこうして計算しながら Π をほどき、再帰する引数かを決める
+（src/kernel/inductive.cpp の check_positivity・is_rec_argument） -/
+partial def whnfPis (m : Mutant) (env : Env) (fuel : Nat) (ctx : List Term) (a : Term) : Term :=
+  match whnf m env fuel ctx a with
+  | .pi d b => .pi d (whnfPis m env fuel (d :: ctx) b)
+  | t => t
+
 /-- 型の引数の型 bs を、帰納型の型の引数の型 pts と（計算して）比べ、最初に違う番号を返す。
 本物の Lean のカーネルは is_def_eq で比べる（src/kernel/inductive.cpp）。12.7 で字面の比べから変えた -/
 def paramMismatch (m : Mutant) (env : Env) (bs pts : List Term) : Option Nat :=
@@ -1242,13 +1306,19 @@ def paramMismatch (m : Mutant) (env : Env) (bs pts : List Term) : Option Nat :=
     | _, _ => true
 
 def addInd (m : Mutant) (env : Env) (i0 : IndDecl) : Except String Env := do
+  checkUniformOccs i0
   let (i, auxes) ← elimNested m env i0
   let block := i.types.map (·.name)
   let I0 := block.headD ""
   let nOrig := i0.types.length
-  for t in i.types do
-    for n in t.name :: t.ctors.map (·.1) do
-      if (env.get? n).isSome then throw s!"{n} はもうある"
+  checkDupUnivParams i.lparams I0
+  let recNames := (i.types.zip (List.range i.types.length)).map fun (t, jdx) =>
+    if jdx < nOrig then t.name ++ ".rec" else s!"{I0}.rec_{jdx - nOrig + 1}"
+  -- 足す名前（型・構成子・再帰子）は、環境にまだ無く、互いにも違わなければならない
+  -- （本物のカーネルは、型・構成子・再帰子を環境に足すたびに check_name で確かめる。src/kernel/inductive.cpp）
+  let newNames := i.types.flatMap (fun t => t.name :: t.ctors.map (·.1)) ++ recNames
+  for (n, k) in newNames.zip (List.range newNames.length) do
+    if (env.get? n).isSome || (newNames.take k).contains n then throw s!"{n} はもうある"
   checkUnivParams i.lparams (i.types.map (·.type) ++ i.types.flatMap (fun t => t.ctors.map (·.2))) I0
   let mut univ : Level := .zero
   let mut pts? : Option (List Term) := none
@@ -1265,12 +1335,13 @@ def addInd (m : Mutant) (env : Env) (i0 : IndDecl) : Except String Env := do
       univ := u
     | some p =>
       if (paramMismatch m env (allBs.take i.np) p).isSome || !eqL m u univ then throw s!"{t.name} の型の引数か入る宇宙が、{I0} と違う"
-    let recName := if jdx < nOrig then t.name ++ ".rec" else s!"{I0}.rec_{jdx - nOrig + 1}"
-    indDecls := indDecls ++ [⟨t.name, .ind (t.ctors.map (·.1)) i.np t.ni block recName (auxes.lookup t.name),
+    indDecls := indDecls ++ [⟨t.name, .ind (t.ctors.map (·.1)) i.np t.ni block (recNames.getD jdx "") (auxes.lookup t.name),
       t.type, none, i.lparams⟩]
   let pts := pts?.getD []
   let selfUs := i.lparams.map Level.param
   let env1 := indDecls.reverse ++ env
+  -- 構成子の名前 ↦ フィールドの型を計算した形にした型（計算しても変わらない構成子は入れない）
+  let mut reducedOf : List (String × Term) := []
   for t in i.types do
     for (c, cty) in t.ctors do
       let _ ← asSortW m env1 fuel [] (← infer m env1 fuel [] cty)
@@ -1288,24 +1359,31 @@ def addInd (m : Mutant) (env : Env) (i0 : IndDecl) : Except String Env := do
         | _ => false
       if !okRes then throw s!"{c} の結果が {t.name} に型の引数と添字を当てたものでない"
       let mut ctx := pts.reverse
+      let mut rfields : List Term := []   -- フィールドの型を計算した形
       for (a, p) in fields.zip (List.range k) do
-        if (classify block a).1 = .bad && !(m = mutualOwnOnly && !mentions t.name a) then
+        -- block の型がどこに出るかは、引数の型を計算してから見る（2026-12-16 に、字面で見るのから変えた）。
+        -- block の型が出てこない型は、計算しても出てこないので、そのまま
+        let ar := if mentionsAny block a then whnfPis m env1 fuel ctx a else a
+        if (classify block ar).1 = .bad && !(m = mutualOwnOnly && !mentions t.name ar) then
           throw s!"{c} の引数に {I0} が正でない位置に出る"
-        if !uniformAt block i.np p a then
+        if !uniformAt block i.np p ar then
           throw s!"{c} の引数で型の引数が変わっている"
         if !isZero m univ then
           let s ← asSortW m env1 fuel ctx (← infer m env1 fuel ctx a)
           if !leqL m s univ then throw s!"{c} の引数が {t.name} の宇宙に収まらない"
         ctx := a :: ctx
+        rfields := rfields ++ [ar]
+      if rfields != fields then
+        reducedOf := reducedOf ++ [(c, piAll (bs.take i.np ++ rfields) r)]
   let mut ctorDecls : List Decl := []
   for (t, jdx) in i.types.zip (List.range i.types.length) do
     for ((c, cty), j) in t.ctors.zip (List.range t.ctors.length) do
       if jdx < nOrig && !auxes.isEmpty then
         -- 環境には元の型（List Rose → Rose）をしまい、置き換えた型は再帰子を作るときだけ使う
         let orig := ((i0.types.getD jdx t).ctors.getD j (c, cty)).2
-        ctorDecls := ctorDecls ++ [⟨c, .ctor t.name j (some cty), orig, none, i.lparams⟩]
+        ctorDecls := ctorDecls ++ [⟨c, .ctor t.name j (some cty) (reducedOf.lookup c), orig, none, i.lparams⟩]
       else
-        ctorDecls := ctorDecls ++ [⟨c, .ctor t.name j none, cty, none, i.lparams⟩]
+        ctorDecls := ctorDecls ++ [⟨c, .ctor t.name j none (reducedOf.lookup c), cty, none, i.lparams⟩]
   let large := largeElim m env1 fuel i univ pts
   -- K のような簡約をしてよい: 型が 1 つ、Prop に入り、構成子が 1 つで、フィールドが無い
   let kk := i.types.length == 1 && isZero m univ &&
@@ -1544,7 +1622,9 @@ def readExport (m : Mutant) (lines : Array String) : State :=
 /-! ## 16. テストと、カーネルを壊した版 -/
 
 def positives : List (String × String × List String) :=
-  [ ("インスタンスを通した 2 ^ 64 などの数の計算", "finish-fixtures/fx13-natpow.ndjson", ["pow64", "sub_add_pow32"])
+  [ ("構成子の引数の型を計算すると、再帰する引数になる帰納型", "finish-fixtures/fxarena-reducector.ndjson",
+      ["constType", "RedCtor", "redDepth", "redDepth_node", "redDepth_fn"])
+  , ("インスタンスを通した 2 ^ 64 などの数の計算", "finish-fixtures/fx13-natpow.ndjson", ["pow64", "sub_add_pow32"])
   , ("商型・opaque・相互・入れ子を使う定義と定理", "finish-fixtures/fx12.ndjson",
       ["Quot", "Quot.mk", "Quot.lift", "Quot.ind", "isOdd", "isOdd_mk", "quot_ind_ex", "secret", "secret_refl",
        "IsEven", "IsOdd", "even_two", "Tree", "Forest", "treeSize", "treeSize_ex", "Rose", "roseSize", "roseSize_ex",
@@ -1569,6 +1649,15 @@ def negatives : List (String × String × String) :=
   , ("相互の帰納型で、別の型が正でない位置に出る", "finish-fixtures/fx12-mutualneg.ndjson", "Tree")
   , ("入れ子の所が正でない位置に出る", "finish-fixtures/fx12-nestedneg.ndjson", "Rose")
   , ("構成子の型の引数が、帰納型の型の引数と違う", "finish-fixtures/fx12-ctorparam.ndjson", "List")
+  -- ここから 8 つは、Lean Kernel Arena のテストが見つけた抜け（2026-12-16 に直した）。観察には、上の 4 つとこの 8 つを出す
+  , ("定理の型が命題でない", "finish-fixtures/fxarena-nonpropthm.ndjson", "notProp")
+  , ("定義の宇宙変数が重なっている", "finish-fixtures/fxarena-duplevel-def.ndjson", "dupLevel")
+  , ("帰納型の宇宙変数が重なっている", "finish-fixtures/fxarena-duplevel-ind.ndjson", "DupLevelInd")
+  , ("再帰子と同じ名前の定義が先にある", "finish-fixtures/fxarena-duprec.ndjson", "DupRec")
+  , ("構成子の名前が、自分の再帰子と同じ", "finish-fixtures/fxarena-ctorrec.ndjson", "CtorRec")
+  , ("同じ名前の構成子が 2 つある", "finish-fixtures/fxarena-dupctor.ndjson", "DupCtor")
+  , ("命題の構造体で、命題でないフィールドに依存するフィールドより後ろを射影する", "finish-fixtures/fxarena-projafter.ndjson", "projAfter")
+  , ("計算すると消える所に、型の引数を変えた自分が出てくる", "finish-fixtures/fxarena-erasedocc.ndjson", "ErasedOcc")
   , ("step11: let の値の型が合わない", "detail-fixtures/fx11-letbad.ndjson", "letUnused")
   , ("step11: 命題の構造体から数を射影する", "detail-fixtures/fx11-propproj.ndjson", "MyBox.n")
   , ("step10: フィールドが添字にそのまま出ない命題からの除去", "index-fixtures/fx10-loose.ndjson", "w5snd")
@@ -1634,8 +1723,10 @@ def main : IO Unit := do
     for (n, f, names) in positives do
       let st := readExport m (← fixture f)
       if !names.all (passed st) then posF := posF ++ [n]
-    let st9 := readExport m (← fixture "finish-fixtures/fx12.ndjson")
-    if !st9.recChecks.all (·.2) then posF := posF ++ ["再帰子の型が書き出しと同じ"]
+    let mut recsSame := true
+    for f in ["finish-fixtures/fx12.ndjson", "finish-fixtures/fxarena-reducector.ndjson"] do
+      if !(readExport m (← fixture f)).recChecks.all (·.2) then recsSame := false
+    if !recsSame then posF := posF ++ ["再帰子の型が書き出しと同じ"]
     let mut negF : List String := []
     for (n, f, x) in negatives do
       if passed (readExport m (← fixture f)) x then negF := negF ++ [n]
@@ -1645,7 +1736,7 @@ def main : IO Unit := do
     let same := (st.recChecks.toList.filter (·.2)).length
     IO.println s!"  Init.Prelude で通った宣言: {(st.results.toList.filter (·.root.isNone)).length}、書き出しと同じ再帰子: {same}/{st.recChecks.size}"
   IO.println "観察"
-  for (_, f, x) in negatives.take 4 do
+  for (_, f, x) in negatives.take 12 do
     IO.println s!"  正しいカーネルで {f} の {x}: {describe (readExport .correct (← fixture f)) x}"
   IO.println s!"Init.Prelude（prelude.ndjson、{prelude.size} 行）を正しいカーネルで"
   for l in report (readExport .correct prelude) do

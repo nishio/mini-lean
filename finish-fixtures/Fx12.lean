@@ -50,3 +50,35 @@ theorem roseSize_ex : Eq (roseSize (Rose.node (List.cons (Rose.node List.nil) Li
 -- step13: 2 ^ 64 は、HPow.hPow からインスタンスを通って Nat.pow になる。引数がそろう前に Nat.pow を展開すると、1 ずつ数えることになる
 theorem pow64 : Eq (HPow.hPow (2 : Nat) (64 : Nat)) 18446744073709551616 := rfl
 theorem sub_add_pow32 : Eq (HAdd.hAdd (97 : Nat) (HSub.hSub (HPow.hPow (2 : Nat) (32 : Nat)) 97)) (HPow.hPow (2 : Nat) (32 : Nat)) := rfl
+
+-- 2026-12-16: Lean Kernel Arena（https://arena.lean-lang.org/ ）のテストが見つけた抜けを確かめる書き出しの元。
+-- Arena のファイルは使わず、同じ形を小さく作り直した。落とさせる書き出しは、make_fixtures.py がここの宣言の書き出しを書き換えて作る
+/-- 構成子の引数の型は、計算してから見る: constType RedCtor RedCtor は RedCtor に、Nat → constType RedCtor Nat は Nat → RedCtor になる -/
+def constType (x y : Type) : Type := x
+inductive RedCtor : Type
+  | leaf : RedCtor
+  | node : constType RedCtor RedCtor → RedCtor
+  | fn : (Nat → constType RedCtor Nat) → RedCtor
+noncomputable def redDepth : RedCtor → Nat :=
+  RedCtor.rec (motive := fun _ => Nat) 0 (fun _ ih => Nat.succ ih) (fun _ ih => Nat.succ (ih 0))
+theorem redDepth_node : Eq (redDepth (RedCtor.node (RedCtor.node RedCtor.leaf))) 2 := rfl
+theorem redDepth_fn : Eq (redDepth (RedCtor.fn (fun _ => RedCtor.leaf))) 1 := rfl
+/-- 計算すると消える所に自分が出てくる帰納型（このままなら通る。ErasedOcc α を ErasedOcc Nat に書き換えて使う） -/
+inductive ErasedOcc (α : Type) : Type
+  | mk : constType Nat (ErasedOcc α) → ErasedOcc α
+-- ここから下は、書き換えの元（このままなら通る）
+def notProp : Nat := 0                         -- 定理（thm）として書き出した形に書き換える
+def dupLevel.{u} (α : Sort u) : Sort u := α    -- 宇宙変数を u, u と 2 度宣言した形に書き換える
+inductive DupLevelInd.{u} : Sort (u+1)         -- 同じ（構成子は無い）
+def dupRecDef : Nat := 0                       -- 名前を DupRec.rec に書き換えて、DupRec の前に置く
+inductive DupRec : Type
+  | mk : DupRec
+inductive CtorRec : Type                       -- 構成子 mk の名前を CtorRec.rec に書き換える
+  | mk : CtorRec
+inductive DupCtor : Type                       -- 構成子 b の名前を DupCtor.a に書き換える
+  | a : DupCtor
+  | b : DupCtor
+/-- 命題の構造体: aboutData の型が data（数）に依存し、その後ろに証明 last がある -/
+inductive PropAfter : Prop
+  | mk (first : True) (data : Nat) (aboutData : Eq data data) (last : True) : PropAfter
+theorem projAfter (x : PropAfter) : True := True.intro   -- 値を、x から last（3 番目）を取り出す射影に書き換える

@@ -148,10 +148,12 @@ class Ind:
 
 @dataclass(frozen=True)
 class Ctor:
-    """構成子。何番目か。入れ子の帰納型の構成子なら、inner に入れ子を補助の型に置き換えた型（再帰子を作るときに使う）"""
+    """構成子。何番目か。入れ子の帰納型の構成子なら、inner に入れ子を補助の型に置き換えた型（再帰子を作るときに使う）。
+    フィールドの型を計算すると形が変わる構成子なら、reduced にフィールドの型を計算した形にした型（再帰するフィールドを決めるのに使う）"""
     ind: str
     idx: int
     inner: Term | None = None
+    reduced: Term | None = None
 
 
 @dataclass(frozen=True)
@@ -323,7 +325,32 @@ def lit(n: int) -> Level:
 # ## 4. 番号のずらしと代入、宇宙の当てはめ
 
 
+def lbr(t: Term) -> int:
+    """束縛されていない番号のうち、いちばん大きいもの + 1（本物のカーネルの loose bvar range）。0 なら閉じた項。
+    一度求めたら項に覚えておく（本物のカーネルは、項を作るときに求めて項に持たせる）"""
+    v = t.__dict__.get("_lbr")
+    if v is not None:
+        return v
+    match t:
+        case Var(i):
+            v = i + 1
+        case Pi(a, b) | Lam(a, b):
+            v = max(lbr(a), lbr(b) - 1)
+        case App(f, x):
+            v = max(lbr(f), lbr(x))
+        case Let(ty, x, b):
+            v = max(lbr(ty), lbr(x), lbr(b) - 1)
+        case Proj(_, _, x):
+            v = lbr(x)
+        case _:
+            v = 0
+    object.__setattr__(t, "_lbr", v)
+    return v
+
+
 def shift(d: int, c: int, t: Term) -> Term:
+    if lbr(t) <= c:
+        return t    # c 以上の番号を持たないので、ずらしても同じ項（たどらない）
     match t:
         case Var(i):
             return Var(i) if i < c else Var(max(0, i + d))
@@ -343,6 +370,8 @@ def shift(d: int, c: int, t: Term) -> Term:
 
 
 def subst(j: int, s: Term, t: Term) -> Term:
+    if lbr(t) <= j:
+        return t    # 番号 j を持たないので、代入しても同じ項（たどらない）
     match t:
         case Var(i):
             return s if i == j else Var(i)
@@ -487,6 +516,23 @@ def isConst(n: str, t: Term) -> bool:
             return False
 
 
+def mentionsVar(i: int, t: Term) -> bool:
+    """t に i 番の変数が出てくるか（i は t の外側から数えた番号）"""
+    match t:
+        case Var(j):
+            return i == j
+        case Pi(a, b) | Lam(a, b):
+            return mentionsVar(i, a) or mentionsVar(i + 1, b)
+        case App(f, x):
+            return mentionsVar(i, f) or mentionsVar(i, x)
+        case Let(ty, v, b):
+            return mentionsVar(i, ty) or mentionsVar(i, v) or mentionsVar(i + 1, b)
+        case Proj(_, _, s):
+            return mentionsVar(i, s)
+        case _:
+            return False
+
+
 # ## 5. 構成子の引数の分類と、厳密正値性
 #
 # 構成子の引数の型は次のどれか。block は、いっしょに定義する帰納型の名前の並び（相互の帰納型、入れ子の補助の型を含む）。
@@ -580,17 +626,20 @@ def stripAnnotation(t: Term) -> Term:
     return t
 
 
-def minorType(m: Mutant, block: tuple, j: int, c: str, fields: Term, g: int, indUs: tuple, np_: int) -> Term:
+def minorType(m: Mutant, block: tuple, j: int, c: str, fields: Term, rfields: Term, g: int, indUs: tuple,
+              np_: int) -> Term:
     """block の j 番目の型の構成子 c（全体で g 番目）の場合の型。fields は構成子の型から型の引数の Π をはがしたもの。
-    外側に（型の引数、）motive T 個、前の場合 g 個が束縛されている"""
+    rfields は、そのフィールドの型を計算した形（ctorType の reduced）。束縛に書く型は fields のまま、
+    再帰するフィールドと帰納法の仮定は rfields で決める。外側に（型の引数、）motive T 個、前の場合 g 個が束縛されている"""
     T = len(block)
     args, res = unpi(fields)
     args = [stripAnnotation(a) for a in args]
+    rargs = [stripAnnotation(a) for a in unpi(rfields)[0]]
     k = len(args)
     resIdx = spine(res)[1][np_:]   # 構成子の結果の添字 e1 … e_ni（k 個のフィールドの内側）
     recs = []
     for p in range(k):
-        kind, kk = classify(block, args[p])
+        kind, kk = classify(block, rargs[p])
         if m == mutualOwnOnly and kk != j:
             continue
         if kind in (ArgKind.direct, ArgKind.func):
@@ -599,7 +648,7 @@ def minorType(m: Mutant, block: tuple, j: int, c: str, fields: Term, g: int, ind
 
     # 帰納法の仮定の型（r 個目。k 個の引数と r 個の仮定の内側で書く）
     def ihType(r: int, p: int, kk: int) -> Term:
-        bs, ar = unpi(shift(max(0, k - p) + r, 0, args[p]))
+        bs, ar = unpi(shift(max(0, k - p) + r, 0, rargs[p]))
         n = len(bs)
         idx = spine(ar)[1][np_:]
         return piAll(bs, ap(Var(g + (T - 1 - kk) + k + r + n), idx + [ap(Var(max(0, k - 1 - p) + r + n), vars_(n))]))
@@ -636,12 +685,18 @@ def blockOf(env: Env, I: str) -> tuple:
     return k.block if k is not None else (I,)
 
 
-def ctorType(env: Env, c: str, indUs: tuple) -> Term:
-    """構成子の型に、帰納型の宇宙を当てはめたもの。入れ子の帰納型なら、補助の型に置き換えた型"""
+def ctorType(env: Env, c: str, indUs: tuple, reduced: bool = False) -> Term:
+    """構成子の型に、帰納型の宇宙を当てはめたもの。入れ子の帰納型なら、補助の型に置き換えた型。
+    reduced なら、フィールドの型を計算した形（無ければ同じ型）。再帰するフィールドと帰納法の仮定は、この形で決める"""
     d = env_get(env, c)
     if d is None:
         return Sort(LZero())
-    ty = d.kind.inner if isinstance(d.kind, Ctor) and d.kind.inner is not None else d.type
+    ty = d.type
+    if isinstance(d.kind, Ctor):
+        if reduced and d.kind.reduced is not None:
+            ty = d.kind.reduced
+        elif d.kind.inner is not None:
+            ty = d.kind.inner
     return instUniv(d.lparams, indUs, ty)
 
 
@@ -751,7 +806,8 @@ def recType(m: Mutant, env: Env, I: str, us: tuple) -> Term:
     for j, Ij in enumerate(block):
         for c in ctorsOf(env, Ij):
             fields = shift(T + g, 0, stripPis(np_, ctorType(env, c, indUs)))
-            minors.append(minorType(m, block, j, c, fields, g, indUs, np_))
+            rfields = shift(T + g, 0, stripPis(np_, ctorType(env, c, indUs, True)))
+            minors.append(minorType(m, block, j, c, fields, rfields, g, indUs, np_))
             g += 1
     N = g
     ni = numIndices(env, I)
@@ -804,7 +860,7 @@ def iotaStep(m: Mutant, env: Env, I: str, us: tuple, args: list[Term], major: Te
     if d is None or not isinstance(d.kind, Ctor) or d.kind.ind != I:
         return None
     g = sum(len(ctorsOf(env, Ij)) for Ij in block[:block.index(I)]) + d.kind.idx
-    atys, _ = unpi(ctorType(env, c, indUs))
+    atys, _ = unpi(ctorType(env, c, indUs, True))   # フィールドの型を計算した形で、再帰するフィールドを決める
     if len(cargs) != len(atys):
         return None
     minor = getD(minors, g, Sort(LZero()))
@@ -1104,9 +1160,20 @@ def arity(env: Env, n: str) -> int:
 # ## 9. 検査せずに型だけを求める（inferOnly）
 
 
+def isPropType(m: Mutant, env: Env, fuel: int, ctx: list[Term], a: Term) -> bool:
+    """型 a が命題か（a の型が Prop か）。本物の Lean のカーネルの is_prop（src/kernel/type_checker.cpp）にあたる"""
+    match whnf(m, env, fuel, ctx, inferOnly(m, env, fuel, ctx, a)):
+        case Sort(u):
+            return isZero(m, u)
+        case _:
+            return False
+
+
 def projType(m: Mutant, env: Env, fuel: int, ctx: list[Term], I: str, k: int, s: Term, ts: Term,
              check: bool) -> Term:
-    """s : ts のとき、構造体 I の k 番目のフィールドの型。前のフィールドは射影で置き換える"""
+    """s : ts のとき、構造体 I の k 番目のフィールドの型。前のフィールドは射影で置き換える。
+    check なら、命題の構造体からの射影を確かめる（本物のカーネルの infer_proj と同じ規則）:
+    取り出すフィールドも、それより前にあって後ろのフィールドの型に出てくるフィールドも、命題でなければならない"""
     ty = whnf(m, env, fuel, ctx, ts)
     h, xs = spine(ty)
     np_ = numParams(env, I)
@@ -1119,9 +1186,17 @@ def projType(m: Mutant, env: Env, fuel: int, ctx: list[Term], I: str, k: int, s:
                 cty = inst(b, p)
             case _:
                 raise TypeCheckError("構成子の型の形がおかしい")
+    propStruct = False   # 命題の構造体からの射影を確かめるか
+    if check:
+        d = env_get(env, I)
+        body = unpi(instUniv(d.lparams, h.us, d.type))[1]
+        propStruct = isinstance(body, Sort) and isZero(m, body.u)
     for j in range(k):
         match whnf(m, env, fuel, ctx, cty):
-            case Pi(_, b):
+            case Pi(a, b):
+                # 後ろのフィールドの型が j 番目のフィールドに依存していて、そのフィールドが命題でないなら、ここより後ろは取り出せない
+                if propStruct and mentionsVar(0, b) and not isPropType(m, env, fuel, ctx, a):
+                    raise TypeCheckError(f"命題 {I} から、命題でないフィールドに依存するフィールドより後ろを射影した")
                 cty = inst(b, Proj(I, j, s))
             case _:
                 raise TypeCheckError(f"{I} の射影の番号が大きすぎる")
@@ -1130,13 +1205,8 @@ def projType(m: Mutant, env: Env, fuel: int, ctx: list[Term], I: str, k: int, s:
             fieldTy = a
         case _:
             raise TypeCheckError(f"{I} の射影の番号が大きすぎる")
-    if check:
-        d = env_get(env, I)
-        body = unpi(instUniv(d.lparams, h.us, d.type))[1]
-        if isinstance(body, Sort) and isZero(m, body.u):
-            sf = whnf(m, env, fuel, ctx, inferOnly(m, env, fuel, ctx, fieldTy))
-            if not (isinstance(sf, Sort) and isZero(m, sf.u)):
-                raise TypeCheckError(f"命題 {I} から、命題でないフィールドを射影した")
+    if propStruct and not isPropType(m, env, fuel, ctx, fieldTy):
+        raise TypeCheckError(f"命題 {I} から、命題でないフィールドを射影した")
     return fieldTy
 
 
@@ -1350,22 +1420,6 @@ def largeElim(m: Mutant, env: Env, fuel: int, i: IndDecl, univ: Level, pts: list
             return False
 
 
-def mentionsVar(i: int, t: Term) -> bool:
-    match t:
-        case Var(j):
-            return i == j
-        case Pi(a, b) | Lam(a, b):
-            return mentionsVar(i, a) or mentionsVar(i + 1, b)
-        case App(f, x):
-            return mentionsVar(i, f) or mentionsVar(i, x)
-        case Let(ty, v, b):
-            return mentionsVar(i, ty) or mentionsVar(i, v) or mentionsVar(i + 1, b)
-        case Proj(_, _, s):
-            return mentionsVar(i, s)
-        case _:
-            return False
-
-
 def hasLooseBelow(t: Term, k: int, depth: int = 0) -> bool:
     """t に、内側から数えて depth 以上 depth + k 未満の番号の束縛（フィールドなど）が出てくるか"""
     match t:
@@ -1464,6 +1518,51 @@ def elimNested(m: Mutant, env: Env, i: IndDecl) -> tuple[IndDecl, list]:
     return IndDecl(i.lparams, np_, newTypes), auxes
 
 
+def checkUniformOccs(i: IndDecl) -> None:
+    """構成子の型に出てくる block の型は、どれも、宣言の宇宙変数と型の引数をそのまま当てた形 `I.{us} p_0 … p_{np-1}` でなければならない。
+    計算すると消える所に出ていても拒む（字面で見る）。本物の Lean のカーネルの check_uniform_ind_occs（src/kernel/inductive.cpp）にあたる"""
+    names = [t.name for t in i.types]
+    selfUs = tuple(LParam(p) for p in i.lparams)
+
+    def go(c: str, depth: int, t: Term) -> None:
+        """depth は t の外側の束縛の数（構成子の型の先頭から数える）"""
+        h, args = spine(t)
+        if isinstance(h, Const) and h.n in names and len(args) <= i.np:
+            if not (len(args) == i.np and depth >= i.np and h.us == selfUs and args == paramVars(i.np, depth - i.np)):
+                raise TypeCheckError(f"{c} の型で、{h.n} に宣言の宇宙変数と型の引数をそのまま当てていない")
+            return
+        match t:
+            case Pi(a, b) | Lam(a, b):
+                go(c, depth, a)
+                go(c, depth + 1, b)
+            case App(f, x):
+                go(c, depth, f)
+                go(c, depth, x)
+            case Let(ty, v, b):
+                go(c, depth, ty)
+                go(c, depth, v)
+                go(c, depth + 1, b)
+            case Proj(_, _, x):
+                go(c, depth, x)
+            case _:
+                pass
+
+    for t in i.types:
+        for c, cty in t.ctors:
+            go(c, 0, cty)
+
+
+def whnfPis(m: Mutant, env: Env, fuel: int, ctx: list[Term], a: Term) -> Term:
+    """a を計算し、Π になったら、その中身も同じように計算する（Π の左の型はそのまま）。
+    本物の Lean のカーネルは、構成子の引数の型をこうして計算しながら Π をほどき、再帰する引数かを決める
+    （src/kernel/inductive.cpp の check_positivity・is_rec_argument）"""
+    match whnf(m, env, fuel, ctx, a):
+        case Pi(d, b):
+            return Pi(d, whnfPis(m, env, fuel, [d, *ctx], b))
+        case t:
+            return t
+
+
 def paramMismatch(m: Mutant, env: Env, bs: list[Term], pts: list[Term]) -> int | None:
     """型の引数の型 bs を、帰納型の型の引数の型 pts と（計算して）比べ、最初に違う番号を返す。
     本物の Lean のカーネルは is_def_eq で比べる（src/kernel/inductive.cpp）。12.7 で字面の比べから変えた"""
@@ -1474,14 +1573,19 @@ def paramMismatch(m: Mutant, env: Env, bs: list[Term], pts: list[Term]) -> int |
 
 
 def addInd(m: Mutant, env: Env, i0: IndDecl) -> Env:
+    checkUniformOccs(i0)
     i, auxes = elimNested(m, env, i0)
     block = tuple(t.name for t in i.types)
     auxInfo = {a[0]: (a[1], a[2], a[3], a[4]) for a in auxes}
     nOrig = len(i0.types)
-    for t in i.types:
-        for n in [t.name] + [c for c, _ in t.ctors]:
-            if env_get(env, n) is not None:
-                raise TypeCheckError(f"{n} はもうある")
+    checkDupUnivParams(i.lparams, block[0])
+    recNames = [(t.name + ".rec") if jdx < nOrig else f"{block[0]}.rec_{jdx - nOrig + 1}" for jdx, t in enumerate(i.types)]
+    # 足す名前（型・構成子・再帰子）は、環境にまだ無く、互いにも違わなければならない
+    # （本物のカーネルは、型・構成子・再帰子を環境に足すたびに check_name で確かめる。src/kernel/inductive.cpp）
+    newNames = [n for t in i.types for n in [t.name] + [c for c, _ in t.ctors]] + recNames
+    for k, n in enumerate(newNames):
+        if env_get(env, n) is not None or n in newNames[:k]:
+            raise TypeCheckError(f"{n} はもうある")
     checkUnivParams(i.lparams, [t.type for t in i.types] + [cty for t in i.types for _, cty in t.ctors], block[0])
     univ = None
     pts = None
@@ -1495,11 +1599,11 @@ def addInd(m: Mutant, env: Env, i0: IndDecl) -> Env:
             pts, univ = allBs[:i.np], body.u
         elif paramMismatch(m, env, allBs[:i.np], pts) is not None or not eqL(m, body.u, univ):
             raise TypeCheckError(f"{t.name} の型の引数か入る宇宙が、{block[0]} と違う")
-        recName = (t.name + ".rec") if jdx < nOrig else f"{block[0]}.rec_{jdx - nOrig + 1}"
-        indDecls.append(Decl(t.name, Ind(tuple(c for c, _ in t.ctors), i.np, t.ni, block, recName,
+        indDecls.append(Decl(t.name, Ind(tuple(c for c, _ in t.ctors), i.np, t.ni, block, recNames[jdx],
                                          auxInfo.get(t.name)), t.type, None, i.lparams))
     selfUs = tuple(LParam(p) for p in i.lparams)
     env1 = [*reversed(indDecls), *env]
+    reducedOf = {}   # 構成子の名前 ↦ フィールドの型を計算した形にした型（計算しても変わらない構成子は入れない）
     for t in i.types:
         for c, cty in t.ctors:
             asSortW(m, env1, fuel, [], infer(m, env1, fuel, [], cty))
@@ -1516,26 +1620,33 @@ def addInd(m: Mutant, env: Env, i0: IndDecl) -> Env:
                     and xs[:i.np] == paramVars(i.np, k) and not any(mentionsAny(block, e) for e in xs[i.np:])):
                 raise TypeCheckError(f"{c} の結果が {t.name} に型の引数と添字を当てたものでない")
             ctx = list(reversed(pts))
+            rfields = []   # フィールドの型を計算した形
             for p, a in enumerate(fields):
-                kind, _ = classify(block, a)
-                if kind == ArgKind.bad and not (m == mutualOwnOnly and not mentions(t.name, a)):
+                # block の型がどこに出るかは、引数の型を計算してから見る（2026-12-16 に、字面で見るのから変えた）。
+                # block の型が出てこない型は、計算しても出てこないので、そのまま
+                ar = whnfPis(m, env1, fuel, ctx, a) if mentionsAny(block, a) else a
+                kind, _ = classify(block, ar)
+                if kind == ArgKind.bad and not (m == mutualOwnOnly and not mentions(t.name, ar)):
                     raise TypeCheckError(f"{c} の引数に {block[0]} が正でない位置に出る")
-                if not uniformAt(block, i.np, p, a):
+                if not uniformAt(block, i.np, p, ar):
                     raise TypeCheckError(f"{c} の引数で型の引数が変わっている")
                 if not isZero(m, univ):
                     s = asSortW(m, env1, fuel, ctx, infer(m, env1, fuel, ctx, a))
                     if not leqL(m, s, univ):
                         raise TypeCheckError(f"{c} の引数が {t.name} の宇宙に収まらない")
                 ctx = [a, *ctx]
+                rfields.append(ar)
+            if rfields != fields:
+                reducedOf[c] = piAll(bs[:i.np] + rfields, r)
     ctorDecls = []
     for jdx, t in enumerate(i.types):
         for j, (c, cty) in enumerate(t.ctors):
             if jdx < nOrig and auxes:
                 # 環境には元の型（List Rose → Rose）をしまい、置き換えた型は再帰子を作るときだけ使う
                 orig = i0.types[jdx].ctors[j][1]
-                ctorDecls.append(Decl(c, Ctor(t.name, j, cty), orig, None, i.lparams))
+                ctorDecls.append(Decl(c, Ctor(t.name, j, cty, reducedOf.get(c)), orig, None, i.lparams))
             else:
-                ctorDecls.append(Decl(c, Ctor(t.name, j), cty, None, i.lparams))
+                ctorDecls.append(Decl(c, Ctor(t.name, j, None, reducedOf.get(c)), cty, None, i.lparams))
     large = largeElim(m, env1, fuel, i, univ, pts)
     # K のような簡約をしてよい: 型が 1 つ、Prop に入り、構成子が 1 つで、フィールドが無い
     t0 = i.types[0]
@@ -1599,6 +1710,13 @@ def infer(m: Mutant, env: Env, fuel: int, ctx: list[Term], t: Term) -> Term:
 fuel = 1000
 
 
+def checkDupUnivParams(lparams: tuple, name: str) -> None:
+    """同じ宇宙変数を 2 度宣言していないか。本物の Lean のカーネルの check_duplicated_univ_params（src/kernel/environment.cpp）にあたる"""
+    for k, p in enumerate(lparams):
+        if p in lparams[:k]:
+            raise TypeCheckError(f"{name} の宇宙変数 {p} が重なっている")
+
+
 def checkUnivParams(lparams: tuple, ts: list[Term], name: str) -> None:
     used: list[str] = []
     for t in ts:
@@ -1637,8 +1755,12 @@ def addDecl(m: Mutant, env: Env, d: Decl) -> Env:
         d = Decl(d.name, d.kind, ty, None, ps)
     if env_get(env, d.name) is not None:
         raise TypeCheckError(f"{d.name} はもうある")
+    checkDupUnivParams(d.lparams, d.name)
     checkUnivParams(d.lparams, [d.type] + ([d.value] if d.value is not None else []), d.name)
-    asSortW(m, env, fuel, [], infer(m, env, fuel, [], d.type))
+    u = asSortW(m, env, fuel, [], infer(m, env, fuel, [], d.type))
+    # 定理の型は命題でなければならない（本物のカーネルの add_theorem の is_prop。src/kernel/environment.cpp）
+    if d.kind == Kind.thm and not isZero(m, u):
+        raise TypeCheckError(f"定理 {d.name} の型が命題でない")
     match d.kind, d.value:
         case (Kind.ax, None) | (QuotK(), None):
             pass
@@ -1905,6 +2027,8 @@ def fixture(name: str) -> list[str]:
 
 
 positives = [
+    ("構成子の引数の型を計算すると、再帰する引数になる帰納型", "finish-fixtures/fxarena-reducector.ndjson",
+     ["constType", "RedCtor", "redDepth", "redDepth_node", "redDepth_fn"]),
     ("インスタンスを通した 2 ^ 64 などの数の計算", "finish-fixtures/fx13-natpow.ndjson", ["pow64", "sub_add_pow32"]),
     ("商型・opaque・相互・入れ子を使う定義と定理", "finish-fixtures/fx12.ndjson",
      ["Quot", "Quot.mk", "Quot.lift", "Quot.ind", "isOdd", "isOdd_mk", "quot_ind_ex", "secret", "secret_refl",
@@ -1931,6 +2055,15 @@ negatives = [
     ("相互の帰納型で、別の型が正でない位置に出る", "finish-fixtures/fx12-mutualneg.ndjson", "Tree"),
     ("入れ子の所が正でない位置に出る", "finish-fixtures/fx12-nestedneg.ndjson", "Rose"),
     ("構成子の型の引数が、帰納型の型の引数と違う", "finish-fixtures/fx12-ctorparam.ndjson", "List"),
+    # ここから 8 つは、Lean Kernel Arena のテストが見つけた抜け（2026-12-16 に直した）。観察には、上の 4 つとこの 8 つを出す
+    ("定理の型が命題でない", "finish-fixtures/fxarena-nonpropthm.ndjson", "notProp"),
+    ("定義の宇宙変数が重なっている", "finish-fixtures/fxarena-duplevel-def.ndjson", "dupLevel"),
+    ("帰納型の宇宙変数が重なっている", "finish-fixtures/fxarena-duplevel-ind.ndjson", "DupLevelInd"),
+    ("再帰子と同じ名前の定義が先にある", "finish-fixtures/fxarena-duprec.ndjson", "DupRec"),
+    ("構成子の名前が、自分の再帰子と同じ", "finish-fixtures/fxarena-ctorrec.ndjson", "CtorRec"),
+    ("同じ名前の構成子が 2 つある", "finish-fixtures/fxarena-dupctor.ndjson", "DupCtor"),
+    ("命題の構造体で、命題でないフィールドに依存するフィールドより後ろを射影する", "finish-fixtures/fxarena-projafter.ndjson", "projAfter"),
+    ("計算すると消える所に、型の引数を変えた自分が出てくる", "finish-fixtures/fxarena-erasedocc.ndjson", "ErasedOcc"),
     ("step11: let の値の型が合わない", "detail-fixtures/fx11-letbad.ndjson", "letUnused"),
     ("step11: 命題の構造体から数を射影する", "detail-fixtures/fx11-propproj.ndjson", "MyBox.n"),
     ("step10: フィールドが添字にそのまま出ない命題からの除去", "index-fixtures/fx10-loose.ndjson", "w5snd"),
@@ -1951,8 +2084,8 @@ def posFailures(m: Mutant) -> list[str]:
         st = readExport(m, fixture(f))
         if not all(passed(st, x) for x in names):
             out.append(n)
-    st = readExport(m, fixture("finish-fixtures/fx12.ndjson"))
-    if not all(same for _, same in st.recChecks):
+    recFixtures = ["finish-fixtures/fx12.ndjson", "finish-fixtures/fxarena-reducector.ndjson"]
+    if not all(same for f in recFixtures for _, same in readExport(m, fixture(f)).recChecks):
         out.append("再帰子の型が書き出しと同じ")
     return out
 
@@ -2026,7 +2159,7 @@ def main() -> None:
         print(f"  Init.Prelude で通った宣言: {len([x for x in st.results if x.root is None])}"
               f"、書き出しと同じ再帰子: {same}/{len(st.recChecks)}")
     print("観察")
-    for f, x in [(f, x) for _, f, x in negatives[:4]]:
+    for f, x in [(f, x) for _, f, x in negatives[:12]]:
         print(f"  正しいカーネルで {f} の {x}: {describe(readExport(correct, fixture(f)), x)}")
     print(f"Init.Prelude（{path.name}、{len(prelude)} 行）を正しいカーネルで")
     for line in report(readExport(correct, prelude)):
