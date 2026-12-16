@@ -163,9 +163,9 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p>この関数を呼んで拒むのは、<code>addInd</code> の中の次の行です（<a href="#code-addind-pos">コード 4.3</a>）。</p>
 
-<figure class="code" id="code-addind-pos"><figcaption><b class="no">コード 4.3</b><code>addInd</code> の 3 つめの検査<span class="src">ind.py 550〜551 行。Lean 版は Ind.lean 332 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="noPositivity">noPositivity</button></div><pre><span class="ln" data-mut="noPositivity"><i>550</i>        if <span class="mut">m != noPositivity and </span>any(classify(i.name, a) == ArgKind.bad for a in args):</span><span class="ln" data-mut="noPositivity"><i>551</i>            raise TypeCheckError(f&quot;{c} の引数に {i.name} が正でない位置に出る&quot;)</span></pre></figure>
+<figure class="code" id="code-addind-pos"><figcaption><b class="no">コード 4.3</b><code>addInd</code> の 3 つめの検査<span class="src">ind.py 550〜551 行。Lean 版は Ind.lean 332 行から</span></figcaption><div class="pick" role="group" aria-label="版を選ぶ"><button type="button" data-pick="correct">correct</button><button type="button" data-pick="noPositivity">noPositivity</button></div><pre><span class="ln" data-mut="noPositivity"><i>550</i>        if <span class="mut">m != noPositivity and </span>any(classify(i.name, a) == ArgKind.bad for a in args):</span><span class="ln" data-mut="noPositivity"><i>551</i>            raise TypeCheckError(f&quot;{cname} の引数に {i.name} が正でない位置に出る&quot;)</span></pre></figure>
 
-<p><code>args</code> は、構成子の型を <code>unpi</code> で分けて取り出した、受け取るものの型の並びです。<code>i.name</code> は宣言している型の名前、<code>c</code> は構成子の名前です。受け取るものの型を 1 つずつ <code>classify</code> に渡し、bad が 1 つでもあれば、<code>raise</code> で拒みます。頭の <code>m != noPositivity and</code> は、壊した版の切り替えです（<span class="secref" title="まだ清書していない所">1 章</span>）。<code>m</code> に <code>noPositivity</code> を渡したときだけ、この検査が飛ばされます。</p>
+<p><code>args</code> は、構成子の型を <code>unpi</code> で分けて取り出した、受け取るものの型の並びです。<code>i.name</code> は宣言している型の名前、<code><span class="checked">cname</span></code> は構成子の名前です。受け取るものの型を 1 つずつ <code>classify</code> に渡し、bad が 1 つでもあれば、<code>raise</code> で拒みます。頭の <code>m != noPositivity and</code> は、壊した版の切り替えです（<span class="secref" title="まだ清書していない所">1 章</span>）。<code>m</code> に <code>noPositivity</code> を渡したときだけ、この検査が飛ばされます。</p>
 
 <h2>テストの宣言の書き方</h2>
 
@@ -181,7 +181,6 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 <tr><td><code>mkThm(名前, 型, 値)</code></td><td><code>Decl(名前, Kind.thm, 型, 値)</code>。定理の宣言</td></tr>
 <tr><td><code>ap(h, [x, y, z])</code></td><td><code>App(App(App(h, x), y), z)</code>。<code>h</code> に <code>x</code>、<code>y</code>、<code>z</code> を順に渡した項。<span class="checked">3 章からある関数</span></td></tr>
 <tr><td><code>prelude</code></td><td>どのテストも初めに置く、<span class="checked">5</span> つの宣言の並び。<span class="checked">Nat、Unit、Empty、LEq、add</span></td></tr>
-<tr><td>コメントの <code>λ g, …</code></td><td><code>g</code> を受け取る関数。受け取ったものを使わないときは <code>λ _, …</code>。本物の Lean は、<span class="checked"><code>fun g => …</code>、<code>fun x => …</code> と表示する</span></td></tr>
 </tbody></table></div>
 </figure>
 
@@ -192,7 +191,7 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 <p>検査を外した版 <code>noPositivity</code> に、Python で書いたのと同じ組み立てを渡します。落とさせるテスト「正でない帰納型から矛盾」が、その組み立てで、<code>prelude</code> の後ろに 3 つの宣言を足しています。</p>
 <pre class="lit">    (&quot;正でない帰納型から矛盾&quot;, prelude + [
         mkInd(&quot;Bad&quot;, [(&quot;mk&quot;, arr(arr(c(&quot;Bad&quot;), c(&quot;Empty&quot;)), c(&quot;Bad&quot;)))]),
-        # f b := Bad.rec (λ _, Empty) (λ g, g (mk g)) b
+        # f b := Bad.rec (fun _ =&gt; Empty) (fun g =&gt; g (mk g)) b
         mkDef(&quot;f&quot;, arr(c(&quot;Bad&quot;), c(&quot;Empty&quot;)),
               Lam(c(&quot;Bad&quot;), ap(Const(&quot;Bad.rec&quot;, 0),
                   [Lam(c(&quot;Bad&quot;), c(&quot;Empty&quot;)), Lam(arr(c(&quot;Bad&quot;), c(&quot;Empty&quot;)), App(Var(0), App(c(&quot;mk&quot;), Var(0)))), Var(0)]))),
@@ -202,8 +201,8 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <p>再帰子は、ここでは Python の <code>match</code> 文の役をします。「<code>mk g</code> から中の <code>g</code> を取り出して、<code>mk</code> のときの答えに渡す道具」と読めば足ります。再帰子に渡すのは、答えの型を決める関数、構成子ごとの答え、答えを作りたい値です。<code>Bad</code> の構成子は 1 つなので、合わせて 3 つです。答えの型を先に渡す理由と、再帰子の型と計算の決まりは、<a href="04-3.html">4.3 節</a>から扱います。</p>
 <ol>
-<li><code>Lam(c("Bad"), c("Empty"))</code> は、答えの型を決める関数です。どの値についても、答えの型は <code>Empty</code> だと言っています。コメントでは <code>λ _, Empty</code> です。</li>
-<li><code>Lam(arr(c("Bad"), c("Empty")), App(Var(0), App(c("mk"), Var(0))))</code> は、<code>mk</code> のときの答えです。Python の <code>case Bad(g): return g(Bad(g))</code> に当たります。<code>mk g</code> の形の値から取り出した <code>g</code> を受け取り、<code>g (mk g)</code> を返します。コメントでは <code>λ g, g (mk g)</code> です。</li>
+<li><code>Lam(c("Bad"), c("Empty"))</code> は、答えの型を決める関数です。どの値についても、答えの型は <code>Empty</code> だと言っています。コメントでは <code><span class="checked">fun _ => Empty</span></code> です。<code>_</code> は、受け取ったものを使わないときの書き方です。<span class="checked">本物の Lean は、この形を <code>fun x => …</code> と表示します</span>。</li>
+<li><code>Lam(arr(c("Bad"), c("Empty")), App(Var(0), App(c("mk"), Var(0))))</code> は、<code>mk</code> のときの答えです。Python の <code>case Bad(g): return g(Bad(g))</code> に当たります。<code>mk g</code> の形の値から取り出した <code>g</code> を受け取り、<code>g (mk g)</code> を返します。コメントでは <code><span class="checked">fun g => g (mk g)</span></code> です。</li>
 <li>最後の <code>Var(0)</code> は、答えを作りたい値です。Python の <code>b</code> に当たります。</li>
 </ol>
 <p><code>Var(0)</code> は、いちばん内側の <code>Lam</code> が受け取ったものを指す番号でした（<span class="secref" title="まだ清書していない所">1 章</span>）。2 の中では <code>g</code> を指し、3 では外側の <code>Lam</code> が受け取った <code>Bad</code> の値を指します。3 つめの宣言 <code>boom</code> は、型が <code>Empty</code>、値が <code>f (mk f)</code> の定理です。</p>
@@ -248,7 +247,7 @@ boom = f(Bad(f))               # 型だけを読めば、Empty の値</pre>
 
 <h2>壊した版とテスト</h2>
 
-<p>4 章全体のテストは、合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本でした（<a href="04-1.html">4.1 節</a>）。<code>noPositivity</code> で全部を動かすと、合格させるテストで落ちたのは <span class="checked">0</span> 本、落とさせるテストで通ったのは <span class="checked">1</span> 本です。通ったのは<span class="checked">「正でない帰納型から矛盾」</span>で、囲みの 3 つの宣言です。合格させるテストだけを動かしていたら、この検査が抜けていることには気づけません。</p>
+<p>4 章全体のテストは、合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">6</span> 本でした（<a href="04-1.html">4.1 節</a>）。<code>noPositivity</code> で全部を動かすと、合格させるテストで落ちたのは <span class="checked">0</span> 本、落とさせるテストで通ったのは <span class="checked">1</span> 本です。通ったのは<span class="checked">「正でない帰納型から矛盾」</span>で、囲みの 3 つの宣言です。合格させるテストだけを動かしていたら、この検査が抜けていることには気づけません。</p>
 
 <aside class="box lean">
 <h3>テストの結果が、定理になっている</h3>

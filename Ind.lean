@@ -335,18 +335,18 @@ def addInd (m : Mutant) (env : Env) (i : IndDecl) : Except String Env := do
     if (env.get? n).isSome then throw s!"{n} はもうある"
   let indDecl : Decl := ⟨i.name, .ind (i.ctors.map (·.1)), .sort i.univ, none⟩
   let env1 := indDecl :: env
-  for (c, cty) in i.ctors do
+  for (cname, cty) in i.ctors do
     let (args, r) := unpi cty
     if m ≠ noCodomainCheck && !isConst i.name r then
-      throw s!"{c} の結果が {i.name} でない"
+      throw s!"{cname} の結果が {i.name} でない"
     let u ← asSort m env1 fuel (← infer m env1 fuel [] cty)
     if m ≠ noUnivCheck && u ≠ i.univ then
-      throw s!"{c} の引数が Type {i.univ} に収まらない"
+      throw s!"{cname} の引数が Type {i.univ} に収まらない"
     if m ≠ noPositivity && args.any (fun a => classify i.name a = .bad) then
-      throw s!"{c} の引数に {i.name} が正でない位置に出る"
+      throw s!"{cname} の引数に {i.name} が正でない位置に出る"
   let ctorDecls := (List.range i.ctors.length).map fun j =>
-    let (c, cty) := i.ctors.getD j ("", .sort 0)
-    (⟨c, .ctor i.name j, cty, none⟩ : Decl)
+    let (cname, cty) := i.ctors.getD j ("", .sort 0)
+    (⟨cname, .ctor i.name j, cty, none⟩ : Decl)
   let recDecl : Decl := ⟨i.name ++ ".rec", .recur i.name, .sort 0, none⟩
   pure (recDecl :: ctorDecls.reverse ++ env1)
 
@@ -382,22 +382,22 @@ def prelude : List Item :=
   , mkDef "LEq" (.pi T0 (arr (.var 0) (arr (.var 0) T1)))
       (.lam T0 (.lam (.var 0) (.lam (.var 1)
         (.pi (arr (.var 2) T0) (arr (.app (.var 0) (.var 2)) (.app (.var 0) (.var 1)))))))
-  -- add m n := Nat.rec (λ _, Nat) m (λ k ih, succ ih) n
+  -- add m n := Nat.rec (fun _ => Nat) m (fun k ih => succ ih) n
   , mkDef "add" (arr N (arr N N))
       (.lam N (.lam N (ap (.const "Nat.rec" 0)
         [.lam N N, .var 1, .lam N (.lam N (.app (c "succ") (.var 0))), .var 0])))
   ]
 
 def leq (a x y : Term) : Term := ap (c "LEq") [a, x, y]
-/-- λ P h, h : 計算すると同じなら、これが LEq の証明になる -/
+/-- fun P h => h : 計算すると同じなら、これが LEq の証明になる -/
 def byCompute (a x : Term) : Term := .lam (arr a T0) (.lam (.app (.var 0) x) (.var 0))
 
 def positives : List (String × List Item) :=
   [ ("2 + 2 = 4 を計算で", prelude ++
       [ mkThm "two_add_two" (leq N (ap (c "add") [nat 2, nat 2]) (nat 4))
           (byCompute N (ap (c "add") [nat 2, nat 2])) ])
-  -- IsZero n := Nat.rec.{1} (λ _, Type 0) Unit (λ k ih, Empty) n 。動機が Type 0 を返す（大きな除去）
-  , ("0 ≠ 1 を大きな除去で", prelude ++
+  -- IsZero n := Nat.rec.{1} (fun _ => Type 0) Unit (fun k ih => Empty) n 。動機が Type 0 を返す（強い除去）
+  , ("0 ≠ 1 を強い除去で", prelude ++
       [ mkDef "IsZero" (arr N T0)
           (.lam N (ap (.const "Nat.rec" 1) [.lam N T0, c "Unit", .lam N (.lam T0 (c "Empty")), .var 0]))
       , mkThm "zero_ne_one" (arr (leq N (nat 0) (nat 1)) (c "Empty"))
@@ -408,7 +408,7 @@ def positives : List (String × List Item) :=
           (.lam N (ap (.const "Nat.rec" 1)
             [ .lam N (leq N (ap (c "add") [nat 0, .var 0]) (.var 0))
             , byCompute N (nat 0)
-            -- λ k ih P h, ih (λ x, P (succ x)) h
+            -- fun k ih P h => ih (fun x => P (succ x)) h
             , .lam N (.lam (leq N (ap (c "add") [nat 0, .var 0]) (.var 0))
                 (.lam (arr N T0) (.lam (.app (.var 0) (.app (c "succ") (ap (c "add") [nat 0, .var 2])))
                   (ap (.var 2) [.lam N (.app (.var 2) (.app (c "succ") (.var 0))), .var 0]))))
@@ -422,7 +422,7 @@ def positives : List (String × List Item) :=
   -- Tree: leaf | node (Nat → Tree)。node の引数は Nat で枝分かれする関数（func）
   , ("無限に枝分かれする木", prelude ++
       [ mkInd "Tree" [("leaf", c "Tree"), ("node", arr (arr N (c "Tree")) (c "Tree"))]
-      -- size t := Tree.rec (λ _, Nat) 1 (λ f ih, ih 0) t
+      -- size t := Tree.rec (fun _ => Nat) 1 (fun f ih => ih 0) t
       , mkDef "size" (arr (c "Tree") N)
           (.lam (c "Tree") (ap (.const "Tree.rec" 0)
             [.lam (c "Tree") N, nat 1, .lam (arr N (c "Tree")) (.lam (arr N N) (.app (.var 0) (nat 0))), .var 0]))
@@ -434,7 +434,7 @@ def negatives : List (String × List Item) :=
   -- Bad の構成子は Bad → Empty を取る。正でない位置に Bad がある。許すと Empty の要素が作れる
   [ ("正でない帰納型から矛盾", prelude ++
       [ mkInd "Bad" [("mk", arr (arr (c "Bad") (c "Empty")) (c "Bad"))]
-      -- f b := Bad.rec (λ _, Empty) (λ g, g (mk g)) b
+      -- f b := Bad.rec (fun _ => Empty) (fun g => g (mk g)) b
       , mkDef "f" (arr (c "Bad") (c "Empty"))
           (.lam (c "Bad") (ap (.const "Bad.rec" 0)
             [.lam (c "Bad") (c "Empty"), .lam (arr (c "Bad") (c "Empty")) (.app (.var 0) (.app (c "mk") (.var 0))), .var 0]))
@@ -446,6 +446,31 @@ def negatives : List (String × List Item) :=
   , ("2 + 2 = 5", prelude ++
       [ mkThm "wrong" (leq N (ap (c "add") [nat 2, nat 2]) (nat 5))
           (byCompute N (ap (c "add") [nat 2, nat 2])) ])
+  -- 帰納法の仮定に、再帰の結果ではなく値そのものを渡す検査器は、add 2 2 を 2 と計算して、これを通す
+  , ("2 + 2 = 2", prelude ++
+      [ mkThm "wrong" (leq N (ap (c "add") [nat 2, nat 2]) (nat 2))
+          (byCompute N (ap (c "add") [nat 2, nat 2])) ])
+  -- 木の再帰で、leaf の場合を外の変数 y にする。枝ごとの仮定を作るとき、動機と場合の番号をずらさない検査器は、
+  -- y を枝の番号と取り違えて、下の偽の定理を通す
+  , ("枝の答えの取り違えから矛盾", prelude ++
+      [ mkInd "Tree" [("leaf", c "Tree"), ("node", arr (arr N (c "Tree")) (c "Tree"))]
+      -- depthFrom y t := Tree.rec (fun _ => Nat) y (fun f ih => succ (ih 0)) t
+      , mkDef "depthFrom" (arr N (arr (c "Tree") N))
+          (.lam N (.lam (c "Tree") (ap (.const "Tree.rec" 0)
+            [.lam (c "Tree") N, .var 1,
+             .lam (arr N (c "Tree")) (.lam (arr N N) (.app (c "succ") (.app (.var 0) (nat 0)))), .var 0])))
+      , mkDef "IsZero" (arr N T0)
+          (.lam N (ap (.const "Nat.rec" 1) [.lam N T0, c "Unit", .lam N (.lam T0 (c "Empty")), .var 0]))
+      -- 偽の定理: どの z と y でも、depthFrom z (node (fun _ => leaf)) = succ y（計算すると succ z）
+      , mkThm "depthFrom_any"
+          (.pi N (.pi N (leq N (ap (c "depthFrom") [.var 1, .app (c "node") (.lam N (c "leaf"))]) (.app (c "succ") (.var 0)))))
+          (.lam N (.lam N (byCompute N (ap (c "depthFrom") [.var 2, .app (c "node") (.lam N (c "leaf"))]))))
+      -- z に 0、y に 1 を渡すと 1 = 2。P n := Nat.rec.{1} (fun _ => Type 0) Unit (fun k ih => IsZero k) n は
+      -- P 1 が Unit、P 2 が Empty なので、star : P 1 から Empty の値ができる
+      , mkThm "empty_noshift" (c "Empty")
+          (ap (c "depthFrom_any") [nat 0, nat 1,
+            .lam N (ap (.const "Nat.rec" 1) [.lam N T0, c "Unit", .lam N (.lam T0 (.app (c "IsZero") (.var 1))), .var 0]),
+            c "star"]) ])
   ]
 
 def posFailures (m : Mutant) : List String :=

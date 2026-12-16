@@ -44,7 +44,7 @@ class Pi:
 
 @dataclass(frozen=True)
 class Lam:
-    a: Term  # λ (x : a), b
+    a: Term  # fun (x : a) => b
     b: Term
 
 
@@ -534,25 +534,25 @@ def addDecl(m: Mutant, env: Env, d: Decl) -> Env:
 
 def addInd(m: Mutant, env: Env, i: IndDecl) -> Env:
     """inductive 宣言を足す。帰納型を先に環境に入れてから、構成子の型を検査する"""
-    names = [i.name, i.name + ".rec", *(c for c, _ in i.ctors)]
+    names = [i.name, i.name + ".rec", *(cname for cname, _ in i.ctors)]
     for n in names:
         if env_get(env, n) is not None:
             raise TypeCheckError(f"{n} はもうある")
-    indDecl = Decl(i.name, Ind(tuple(c for c, _ in i.ctors)), Sort(i.univ), None)
+    indDecl = Decl(i.name, Ind(tuple(cname for cname, _ in i.ctors)), Sort(i.univ), None)
     env1 = [indDecl, *env]
-    for c, cty in i.ctors:
+    for cname, cty in i.ctors:
         args, r = unpi(cty)
         if m != noCodomainCheck and not isConst(i.name, r):
-            raise TypeCheckError(f"{c} の結果が {i.name} でない")
+            raise TypeCheckError(f"{cname} の結果が {i.name} でない")
         u = asSort(m, env1, fuel, infer(m, env1, fuel, [], cty))
         if m != noUnivCheck and u != i.univ:
-            raise TypeCheckError(f"{c} の引数が Type {i.univ} に収まらない")
+            raise TypeCheckError(f"{cname} の引数が Type {i.univ} に収まらない")
         if m != noPositivity and any(classify(i.name, a) == ArgKind.bad for a in args):
-            raise TypeCheckError(f"{c} の引数に {i.name} が正でない位置に出る")
+            raise TypeCheckError(f"{cname} の引数に {i.name} が正でない位置に出る")
     ctorDecls = []
     for j in range(len(i.ctors)):
-        c, cty = getD(i.ctors, j, ("", Sort(0)))
-        ctorDecls.append(Decl(c, Ctor(i.name, j), cty, None))
+        cname, cty = getD(i.ctors, j, ("", Sort(0)))
+        ctorDecls.append(Decl(cname, Ctor(i.name, j), cty, None))
     recDecl = Decl(i.name + ".rec", Recur(i.name), Sort(0), None)
     return [recDecl, *reversed(ctorDecls), *env1]
 
@@ -619,7 +619,7 @@ prelude: list[Item] = [
     mkDef("LEq", Pi(T0, arr(Var(0), arr(Var(0), T1))),
           Lam(T0, Lam(Var(0), Lam(Var(1),
               Pi(arr(Var(2), T0), arr(App(Var(0), Var(2)), App(Var(0), Var(1)))))))),
-    # add m n := Nat.rec (λ _, Nat) m (λ k ih, succ ih) n
+    # add m n := Nat.rec (fun _ => Nat) m (fun k ih => succ ih) n
     mkDef("add", arr(N, arr(N, N)),
           Lam(N, Lam(N, ap(Const("Nat.rec", 0),
               [Lam(N, N), Var(1), Lam(N, Lam(N, App(c("succ"), Var(0)))), Var(0)])))),
@@ -631,7 +631,7 @@ def leq(a: Term, x: Term, y: Term) -> Term:
 
 
 def byCompute(a: Term, x: Term) -> Term:
-    """λ P h, h : 計算すると同じなら、これが LEq の証明になる"""
+    """fun P h => h : 計算すると同じなら、これが LEq の証明になる"""
     return Lam(arr(a, T0), Lam(App(Var(0), x), Var(0)))
 
 
@@ -639,8 +639,8 @@ positives: list[tuple[str, list[Item]]] = [
     ("2 + 2 = 4 を計算で", prelude + [
         mkThm("two_add_two", leq(N, ap(c("add"), [nat(2), nat(2)]), nat(4)),
               byCompute(N, ap(c("add"), [nat(2), nat(2)])))]),
-    # IsZero n := Nat.rec.{1} (λ _, Type 0) Unit (λ k ih, Empty) n 。動機が Type 0 を返す（大きな除去）
-    ("0 ≠ 1 を大きな除去で", prelude + [
+    # IsZero n := Nat.rec.{1} (fun _ => Type 0) Unit (fun k ih => Empty) n 。動機が Type 0 を返す（強い除去）
+    ("0 ≠ 1 を強い除去で", prelude + [
         mkDef("IsZero", arr(N, T0),
               Lam(N, ap(Const("Nat.rec", 1), [Lam(N, T0), c("Unit"), Lam(N, Lam(T0, c("Empty"))), Var(0)]))),
         mkThm("zero_ne_one", arr(leq(N, nat(0), nat(1)), c("Empty")),
@@ -651,7 +651,7 @@ positives: list[tuple[str, list[Item]]] = [
               Lam(N, ap(Const("Nat.rec", 1), [
                   Lam(N, leq(N, ap(c("add"), [nat(0), Var(0)]), Var(0))),
                   byCompute(N, nat(0)),
-                  # λ k ih P h, ih (λ x, P (succ x)) h
+                  # fun k ih P h => ih (fun x => P (succ x)) h
                   Lam(N, Lam(leq(N, ap(c("add"), [nat(0), Var(0)]), Var(0)),
                       Lam(arr(N, T0), Lam(App(Var(0), App(c("succ"), ap(c("add"), [nat(0), Var(2)]))),
                           ap(Var(2), [Lam(N, App(Var(2), App(c("succ"), Var(0)))), Var(0)]))))),
@@ -665,7 +665,7 @@ positives: list[tuple[str, list[Item]]] = [
     # Tree: leaf | node (Nat → Tree)。node の引数は Nat で枝分かれする関数（func）
     ("無限に枝分かれする木", prelude + [
         mkInd("Tree", [("leaf", c("Tree")), ("node", arr(arr(N, c("Tree")), c("Tree")))]),
-        # size t := Tree.rec (λ _, Nat) 1 (λ f ih, ih 0) t
+        # size t := Tree.rec (fun _ => Nat) 1 (fun f ih => ih 0) t
         mkDef("size", arr(c("Tree"), N),
               Lam(c("Tree"), ap(Const("Tree.rec", 0),
                   [Lam(c("Tree"), N), nat(1), Lam(arr(N, c("Tree")), Lam(arr(N, N), App(Var(0), nat(0)))), Var(0)]))),
@@ -677,7 +677,7 @@ negatives: list[tuple[str, list[Item]]] = [
     # Bad の構成子は Bad → Empty を取る。正でない位置に Bad がある。許すと Empty の要素が作れる
     ("正でない帰納型から矛盾", prelude + [
         mkInd("Bad", [("mk", arr(arr(c("Bad"), c("Empty")), c("Bad")))]),
-        # f b := Bad.rec (λ _, Empty) (λ g, g (mk g)) b
+        # f b := Bad.rec (fun _ => Empty) (fun g => g (mk g)) b
         mkDef("f", arr(c("Bad"), c("Empty")),
               Lam(c("Bad"), ap(Const("Bad.rec", 0),
                   [Lam(c("Bad"), c("Empty")), Lam(arr(c("Bad"), c("Empty")), App(Var(0), App(c("mk"), Var(0)))), Var(0)]))),
@@ -689,6 +689,31 @@ negatives: list[tuple[str, list[Item]]] = [
     ("2 + 2 = 5", prelude + [
         mkThm("wrong", leq(N, ap(c("add"), [nat(2), nat(2)]), nat(5)),
               byCompute(N, ap(c("add"), [nat(2), nat(2)])))]),
+    # 帰納法の仮定に、再帰の結果ではなく値そのものを渡す検査器は、add 2 2 を 2 と計算して、これを通す
+    ("2 + 2 = 2", prelude + [
+        mkThm("wrong", leq(N, ap(c("add"), [nat(2), nat(2)]), nat(2)),
+              byCompute(N, ap(c("add"), [nat(2), nat(2)])))]),
+    # 木の再帰で、leaf の場合を外の変数 y にする。枝ごとの仮定を作るとき、動機と場合の番号をずらさない検査器は、
+    # y を枝の番号と取り違えて、下の偽の定理を通す
+    ("枝の答えの取り違えから矛盾", prelude + [
+        mkInd("Tree", [("leaf", c("Tree")), ("node", arr(arr(N, c("Tree")), c("Tree")))]),
+        # depthFrom y t := Tree.rec (fun _ => Nat) y (fun f ih => succ (ih 0)) t
+        mkDef("depthFrom", arr(N, arr(c("Tree"), N)),
+              Lam(N, Lam(c("Tree"), ap(Const("Tree.rec", 0),
+                  [Lam(c("Tree"), N), Var(1),
+                   Lam(arr(N, c("Tree")), Lam(arr(N, N), App(c("succ"), App(Var(0), nat(0))))), Var(0)])))),
+        mkDef("IsZero", arr(N, T0),
+              Lam(N, ap(Const("Nat.rec", 1), [Lam(N, T0), c("Unit"), Lam(N, Lam(T0, c("Empty"))), Var(0)]))),
+        # 偽の定理: どの z と y でも、depthFrom z (node (fun _ => leaf)) = succ y（計算すると succ z）
+        mkThm("depthFrom_any",
+              Pi(N, Pi(N, leq(N, ap(c("depthFrom"), [Var(1), App(c("node"), Lam(N, c("leaf")))]), App(c("succ"), Var(0))))),
+              Lam(N, Lam(N, byCompute(N, ap(c("depthFrom"), [Var(2), App(c("node"), Lam(N, c("leaf")))]))))),
+        # z に 0、y に 1 を渡すと 1 = 2。P n := Nat.rec.{1} (fun _ => Type 0) Unit (fun k ih => IsZero k) n は
+        # P 1 が Unit、P 2 が Empty なので、star : P 1 から Empty の値ができる
+        mkThm("empty_noshift", c("Empty"),
+              ap(c("depthFrom_any"), [nat(0), nat(1),
+                  Lam(N, ap(Const("Nat.rec", 1), [Lam(N, T0), c("Unit"), Lam(N, Lam(T0, App(c("IsZero"), Var(1)))), Var(0)])),
+                  c("star")]))]),
 ]
 
 

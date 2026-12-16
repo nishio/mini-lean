@@ -34,11 +34,9 @@
 <tbody>
 <tr><td>1 を引く関数を、定数時間で計算できない</td><td>ι 簡約。<code>succ k</code> の形の値から、<code>k</code> をそのまま取り出す</td><td><a href="04-6.html">4.6 節</a>の小さい例。1 を引く関数は、3 でも 30 でも、ι 簡約 <span class="checked">1</span> 回</td></tr>
 <tr><td>帰納法を、証明できない</td><td>再帰子の型。命題として読むと、帰納法になる</td><td><a href="04-3.html">4.3 節</a>、<a href="04-4.html">4.4 節</a>。テスト「<span class="checked">0 + n = n を帰納法で</span>」</td></tr>
-<tr><td>0 と 1 が違うことを、証明できない</td><td>強い除去。動機が型を返す再帰子</td><td><a href="04-3.html">4.3 節</a>。テスト「<span class="checked">0 ≠ 1 を大きな除去で</span>」</td></tr>
+<tr><td>0 と 1 が違うことを、証明できない</td><td>強い除去。動機が型を返す再帰子</td><td><a href="04-3.html">4.3 節</a>。テスト「<span class="checked">0 ≠ 1 を強い除去で</span>」</td></tr>
 </tbody></table></div>
 </figure>
-
-<p>3 行めのテストの名前の「大きな除去」は、<a href="04-3.html">4.3 節</a>の強い除去のことです。</p>
 
 <h2>足したもの</h2>
 
@@ -63,7 +61,7 @@
 
 <h2>テストが確かめていること</h2>
 
-<p>テストは全部で <span class="checked">9</span> 本です。どのテストも、<code>prelude</code> の <span class="checked">5</span> つの宣言から始まります。<span class="checked">Nat、Unit、Empty、LEq、add</span> です（<a href="04-2.html">4.2 節</a>の表）。合格させるテストは <span class="checked">5</span> 本です（<a href="#tbl-pos">表 4.21</a>）。</p>
+<p>テストは全部で <span class="checked">11</span> 本です。どのテストも、<code>prelude</code> の <span class="checked">5</span> つの宣言から始まります。<span class="checked">Nat、Unit、Empty、LEq、add</span> です（<a href="04-2.html">4.2 節</a>の表）。合格させるテストは <span class="checked">5</span> 本です（<a href="#tbl-pos">表 4.21</a>）。</p>
 
 <figure class="tbl" id="tbl-pos">
 <figcaption><b class="no">表 4.21</b>合格させるテストと、確かめていること</figcaption>
@@ -71,14 +69,14 @@
 <thead><tr><th>テスト</th><th>確かめていること</th><th>節</th></tr></thead>
 <tbody>
 <tr><td><span class="checked">2 + 2 = 4 を計算で</span></td><td>再帰子で書いた足し算が、ι 簡約で計算できる。<code>add 2 2</code> と 4 は、計算すると<span class="checked">同じ</span>になる</td><td><a href="04-6.html">4.6 節</a></td></tr>
-<tr><td><span class="checked">0 ≠ 1 を大きな除去で</span></td><td>動機が型を返す再帰子が使える。<code>IsZero 0</code> は <code><span class="checked">Unit</span></code>、<code>IsZero 1</code> は <code><span class="checked">Empty</span></code> になる。これを使うと、0 = 1 の証明から <code>Empty</code> の値を作る関数が書ける</td><td><a href="04-3.html">4.3 節</a></td></tr>
+<tr><td><span class="checked">0 ≠ 1 を強い除去で</span></td><td>動機が型を返す再帰子が使える。<code>IsZero 0</code> は <code><span class="checked">Unit</span></code>、<code>IsZero 1</code> は <code><span class="checked">Empty</span></code> になる。これを使うと、0 = 1 の証明から <code>Empty</code> の値を作る関数が書ける</td><td><a href="04-3.html">4.3 節</a></td></tr>
 <tr><td><span class="checked">0 + n = n を帰納法で</span></td><td>再帰子が帰納法として使える。n が変数だと、<code>add 0 n</code> の計算は<span class="checked">進まない</span>ので、場合ごとの証明を再帰子に渡す</td><td><a href="04-4.html">4.4 節</a>、<a href="04-5.html">4.5 節</a></td></tr>
 <tr><td><span class="checked">Bool の否定</span></td><td>何も受け取らない構成子だけの型でも、再帰子が場合分けとして働く。否定の関数 <code>not</code> に <code>tt</code> を渡すと、<code><span class="checked">ff</span></code> になる</td><td><a href="04-3.html">4.3 節</a></td></tr>
 <tr><td><span class="checked">無限に枝分かれする木</span></td><td>構成子が関数を受け取る型でも、ι 簡約が進む。構成子は <code>node : <span class="checked">(Nat → Tree) → Tree</span></code>。どの枝も <code>leaf</code> の木で、木の関数 <code>size</code> は <span class="checked">1</span> になる</td><td><a href="04-7.html">4.7 節</a></td></tr>
 </tbody></table></div>
 </figure>
 
-<p>落とさせるテストは <span class="checked">4</span> 本です（<a href="#tbl-neg">表 4.22</a>）。壊していない版は、<span class="checked">4 本とも拒みます</span>。</p>
+<p>落とさせるテストは <span class="checked">6</span> 本です（<a href="#tbl-neg">表 4.22</a>）。壊していない版は、<span class="checked">6 本とも拒みます</span>。終わりの <span class="checked">2</span> 本は、後から足しました。</p>
 
 <figure class="tbl" id="tbl-neg">
 <figcaption><b class="no">表 4.22</b>落とさせるテストと、確かめていること。かぎかっこの中は、壊していない版が拒むときの文</figcaption>
@@ -89,12 +87,14 @@
 <tr><td><span class="checked">宇宙に収まらない構成子</span></td><td><code>Type 0</code> に置いた型 <code>Big</code> の宣言。構成子は <code><span class="checked">mk : Type 0 → Big</span></code></td><td>宇宙の検査が拒む。<span class="reject">「<span class="checked">mk の引数が Type 0 に収まらない</span>」</span></td><td><a href="04-1.html">4.1 節</a></td></tr>
 <tr><td><span class="checked">結果が別の型の構成子</span></td><td>型 <code>W</code> の宣言。構成子は <code><span class="checked">mk : Nat</span></code></td><td>結果の型の検査が拒む。<span class="reject">「<span class="checked">mk の結果が W でない</span>」</span></td><td><a href="04-1.html">4.1 節</a></td></tr>
 <tr><td><span class="checked">2 + 2 = 5</span></td><td><code>add 2 2</code> と 5 が等しい、という定理 <code>wrong</code>。証明の項は、合格させるテストの 1 本めと<span class="checked">同じ形</span></td><td>計算しても同じにならない 2 つを、等しいとは認めない。<span class="reject">「<span class="checked">wrong の値の型が合わない</span>」</span></td><td><a href="04-6.html">4.6 節</a></td></tr>
+<tr><td><span class="checked">2 + 2 = 2</span></td><td><code>add 2 2</code> と 2 が等しい、という定理 <code>wrong</code></td><td>仮定に値そのものを渡す計算なら通る等式を、拒む。<span class="reject">「<span class="checked">wrong の値の型が合わない</span>」</span></td><td><a href="04-6.html">4.6 節</a></td></tr>
+<tr><td><span class="checked">枝の答えの取り違えから矛盾</span></td><td>木の関数 <code>depthFrom</code> についての偽の定理 <code><span class="checked">depthFrom_any</span></code>。通ると、続く宣言で <code>Empty</code> の値ができる（<code><span class="checked">empty_noshift</span></code>）</td><td>仮定の中の番号をずらさない計算なら通る等式を、拒む。<span class="reject">「<span class="checked">depthFrom_any の値の型が合わない</span>」</span></td><td><a href="04-7.html">4.7 節</a></td></tr>
 </tbody></table></div>
 </figure>
 
 <h2>壊した版とテスト</h2>
 
-<p>検査器を 1 か所だけ壊した版が、<code>ind.py</code> に <span class="checked">6</span> つ用意してあります。それぞれで、<span class="checked">9</span> 本のテストを動かしました（<a href="#tbl-mut">表 4.23</a>）。</p>
+<p>検査器を 1 か所だけ壊した版が、<code>ind.py</code> に <span class="checked">6</span> つ用意してあります。それぞれで、<span class="checked">11</span> 本のテストを動かしました（<a href="#tbl-mut">表 4.23</a>）。</p>
 
 <figure class="tbl" id="tbl-mut">
 <figcaption><b class="no">表 4.23</b>壊した版ごとの、テストの結果</figcaption>
@@ -107,15 +107,13 @@
 <tr><td><code><span class="checked">noCodomainCheck</span></code></td><td>構成子の結果の型を見ない</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">1</span> 本。<span class="checked">「結果が別の型の構成子」</span></td><td><a href="04-1.html">4.1 節</a></td></tr>
 <tr><td><code><span class="checked">noIota</span></code></td><td>ι 簡約をしない</td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><a href="04-6.html">4.6 節</a></td></tr>
 <tr><td><code><span class="checked">iotaWrongMinor</span></code></td><td>ι 簡約で、場合を逆の順に選ぶ</td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><a href="04-6.html">4.6 節</a></td></tr>
-<tr><td><code><span class="checked">iotaNoIH</span></code></td><td>帰納法の仮定の所に、構成子に渡してあったものをそのまま入れる</td><td class="num"><span class="checked">3</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><a href="04-6.html">4.6 節</a>、<a href="04-7.html">4.7 節</a></td></tr>
+<tr><td><code><span class="checked">iotaNoIH</span></code></td><td>帰納法の仮定の所に、構成子に渡してあったものをそのまま入れる</td><td class="num"><span class="checked">3</span> 本</td><td><span class="checked">1</span> 本。<span class="checked">「2 + 2 = 2」</span></td><td><a href="04-6.html">4.6 節</a>、<a href="04-7.html">4.7 節</a></td></tr>
 </tbody></table></div>
 </figure>
 
-<p>壊した版は、<span class="checked">6 つとも、どれかのテストで捕まりました</span>。ただし、捕まえたテストの種類は、分かれています。<a href="04-1.html">4.1 節</a>と<a href="04-2.html">4.2 節</a>の、構成子の検査を外した <span class="checked">3</span> つの版では、合格させるテストは 1 本も落ちません。捕まえたのは、落とさせるテストだけです。しかも、<span class="checked">それぞれ別の 1 本</span>にしか掛かっていません。<a href="04-6.html">4.6 節</a>と<a href="04-7.html">4.7 節</a>の、計算を壊した <span class="checked">3</span> つの版では逆に、落とさせるテストは <span class="checked">4</span> 本とも拒まれたままで、合格させるテストだけが落ちました。両方の種類で捕まった版は <span class="checked">0</span> 個です。</p>
+<p>壊した版は、<span class="checked">6 つとも、どれかのテストで捕まりました</span>。ただし、捕まえたテストの種類は、分かれています。<a href="04-1.html">4.1 節</a>と<a href="04-2.html">4.2 節</a>の、構成子の検査を外した <span class="checked">3</span> つの版では、合格させるテストは 1 本も落ちません。捕まえたのは、落とさせるテストだけです。しかも、<span class="checked">それぞれ別の 1 本</span>にしか掛かっていません。<a href="04-6.html">4.6 節</a>と<a href="04-7.html">4.7 節</a>の、計算を壊した <span class="checked">3</span> つの版では、どれも合格させるテストが落ちました。そのうち <span class="checked">2</span> つでは、落とさせるテストは <span class="checked">6</span> 本とも拒まれたままです。両方の種類で捕まった版は、<code><span class="checked">iotaNoIH</span></code> の <span class="checked">1</span> つです。ただし、この版で通る<span class="checked">「2 + 2 = 2」</span>は、後から足したテストです。初めの落とさせるテスト <span class="checked">4</span> 本では、通るものは <span class="checked">0</span> 本でした（<a href="04-6.html">4.6 節</a>）。</p>
 
-<p>テストがどちらか 1 種類だけだったら、<span class="checked">6</span> つのうち <span class="checked">3</span> つを見逃していました。検査を外した版は、通るものが増えるだけなので、通るべきものをいくら並べても見えません。計算を壊した版は、正しい定理を通さなくなったことで見つかりました。合格させるテストと落とさせるテストを両方持つ理由（<span class="secref" title="まだ清書していない所">1 章</span>）が、この章でも数に出ています。</p>
-
-<p>計算を壊した版には、<span class="checked">偽の等式を通すもの</span>もあります（<a href="04-6.html">4.6 節</a>）。ただ、落とさせるテストが試している偽の等式は<span class="checked">「2 + 2 = 5」</span>だけで、これはどの版でも拒まれたままでした。</p>
+<p>合格させるテストだけなら <span class="checked">6</span> つのうち <span class="checked">3</span> つを、落とさせるテストだけなら <span class="checked">2</span> つを、見逃していました。検査を外した版は、通るものが増えるだけなので、通るべきものをいくら並べても見えません。計算を壊した版は、正しい定理を通さなくなったことで見つかりました。合格させるテストと落とさせるテストを両方持つ理由（<span class="secref" title="まだ清書していない所">1 章</span>）が、この章でも数に出ています。</p>
 
 <h2>手で作った版</h2>
 
@@ -131,13 +129,15 @@
 <tr><td><span class="checked"><a href="04-5.html">4.5 節</a></span></td><td><code>minorType</code> が、答えの型で番号を取り違える</td><td class="num"><span class="checked">1</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
 <tr><td><span class="checked"><a href="04-5.html">4.5 節</a></span></td><td><code>minorType</code> が、答えの型で構成子を付け忘れる</td><td class="num"><span class="checked">1</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="reject"><span class="checked"><a href="04-5.html">4.5 節</a>の <code>boom</code> を通す</span></td></tr>
 <tr><td><span class="checked"><a href="04-5.html">4.5 節</a></span></td><td><code>minorType</code> が、仮定の型で番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
-<tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>iotaStep</code> が、仮定に入れる動機と場合の番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td class="reject"><span class="checked"><a href="04-7.html">4.7 節</a>の <code>empty_noshift</code> を通す</span></td></tr>
+<tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>iotaStep</code> が、仮定に入れる動機と場合の番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">1</span> 本</td><td class="reject"><span class="checked"><a href="04-7.html">4.7 節</a>の <code>empty_noshift</code> を通す</span></td></tr>
 <tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>iotaStep</code> が、仮定に入れる枝の関数の番号をずらさない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
 <tr><td><span class="checked"><a href="04-7.html">4.7 節</a></span></td><td><code>instArgs</code> が、何もしない</td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td><td><span class="checked">3 つとも拒む</span></td></tr>
 </tbody></table></div>
 </figure>
 
-<p><span class="checked">9</span> 本のテストが気づいたのは、<span class="checked">8</span> つのうち <span class="checked">4</span> つです。<span class="checked">気づいたのは合格させるテストだけ</span>で、落とさせるテストで通ってしまったものは、8 つを合わせても <span class="checked">0</span> 本です。偽の証明を通す版は <span class="checked">3</span> つあります。そのうち <span class="checked">1</span> つは、テストの結果が 1 本も変わりません。<span class="checked"><a href="04-7.html">4.7 節</a>の、動機と場合の番号をずらさない版</span>です。壊した版 6 つを全部捕まえたテストにも、これだけの穴が残っています。</p>
+<p><span class="checked">11</span> 本のテストが気づくのは、<span class="checked">8</span> つのうち <span class="checked">5</span> つです。偽の証明を通す版は <span class="checked">3</span> つで、<span class="checked">どれもテストで捕まります</span>。ただし、<span class="checked"><a href="04-7.html">4.7 節</a>の、動機と場合の番号をずらさない版</span>を捕まえるのは、後から足した<span class="checked">「枝の答えの取り違えから矛盾」</span>だけです。初めの <span class="checked">9</span> 本では、この版は <code>Empty</code> の値を通すのに、<span class="checked">結果が 1 本も変わりませんでした</span>。<code>iotaNoIH</code> の件と合わせて、穴を <span class="checked">2</span> つ見つけて、落とさせるテストを <span class="checked">2</span> 本足しました。</p>
+
+<p>それでも、テストが気づかない版が <span class="checked">3</span> つ残っています。<span class="checked">表で、どちらの本数も 0 の行</span>です。壊した版 <span class="checked">6</span> つを全部捕まえるテストにも、穴は残ります。</p>
 
 <p>Lean 版の <code>Ind.lean</code> を Lean <span class="checked">4.36.0</span> で動かしても、<a href="#tbl-mut">表 4.23</a>の結果は Python 版と<span class="checked">同じ</span>です。</p>
 

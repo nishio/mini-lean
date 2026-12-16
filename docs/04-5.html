@@ -23,7 +23,7 @@
 
 <p class="lead">この節では、新しいコードを足しません。前の節で書いた <code>minorType</code> に、<code>succ</code> の場合の具体的な数を入れて、式に出てくる番号が 1 つずつ何を指すかを読みます。そのうえで、番号を 1 つ取り違えた版を作って動かし、何が起きるかを見ます。</p>
 
-<p>読むだけの節を置くのは、ここが間違えやすい所だからです。mini-lean は、変数を名前でなく番号で持ちます（<span class="secref" title="まだ清書していない所">1 章</span>）。番号が 1 つ違えば別の変数を指しますが、項の形は変わりません。この本のコードを初めに書いたときも、再帰子の型を作る所で、この取り違えをしていました。そのときのコードは残っていないので、同じ型を作る誤りを、この節の後半で再現します。再現した版を 4 章のテスト <span class="checked">9</span> 本に掛けると、誤りに気づくのは <span class="checked">1</span> 本だけです。</p>
+<p>読むだけの節を置くのは、ここが間違えやすい所だからです。mini-lean は、変数を名前でなく番号で持ちます（<span class="secref" title="まだ清書していない所">1 章</span>）。番号が 1 つ違えば別の変数を指しますが、項の形は変わりません。この本のコードを初めに書いたときも、再帰子の型を作る所で、この取り違えをしていました。そのときのコードは残っていないので、同じ型を作る誤りを、この節の後半で再現します。再現した版を 4 章のテスト <span class="checked">11</span> 本に掛けると、誤りに気づくのは <span class="checked">1</span> 本だけです。</p>
 
 <h2>同じ変数が、場所によって違う番号になる</h2>
 
@@ -142,13 +142,13 @@
 
 <p>どちらの式も、番号を <code>k</code> 個取ります。違うのは、取り始める端です。正しい版は、受け取るものと仮定を合わせた <code>k + R</code> 個のうち、外側の <code>k</code> 個を取ります。取り違えた版は、内側の <code>k</code> 個を取ります。仮定が 1 つも無い構成子では、2 つは同じ並びになります。<code>zero</code> の場合の型は、取り違えた版でも変わりません。違いが出るのは、仮定のある構成子だけです。</p>
 
-<h3>9 本のテストのうち、気づくのは 1 本</h3>
+<h3><span class="checked">11</span> 本のテストのうち、気づくのは <span class="checked">1</span> 本</h3>
 
-<p>この節で作る誤りの版は、どれも <code>ind.py</code> には無い壊し方です。再帰子の型を壊す版は <code>ind.py</code> に用意していないので、<code>minorType</code> は、版を選ぶ引数 <code>m</code> を受け取りません。そこで、<code>minorType</code> のこの 1 行だけを差し替えた関数を作り、4 章のテストを全部動かしました。テストは、合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本です（<a href="04-1.html">4.1 節</a>）。</p>
+<p>この節で作る誤りの版は、どれも <code>ind.py</code> には無い壊し方です。再帰子の型を壊す版は <code>ind.py</code> に用意していないので、<code>minorType</code> は、版を選ぶ引数 <code>m</code> を受け取りません。そこで、<code>minorType</code> のこの 1 行だけを差し替えた関数を作り、4 章のテストを全部動かしました。テストは、合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">6</span> 本です（<a href="04-1.html">4.1 節</a>）。</p>
 
-<p>合格させるテストで落ちたのは <span class="checked">1</span> 本で、<span class="checked">「0 + n = n を帰納法で」</span>でした。落とさせるテストで通ってしまったものは <span class="checked">0</span> 本です。残りの <span class="checked">8</span> 本は、正しい版のときと同じ結果でした。ここからは、テストの名前と同じく、<code>zero</code> を 0、<code>succ zero</code> を 1 と書きます。</p>
+<p>合格させるテストで落ちたのは <span class="checked">1</span> 本で、<span class="checked">「0 + n = n を帰納法で」</span>でした。落とさせるテストで通ってしまったものは <span class="checked">0</span> 本です。残りの <span class="checked">10</span> 本は、正しい版のときと同じ結果でした。ここからは、テストの名前と同じく、<code>zero</code> を 0、<code>succ zero</code> を 1 と書きます。</p>
 
-<p>気づかなかったテストの中にも、再帰子を使うものはあります。5 本のテストに出てくる定義と定理のうち、再帰子を使うものは <span class="checked">5</span> つです。<span class="checked">足し算 <code>add</code>、<code>IsZero</code>、0 + n = n の証明 <code>zero_add</code>、<code>Bool</code> の否定 <code>not</code>、木の関数 <code>size</code></span> です。<code>add</code> は <code>prelude</code> に入っていて、5 本のどれにも出てきます。残りの 4 つは、別々のテストに <span class="checked">1 つずつ</span>入っています。<code>size</code> は、<a href="04-7.html">4.7 節</a>の木の例で読みます。</p>
+<p>気づかなかったテストの中にも、再帰子を使うものはあります。合格させるテスト <span class="checked">5</span> 本に出てくる定義と定理のうち、再帰子を使うものは <span class="checked">5</span> つです。<span class="checked">足し算 <code>add</code>、<code>IsZero</code>、0 + n = n の証明 <code>zero_add</code>、<code>Bool</code> の否定 <code>not</code>、木の関数 <code>size</code></span> です。<code>add</code> は <code>prelude</code> に入っていて、5 本のどれにも出てきます。残りの 4 つは、別々のテストに <span class="checked">1 つずつ</span>入っています。<code>size</code> は、<a href="04-7.html">4.7 節</a>の木の例で読みます。</p>
 
 <p>5 つのうち <span class="checked">4</span> つの動機は、<code>add</code> の <code>Lam(N, N)</code> のように、受け取った値を使わずに、いつも同じ型を返す関数です。この動機を渡すと、検査器が <code>succ</code> の場合に求める答えの型は、正しい版では <code><span class="checked">Nat</span></code>、取り違えた版でも <code><span class="checked">Nat</span></code> です。動機が中身を見ないので、<code>motive (succ k)</code> と <code>motive (succ ih)</code> は同じ型になります。<span class="checked">求める型が同じなので、誤りは表に出ません</span>。</p>
 
@@ -187,7 +187,7 @@
 
 <p>2 つの版に気づいたのは、どちらも同じ 1 本、<span class="checked">「0 + n = n を帰納法で」</span>でした。構成子を付け忘れた版でも、この証明は「<span class="checked">引数の型が合わない</span>」で落ちます。再帰子が <code>succ</code> の場合に求めるのが、<span class="checked">「0 + k = k」の証明</span>に変わるからです。</p>
 
-<p>捕まえたのは、合格させるテストの 1 本だけです。構成子を付け忘れた版は、通してはいけない <code>boom</code> を通す版です。それでも、落とさせるテストの 4 本は、どれも拒まれたままでした。4 本が見ているのは、宣言の検査と計算の結果で、場合の型が緩んだことを突く証明は入っていません。囲みの <code>boom</code> を 5 本めの落とさせるテストとして足して動かすと、付け忘れた版は<span class="checked">これを通してしまうので、捕まります</span>。番号を取り違えた版は、この <code>boom</code> を拒むので、<span class="checked">このテストでは捕まりません</span>。</p>
+<p>捕まえたのは、合格させるテストの 1 本だけです。構成子を付け忘れた版は、通してはいけない <code>boom</code> を通す版です。それでも、落とさせるテストの <span class="checked">6</span> 本は、どれも拒まれたままでした。<span class="checked">6</span> 本が見ているのは、宣言の検査と計算の結果で、場合の型が緩んだことを突く証明は入っていません。囲みの <code>boom</code> を <span class="checked">7</span> 本めの落とさせるテストとして足して動かすと、付け忘れた版は<span class="checked">これを通してしまうので、捕まります</span>。番号を取り違えた版は、この <code>boom</code> を拒むので、<span class="checked">このテストでは捕まりません</span>。</p>
 
 <p>再帰子の型は、人が書くものではありません。検査器が、構成子の一覧から作ります。作り方を誤ると、その型を使う証明の全部に響きます。それなのに、計算の結果を比べるテストも、宣言を拒むかを見るテストも、この誤りを素通りしました。捕まえたのは、動機が値を使い、場合の型を答えの型まで突き合わせる証明でした。検査器のテストには、計算だけでなく、帰納法の証明を入れておく必要があります。</p>
 

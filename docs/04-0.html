@@ -89,7 +89,7 @@ pred = lambda n: n(step)((0, 0))[0]</pre>
 <li>0 と 1 が違うこと。再帰子で、数から型を作る関数を書きます。0 を渡すと、値のある型 <code><span class="checked">Unit</span></code> になり、1 を渡すと、値の無い型 <code><span class="checked">Empty</span></code> になる関数です。これが、0 では成り立ち 1 では成り立たない性質になり、証明が<span class="checked">通ります</span>。3 つめの欠点は、ここで埋まります。</li>
 </ul>
 
-<p>合格させるテストは、ほかに <span class="checked">2</span> 本あります。2 つの値を持つ型 <code>Bool</code> とその否定を計算するテストと、自然数ごとに枝を持つ木の型で計算するテストです。箇条書きの <span class="checked">3</span> 本と合わせて <span class="checked">5</span> 本で、<span class="checked">5 本とも通ります</span>。落とさせるテストは <span class="checked">4</span> 本あり、中身は<a href="04-8.html">4.8 節</a>の表にあります。</p>
+<p>合格させるテストは、ほかに <span class="checked">2</span> 本あります。2 つの値を持つ型 <code>Bool</code> とその否定を計算するテストと、自然数ごとに枝を持つ木の型で計算するテストです。箇条書きの <span class="checked">3</span> 本と合わせて <span class="checked">5</span> 本で、<span class="checked">5 本とも通ります</span>。落とさせるテストは <span class="checked">6</span> 本あり、中身は<a href="04-8.html">4.8 節</a>の表にあります。</p>
 
 <p>この章でまだ足さないものもあります。要素の型 α を受け取るリストの型 <code>List α</code> のように、型そのものが引数を取る型は、<span class="secref" title="まだ清書していない所">9 章</span>で足します。命題のための宇宙 <code>Prop</code> は、<span class="secref" title="まだ清書していない所">5 章</span>で足します。</p>
 

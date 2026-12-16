@@ -166,7 +166,7 @@ Decl(&quot;two_add_two&quot;, Kind.thm, leq(N, add22, nat(4)), byCompute(N, add2
 
 <h2>壊した版とテスト</h2>
 
-<p>この節のコードには、壊した版が 3 つありました。ι 簡約をしない <code>noIota</code>、場合を逆の順に選ぶ <code>iotaWrongMinor</code>、帰納法の仮定の所に、構成子に渡してあったものをそのまま入れる <code>iotaNoIH</code> です。それぞれの版で、<a href="#tbl-trace">表 4.15</a>の (2) の式を 1 歩だけ進め、<code>add 2 2</code> が 0 から 9 のどの数と同じと認められるかを調べました。この章のテストも全部動かしました（<a href="#tbl-mut">表 4.16</a>）。合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">4</span> 本です。</p>
+<p>この節のコードには、壊した版が 3 つありました。ι 簡約をしない <code>noIota</code>、場合を逆の順に選ぶ <code>iotaWrongMinor</code>、帰納法の仮定の所に、構成子に渡してあったものをそのまま入れる <code>iotaNoIH</code> です。それぞれの版で、<a href="#tbl-trace">表 4.15</a>の (2) の式を 1 歩だけ進め、<code>add 2 2</code> が 0 から 9 のどの数と同じと認められるかを調べました。この章のテストも全部動かしました（<a href="#tbl-mut">表 4.16</a>）。合格させるテストが <span class="checked">5</span> 本、落とさせるテストが <span class="checked">6</span> 本です。</p>
 
 <figure class="tbl" id="tbl-mut">
 <figcaption><b class="no">表 4.16</b>ι 簡約を壊した 3 つの版と、計算の答え、テストの結果</figcaption>
@@ -176,7 +176,7 @@ Decl(&quot;two_add_two&quot;, Kind.thm, leq(N, add22, nat(4)), byCompute(N, add2
 <tr><td><code>correct</code></td><td><code><span class="checked">s 1 (Nat.rec motive 2 s (succ 0))</span></code></td><td class="num"><span class="checked">4</span></td><td class="num"><span class="checked">0</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
 <tr><td><code>noIota</code></td><td>進まない。<code><span class="checked">Nat.rec motive 2 s (succ 1)</span></code> のまま</td><td class="num"><span class="checked">なし</span></td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
 <tr><td><code>iotaWrongMinor</code></td><td><code><span class="checked">2 1 (Nat.rec motive 2 s (succ 0))</span></code></td><td class="num"><span class="checked">なし</span></td><td class="num"><span class="checked">5</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
-<tr><td><code>iotaNoIH</code></td><td><code><span class="checked">s 1 1</span></code></td><td class="num"><span class="checked">2</span></td><td class="num"><span class="checked">3</span> 本</td><td class="num"><span class="checked">0</span> 本</td></tr>
+<tr><td><code>iotaNoIH</code></td><td><code><span class="checked">s 1 1</span></code></td><td class="num"><span class="checked">2</span></td><td class="num"><span class="checked">3</span> 本</td><td class="num"><span class="checked">1</span> 本</td></tr>
 </tbody></table></div>
 </figure>
 
@@ -189,11 +189,12 @@ Decl(&quot;two_add_two&quot;, Kind.thm, leq(N, add22, nat(4)), byCompute(N, add2
 <aside class="box break">
 <h3>iotaNoIH では、2 + 2 = 2 が定理になる</h3>
 <p><code>iotaNoIH</code> は、正しい定理を落とすだけではありません。<code>add 2 2</code> を 2 と計算するので、次の定理を通します。<code>add22</code> は、上で定義した <code>add 2 2</code> の項です。</p>
-<pre class="lit">Decl(&quot;two_add_two_is_two&quot;, Kind.thm, leq(N, add22, nat(2)), byCompute(N, add22))</pre>
-<p>主張は「<code>add 2 2</code> と 2 は等しい」です。壊していない版は「<span class="checked">two_add_two_is_two の値の型が合わない</span>」と拒みます。<code>iotaNoIH</code> では<span class="checked">通ります</span>。足し算についての正しくない等式が、証明済みの定理になりました。</p>
+<pre class="lit">Decl(&quot;wrong&quot;, Kind.thm, leq(N, add22, nat(2)), byCompute(N, add22))</pre>
+<p>主張は「<code>add 2 2</code> と 2 は等しい」です。壊していない版は「<span class="checked">wrong の値の型が合わない</span>」と拒みます。<code>iotaNoIH</code> では<span class="checked">通ります</span>。足し算についての正しくない等式が、証明済みの定理になりました。</p>
+<p>この定理は、落とさせるテスト<span class="checked">「2 + 2 = 2」</span>に入っています。表の <span class="checked">1</span> 本が、これです。このテストは、初めはありませんでした。初めの落とさせるテストは <span class="checked">4</span> 本で、偽の等式は<span class="checked">「2 + 2 = 5」</span>だけです。その <span class="checked">4</span> 本では、<code>iotaNoIH</code> で通るものは <span class="checked">0</span> 本です。この版が偽の等式を通すことを、テストは見逃していました。「2 + 2 = 2」は、それを見つけた後で足したテストです。</p>
 </aside>
 
-<p>3 つの版を捕まえたのは、どれも合格させるテストでした。囲みで見たとおり、計算の誤りは、偽の等式を通す誤りでもあります。それでも落とさせるテストが 1 本も通らなかったのは、試した偽の等式が「2 + 2 = 5」だけだったからです。どの版も、<code>add 2 2</code> を 5 とは計算しません。</p>
+<p>3 つの版は、どれも合格させるテストで捕まります。そのうえ、囲みで見たとおり、計算の誤りは、偽の等式を通す誤りにもなります。ただし、どの等式を通すかは、誤りによって違います。<span class="checked"><code>add 2 2</code> を 5 と計算する版はありません</span>。落とさせるテストは、偽の等式を 1 つ置いただけでは、働かないことがあります。</p>
 
 <h2>まだ計算できないもの</h2>
 

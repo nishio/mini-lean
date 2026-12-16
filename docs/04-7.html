@@ -160,10 +160,11 @@ def depth0(t):
 
 <aside class="box break">
 <h3>番号をずらさない版では、外の変数が別のものを指す</h3>
-<p>上の例では、ずらす理由が見えません。動機も、場合も、枝の関数も、外の変数を使わないので、ずらしても何も変わらないからです。そこで、<code>leaf</code> の場合を、外から受け取る数 <code>y</code> にした関数 <code>depthFrom</code> を作ります。<code>depthFrom y t</code> の定義は <code><span class="checked">Tree.rec (fun _ =&gt; Nat) y (fun f ih =&gt; succ (ih 0)) t</span></code> です。<code>y</code> を変数のままにして <code>depthFrom y (node (fun _ =&gt; leaf))</code> を計算すると、<code><span class="checked">succ y</span></code> になります。</p>
+<p>上の例では、ずらす理由が見えません。動機も、場合も、枝の関数も、外の変数を使わないので、ずらしても何も変わらないからです。そこで、<code>leaf</code> の場合を、外から受け取る数 <code>y</code> にした関数 <code>depthFrom</code> を使います。<code>depthFrom y t</code> の定義は <code><span class="checked">Tree.rec (fun _ =&gt; Nat) y (fun f ih =&gt; succ (ih 0)) t</span></code> です。<code>y</code> を変数のままにして <code>depthFrom y (node (fun _ =&gt; leaf))</code> を計算すると、<code><span class="checked">succ y</span></code> になります。</p>
 <p>383 行の <code>recApp(k, …)</code> を <code>recApp(0, …)</code> に書き換えた版を作りました。<code>ind.py</code> には無い壊し方で、この節のために手で書いたものです。この版では、同じ計算の結果が <code><span class="checked">succ 0</span></code> になります。仮定の中に入った <code>y</code> の番号がずれないので、外側に付けた <code>Lam</code> の変数、つまり枝の番号を指してしまいます。<code>ih 0</code> と呼ぶと、その 0 が <code>leaf</code> での答えになります。</p>
 <p>この版は、「どの <code>z</code> と <code>y</code> でも、<code>depthFrom z (node (fun _ =&gt; leaf))</code> は <code>succ y</code> と等しい」という偽の定理を<span class="checked">通します</span>。ずれなかった <code>z</code> の番号が 1 つ内側の <code>y</code> を指し、<span class="checked">左辺の計算の結果が <code>succ y</code> になる</span>からです。壊していない版は、これを<span class="checked">拒みます</span>。</p>
-<p>偽の定理の <code>z</code> に 0、<code>y</code> に 1 を渡すと、「1 と 2 は等しい」の証明になります。そこから、0 = 1 の証明から <code>Empty</code> の値を作ったとき（<a href="04-3.html">4.3 節</a>）と同じやり方で、<code>Empty</code> の値を持つ定理 <code><span class="checked">empty_noshift</span></code> まで<span class="checked">通りました</span>。それでも、4 章のテスト <span class="checked">9</span> 本の結果は、この版で 1 本も<span class="checked">変わりません</span>。<code>shift(k, 0, x)</code> の方を外した版でも、枝の関数が外の変数を使うと、同じ<span class="checked">取り違えが起きます</span>。</p>
+<p>偽の定理の <code>z</code> に 0、<code>y</code> に 1 を渡すと、「1 と 2 は等しい」の証明になります。そこから、0 = 1 の証明から <code>Empty</code> の値を作ったとき（<a href="04-3.html">4.3 節</a>）と同じやり方で、<code>Empty</code> の値を持つ定理 <code><span class="checked">empty_noshift</span></code> まで<span class="checked">通りました</span>。それでも、初めのテスト <span class="checked">9</span> 本の結果は、この版で 1 本も<span class="checked">変わりませんでした</span>。そこで、<code>depthFrom</code> からここまでの宣言を、落とさせるテスト<span class="checked">「枝の答えの取り違えから矛盾」</span>として足しました。いまの <span class="checked">11</span> 本では、この <span class="checked">1</span> 本が通るので、この版は捕まります。</p>
+<p><code>shift(k, 0, x)</code> の方を外した版でも、枝の関数が外の変数を使うと、同じ<span class="checked">取り違えが起きます</span>。こちらは、いまのテストでも 1 本も<span class="checked">変わりません</span>。</p>
 </aside>
 
 <h3>instArgs が働くとき</h3>
@@ -228,7 +229,7 @@ def depth0(t):
 <p><code>iotaNoIH</code> は、帰納法の仮定の所に、再帰子を呼んだ項ではなく、構成子が受け取った値そのものを入れる版です。<code>func</code> のときは、関数を作らずに、枝の関数 <code>x</code> をそのまま仮定にします。</p>
 <p>この版で <code>depth0 (node (fun _ =&gt; leaf))</code> を計算すると、<code>ih</code> に渡るのは <code><span class="checked">fun _ =&gt; leaf</span></code> です。本体の <code>ih 0</code> は、0 番の枝での答えではなく、0 番の枝そのものになります。結果は <code><span class="checked">succ leaf</span></code> で、数のはずの答えの中に木が入りました。<code>succ leaf</code> の型を求めると、検査器は「<span class="checked">引数の型が合わない</span>」と拒みます。計算する前の <code>depth0 (node (fun _ =&gt; leaf))</code> には、<code><span class="checked">Nat</span></code> という型が付いていました。型の付く項を計算したら、型の付かない項になったわけです。</p>
 <p><code>ih</code> の型は <code>Nat → Nat</code>、枝の関数の型は <code>Nat → Tree</code> です。型の違うものを、確かめずに入れたので、こうなりました。</p>
-<p>受け取った値の型と仮定の型が同じときは、崩れた項にはなりません。代わりに、型の合った、間違った答えが出ます。<a href="04-6.html">4.6 節</a>の足し算がそうでした。<code>succ</code> の場合が受け取る仮定の型は <code>Nat</code> で、<code>k</code> の型も <code>Nat</code> です。この版は <code>add 2 2</code> を <span class="checked">2</span> と計算し、「2 + 2 = 2」という偽の定理を<span class="checked">通します</span>。壊していない版は、同じ定理を「<span class="checked">two_add_two_is_two の値の型が合わない</span>」と拒みます。誤りが、木の例のように崩れた項になって見えるとは、限りません。</p>
+<p>受け取った値の型と仮定の型が同じときは、崩れた項にはなりません。代わりに、型の合った、間違った答えが出ます。<a href="04-6.html">4.6 節</a>の足し算がそうでした。<code>succ</code> の場合が受け取る仮定の型は <code>Nat</code> で、<code>k</code> の型も <code>Nat</code> です。この版は <code>add 2 2</code> を <span class="checked">2</span> と計算し、落とさせるテスト<span class="checked">「2 + 2 = 2」</span>の偽の定理を<span class="checked">通します</span>。壊していない版は、同じ定理を「<span class="checked">wrong の値の型が合わない</span>」と拒みます。誤りが、木の例のように崩れた項になって見えるとは、限りません。</p>
 </aside>
 
 <h2>この章でまだできないこと</h2>
