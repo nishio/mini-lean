@@ -1,0 +1,23 @@
+a : Nat
+P : Nat → Prop
+h : P (a + 0)
+⊢ P (a + 0)
+experiments/mini-lean/SimpOrderReal.lean:11:69: error: `simp` made no progress
+experiments/mini-lean/SimpOrderReal.lean:13:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b
+experiments/mini-lean/SimpOrderReal.lean:15:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b
+experiments/mini-lean/SimpOrderReal.lean:16:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b
+experiments/mini-lean/SimpOrderReal.lean:17:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b
+experiments/mini-lean/SimpOrderReal.lean:19:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b
+experiments/mini-lean/SimpOrderReal.lean:20:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b

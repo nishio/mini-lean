@@ -1,0 +1,56 @@
+(0 + a) + (0 + b) = b + a、[zero_add, add_comm]（順序を見る）
+  1: (LEq Nat (add a (add zero b)) (add b a))
+  2: (LEq Nat (add a b) (add b a))
+  3: (LEq Nat (add a b) (add a b))
+  終わり: 通った
+同じゴール、[zero_add, add_comm]（順序を見ない）
+  1: (LEq Nat (add a (add zero b)) (add b a))
+  2: (LEq Nat (add a b) (add b a))
+  3: (LEq Nat (add b a) (add b a))
+  終わり: 通った
+同じゴール、[add_comm, zero_add]（順序を見る）
+  1: (LEq Nat (add (add a zero) (add zero b)) (add b a))
+  2: (LEq Nat (add (add a zero) (add b zero)) (add b a))
+  3: (LEq Nat (add (add a zero) (add b zero)) (add a b))
+  終わり: ゴールが残っている: (LEq Nat (add (add a zero) (add b zero)) (add a b))
+c + (b + a) = (a + b) + c、[comm]（順序を見る）
+  1: (LEq Nat (add c (add a b)) (add (add a b) c))
+  2: (LEq Nat (add c (add a b)) (add c (add a b)))
+  終わり: 通った
+同じゴール（順序を見ない）
+  1: (LEq Nat (add (add b a) c) (add (add a b) c))
+  2: (LEq Nat (add c (add b a)) (add (add a b) c))
+  3: (LEq Nat (add (add b a) c) (add (add a b) c))
+  4: (LEq Nat (add c (add b a)) (add (add a b) c))
+  5: (LEq Nat (add (add b a) c) (add (add a b) c))
+  6: (LEq Nat (add c (add b a)) (add (add a b) c))
+  7: (LEq Nat (add (add b a) c) (add (add a b) c))
+  8: (LEq Nat (add c (add b a)) (add (add a b) c))
+  9: (LEq Nat (add (add b a) c) (add (add a b) c))
+  10: (LEq Nat (add c (add b a)) (add (add a b) c))
+  11: (LEq Nat (add (add b a) c) (add (add a b) c))
+  12: (LEq Nat (add c (add b a)) (add (add a b) c))
+  …（ここで打ち切り）
+c + (b + a) = (a + b) + c、[assoc, comm, left]（順序を見る）
+  1: (LEq Nat (add c (add b a)) (add a (add b c)))
+  2: (LEq Nat (add c (add a b)) (add a (add b c)))
+  3: (LEq Nat (add a (add c b)) (add a (add b c)))
+  4: (LEq Nat (add a (add b c)) (add a (add b c)))
+  終わり: 通った
+同じゴール（順序を見ない）
+  1: (LEq Nat (add c (add b a)) (add a (add b c)))
+  2: (LEq Nat (add (add b a) c) (add a (add b c)))
+  3: (LEq Nat (add b (add a c)) (add a (add b c)))
+  4: (LEq Nat (add (add a c) b) (add a (add b c)))
+  5: (LEq Nat (add a (add c b)) (add a (add b c)))
+  6: (LEq Nat (add (add c b) a) (add a (add b c)))
+  7: (LEq Nat (add c (add b a)) (add a (add b c)))
+  8: (LEq Nat (add (add b a) c) (add a (add b c)))
+  9: (LEq Nat (add b (add a c)) (add a (add b c)))
+  10: (LEq Nat (add (add a c) b) (add a (add b c)))
+  11: (LEq Nat (add a (add c b)) (add a (add b c)))
+  12: (LEq Nat (add (add c b) a) (add a (add b c)))
+  …（ここで打ち切り）
+h1 : f a = b、h2 : ∀ x, g (f x) = c に、h3 : g b = c を足すと、順によらず通る
+  simp [h1, h2, h3]: 通った
+  simp [h2, h1, h3]: 通った
