@@ -160,3 +160,10 @@
 - 本物の Lean のカーネル（toolchain の `leanchecker --from-export`）にも同じ書き出しを検査させた（`python3 leanchecker_compare.py`、出力は `results-leanchecker.txt`。番号の振り直しは要らない）。合格させる書き出し 6 つと `Init.Prelude` は通し、落とさせる書き出しは 15 本のうち 14 本を、どれも狙った宣言の所で拒んだ（nanoda_bin が手前で止まった `fx10-loose`・`fx11-propproj` も `w5snd`・`MyBox.n` で拒んだ）。leanchecker は再帰子の比べを全部の宣言の後に回す（`Lean/Replay.lean` の `checkPostponedRecursors`）。`fx-prop` は宣言を全部通したあと「Invalid recursor Nat.rec」で拒んだ
 - leanchecker は `fx-order`（`snd` を `snd_eq` の後ろに動かしたもの）を通した。書き出しを名前の表にまとめ、使う定数を先に検査する（`Lean/Replay.lean` の `replayConstant`）ので、書き出しの中の順を使わない。連載の検査器と nanoda_bin は書き出しの順に検査するので拒む。宣言ごとの判定の違いではなく、読む順の違い
 - 速さ（2026-12-09、M1 Pro、Init.Prelude を 1 回）: 本物の Lean のカーネル（`leanchecker --from-export`）0.4〜0.5 秒、`--fresh Init.Prelude` 0.6〜0.7 秒、nanoda_bin 約 0.3 秒、連載の Python 版 約 22 秒、Lean 版 約 26 秒（#eval）。ソースの行数とあわせて連載の step12.6 に書いた
+
+## タクティク simp（Simp.lean・simp.py、2026-12-24）
+
+実行は `Simp.lean` の冒頭のとおり（`Surface.lean`・`Rw.lean` を先にコンパイルする）。Python 版は `python3 simp.py`。出力は `results-simp.txt` で、Lean 版と Python 版は一字も違わない（diff で確かめた）。本物の `simp` と比べた `SimpReal.lean` の出力は `results-simp-real.txt`（エラーが出る所は、出るのが確かめたいこと）。
+
+- 正しい版は 15 本とも期待どおり。壊した 6 版は、カーネルありでは偽の主張を 1 本も通さなかった。カーネルなしでは 2 版で通った
+- `rw` で、∀ の引数が左辺の `fun` の中に出る等式を使うと、項を取り違える。カーネルなしでは偽の主張が 2 本通り、カーネルが拒む。`rw` は直していない

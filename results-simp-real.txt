@@ -1,0 +1,62 @@
+theorem ex1 : ∀ (f : Nat → Nat → Nat) (z : Nat),
+  (∀ (x : Nat), f z x = x) → (∀ (x y : Nat), f x y = f y x) → ∀ (a b : Nat), f (f z a) (f z b) = f b a :=
+fun f z zero_f comm a b =>
+  of_eq_true
+    (Eq.trans
+      (congr (congrArg Eq (congr (congrArg f ((fun x => zero_f x) a)) ((fun x => zero_f x) b)))
+        ((fun x y => comm x y) b a))
+      (eq_self (f a b)))
+experiments/mini-lean/SimpReal.lean:12:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b
+experiments/mini-lean/SimpReal.lean:13:51: error: unsolved goals
+a b : Nat
+⊢ a + 0 + (b + 0) = a + b
+Try this:
+  [apply] simp only [Nat.add_comm, Nat.add_zero, Nat.add_left_cancel_iff]
+experiments/mini-lean/SimpReal.lean:17:36: error: `simp` made no progress
+experiments/mini-lean/SimpReal.lean:19:63: error: `simp` made no progress
+experiments/mini-lean/SimpReal.lean:22:70: error: unsolved goals
+f : Nat → Nat
+a b : Nat
+h : ∀ (x : Nat), f x = x
+⊢ a = b
+a b : Nat
+P : Nat → Prop
+h : P (a + b)
+⊢ P (a + b)
+experiments/mini-lean/SimpReal.lean:25:71: error: `simp` made no progress
+experiments/mini-lean/SimpReal.lean:29:77: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+experiments/mini-lean/SimpReal.lean:30:77: error: `simp` failed: maximum number of steps exceeded
+experiments/mini-lean/SimpReal.lean:33:61: error: `simp` made no progress
+experiments/mini-lean/SimpReal.lean:36:96: error: unsolved goals
+f g : Nat → Nat
+a b c : Nat
+h1 : f a = b
+h2 : ∀ (x : Nat), g (f x) = c
+⊢ g b = c
+experiments/mini-lean/SimpReal.lean:37:96: error: unsolved goals
+f g : Nat → Nat
+a b c : Nat
+h1 : f a = b
+h2 : ∀ (x : Nat), g (f x) = c
+⊢ g b = c
+experiments/mini-lean/SimpReal.lean:40:81: error: unsolved goals
+f : Nat → Nat
+a b c : Nat
+h1 : f a = b
+h2 : f a = c
+⊢ c = b
+theorem ex9 : ∀ (g : (Nat → Nat) → Nat) (f : Nat → Nat),
+  (∀ (x : Nat), f x = x) → (g fun x => f x + 1) = g fun x => x + 1 :=
+fun g f h =>
+  of_eq_true
+    (Eq.trans
+      (congrFun' (congrArg Eq (congrArg g (funext fun x => congrFun' (congrArg HAdd.hAdd ((fun x => h x) x)) 1)))
+        (g fun x => x + 1))
+      (eq_self (g fun x => x + 1)))
+'ex9' depends on axioms: [propext, Quot.sound]
+experiments/mini-lean/SimpReal.lean:48:107: error: `simp` made no progress
