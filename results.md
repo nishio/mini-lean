@@ -68,6 +68,12 @@
 - step6: エラボレータは partial def なので、結果を decide で定理にしていない（#eval だけ）
 
 
+## step6 の続き: タクティク rw（Rw.lean・rw.py、2026-12-24）
+
+実行: このディレクトリで `D=$(mktemp -d); lean -o $D/Surface.olean Surface.lean; LEAN_PATH=$D lean Rw.lean` と `python3 rw.py`。出力は `results-rw.txt`。Lean 版と Python 版の出力は一字も違わない（diff で確かめた）。step6 のファイルを読み込んで使い、書き写していない。
+
+- 本物の Lean の `rw` で同じ形を動かしたものが `RwReal.lean`、出力が `results-rw-real.txt`。エラー 6 つは、出るのが確かめたいこと
+
 ## step7: 本物の Lean の宣言を読む（Export.lean・export.py、2026-12-09）
 
 実行: `leanexport Init.Prelude > prelude.ndjson` で書き出しを作ってから（4 MB、git には入れない）、`lean Export.lean` と `python3 export.py`。出力は `results-export.txt`。Lean 版と Python 版の出力は一字も違わない（diff で確かめた）。
