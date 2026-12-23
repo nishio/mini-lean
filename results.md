@@ -169,3 +169,15 @@
 - `rw` で、∀ の引数が左辺の `fun` の中に出る等式を使うと、項を取り違える。カーネルなしでは偽の主張が 2 本通り、カーネルが拒む。`rw` は直していない
 - 途中のゴールは `python3 simp_trace.py`（出力は `results-simp-trace.txt`）。`c + (b + a) = (a + b) + c` は、`add_comm` だけを順序を見て当てると 2 歩で終わり、見ないと 2 つのゴールを往復する。`(0 + a) + (0 + b) = b + a` は、順序を見なくても 3 歩で終わる
 - 本物の `simp only` が `0 + a` に `Nat.add_comm` を先に当てることは `SimpOrderReal.lean`（出力は `results-simp-order-real.txt`）。渡す順や定理の名前を変えても同じで、`0 + n = n` を仮定で渡すとそちらが先に当たる
+
+## タクティク induction（Induction.lean・induction.py、2026-12-24）
+
+実行は `Induction.lean` の冒頭のとおり（`Surface.lean`・`Rw.lean`・`Simp.lean` を先にコンパイルする）。Python 版は `python3 induction.py`。出力は `results-induction.txt` で、Lean 版と Python 版は一字も違わない（diff で確かめた）。step6・`rw`・`simp` のファイルは変えていない。本物の `induction` と比べた `InductionReal.lean` の出力は `results-induction-real.txt`（エラーが出る所は、出るのが確かめたいこと）。
+
+- 再帰子の型（`recType`）に motive を入れて場合の型を取り出すので、Nat に限らず、mini-lean で宣言できる帰納型なら動く。木、枝が無限にある木、構成子が 0 個の型、Prop の帰納型で試した。型の引数と添字のある帰納型は step6 の土台に無い
+- 正しい版は 20 本（通るはず 10、偽 5、失敗するはず 5）とも期待どおり。壊した 7 版のうち 4 版は、カーネルなしで偽の主張が 1 本ずつ通り、カーネルありでは 0 本
+- どの版でどの偽の主張が通るかは、動かす前に書いた予想のとおりだった。偽の主張は壊し方ごとに 1 本ずつ狙って作ったので、当たりやすい。「通るはず」の側では、`noShift` は「外の変数のあるテストは落ちる」とだけ予想していて、カーネルなしで 9 本通ることは予想に書いていなかった
+- 1 回目に動かしたとき、正しい版で「通るはず」が 2 本落ちた。どちらも `induction` ではなく、テストの台本と前からある部分のせい。(1) `rw [mirror_node]` は、定義を開いて合わせるので `mirror (mirror (node l v r))` の外側の `mirror` に当たり、開いた形がゴールに残って次が見つからない。字面で合わせる `simp` に替えた。(2) `apply h` は、結論の形を決める穴が → の中に出ると、番号を直さずに入れる（`instM` がずらさない）。`exact` に替えた
+- (2) は step6 の前からあるバグ（`instM` がずらさないことは `Simp.lean` の 3 節のコメントにも書いてある。`apply` で害が出る例は、今回見つけた）。`results-induction-trace.txt` の 8 に小さい例がある。正しい主張が示せなくなり、カーネルなしでは偽の主張が 1 本通る。カーネルありでは拒む。直していない
+- `python3 induction_fuzz.py`（約 30 秒、出力は `results-induction-fuzz.txt`）は、でたらめな文脈とゴールで `induction` を動かし、場合ごとのゴールを公理で埋めて、できた項をカーネルに検査させる。正しい版は 3,000 個とも通った。壊した 5 版（各 500 個）では、どの版にも拒まれたものがあった
+- 途中のゴールは `python3 induction_trace.py`（出力は `results-induction-trace.txt`）

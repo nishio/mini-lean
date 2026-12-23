@@ -1,0 +1,235 @@
+InductionReal.lean:12:4: error: code generator does not support recursor `Tree.rec` yet, consider using 'match ... with' and/or structural recursion
+def mirror : Tree → Tree :=
+fun t => rec leaf (fun l v r a b => b.node v a) t
+theorem mirror_mirror : ∀ (t : Tree), mirror' (mirror' t) = t :=
+fun t =>
+  rec (Eq.refl (mirror' (mirror' leaf)))
+    (fun l v r ihl ihr =>
+      Eq.mpr (id (congrArg (fun _a => mirror' _a = l.node v r) (mirror'.eq_2 l v r)))
+        (Eq.mpr (id (congrArg (fun _a => _a = l.node v r) (mirror'.eq_2 (mirror' r) v (mirror' l))))
+          (Eq.mpr (id (congrArg (fun _a => _a.node v (mirror' (mirror' r)) = l.node v r) ihl))
+            (Eq.mpr (id (congrArg (fun _a => l.node v _a = l.node v r) ihr)) (Eq.refl (l.node v r))))))
+    t
+case leaf
+⊢ mirror' (mirror' leaf) = leaf
+case node
+l : Tree
+v : Nat
+r : Tree
+ihl : mirror' (mirror' l) = l
+ihr : mirror' (mirror' r) = r
+⊢ mirror' (mirror' (l.node v r)) = l.node v r
+case zero
+⊢ 0 + 0 = 0
+case succ
+k : Nat
+ih : 0 + k = k
+⊢ 0 + (k + 1) = k + 1
+theorem zero_add' : ∀ (n : Nat), 0 + n = n :=
+fun n =>
+  Nat.recAux (Eq.refl (0 + 0))
+    (fun k ih =>
+      Eq.mpr (id (congrArg (fun _a => _a = k + 1) (Eq.symm (Nat.add_assoc 0 k 1))))
+        (Eq.mpr (id (congrArg (fun _a => _a + 1 = k + 1) ih)) (Eq.refl (k + 1))))
+    n
+@Nat.recAux : {motive : Nat → Sort u_1} → motive 0 → ((n : Nat) → motive n → motive (n + 1)) → (t : Nat) → motive t
+case leaf
+h : AllZ leaf
+⊢ AllZ (mirror' leaf)
+case node
+l : Tree
+v : Nat
+r : Tree
+ihl : AllZ l → AllZ (mirror' l)
+ihr : AllZ r → AllZ (mirror' r)
+h : AllZ (l.node v r)
+⊢ AllZ (mirror' (l.node v r))
+theorem allZ_mirror : ∀ (t : Tree), AllZ t → AllZ (mirror' t) :=
+fun t h =>
+  rec (motive := fun t => AllZ t → AllZ (mirror' t)) (fun h => h)
+    (fun l v r ihl ihr h => ⟨ihr h.right.right, ⟨h.right.left, ihl h.left⟩⟩) t h
+case zero
+T : Nat → Type
+F H : (n : Nat) → T n → Prop
+v : T 0
+h : F 0 v
+⊢ H 0 v
+case succ
+T : Nat → Type
+F H : (n : Nat) → T n → Prop
+k : Nat
+ih : ∀ (v : T k), F k v → H k v
+v : T (k + 1)
+h : F (k + 1) v
+⊢ H (k + 1) v
+InductionReal.lean:56:0: warning: declaration uses `sorry`
+InductionReal.lean:64:41: error: Application type mismatch: The argument
+  ih
+has type
+  P k → Q k
+but is expected to have type
+  Q k
+in the application
+  hs k ih
+case succ
+P Q : Nat → Prop
+h0 : Q 0
+hs : ∀ (k : Nat), Q k → Q (k + 1)
+k : Nat
+ih : P k → Q k
+h : P (k + 1)
+⊢ Q (k + 1)
+InductionReal.lean:81:23: error: unsolved goals
+case node
+x : Nat
+l : Tree
+v : Nat
+r : Tree
+ihl : sizeAcc l x = size l + x
+ihr : sizeAcc r x = size r + x
+⊢ sizeAcc l (size r + x + 1) = size l + size r + 1 + x
+case node
+l : Tree
+v : Nat
+r : Tree
+ihl : ∀ (x : Nat), sizeAcc l x = size l + x
+ihr : ∀ (x : Nat), sizeAcc r x = size r + x
+x : Nat
+⊢ sizeAcc (l.node v r) x = size (l.node v r) + x
+InductionReal.lean:88:2: error: Unnecessary `generalizing` argument: Variable `h` is generalized automatically
+case succ
+a b k : Nat
+ih : 0 + k = k
+⊢ 0 + (k + 1) = k + 1
+case zero
+P Q : Nat → Prop
+a b : Nat
+h : P (a + b)
+⊢ Q 0
+InductionReal.lean:98:0: warning: declaration uses `sorry`
+InductionReal.lean:103:38: error: Tactic `induction` failed: major premise type is not an inductive type
+  Nat → Nat
+
+Explanation: the `induction` tactic is for constructor-based reasoning as well as for applying custom induction principles with a 'using' clause or a registered '@[induction_eliminator]' theorem. The above type neither is an inductive type nor has a registered theorem.
+
+f : Nat → Nat
+⊢ f = f
+InductionReal.lean:107:2: error: Type mismatch when assigning motive
+  fun h => Nat
+has type
+  TwoP → Type
+of sort `Type 1` but is expected to have type
+  TwoP → Prop
+of sort `Type`
+InductionReal.lean:114:2: error: Alternative `node` has not been provided
+InductionReal.lean:119:2: error: Too many variable names provided at alternative `node`: 6 provided, but 5 expected
+case node
+l✝ : Tree
+v✝ : Nat
+r✝ : Tree
+l_ih✝ : l✝ = l✝
+r_ih✝ : r✝ = r✝
+⊢ l✝.node v✝ r✝ = l✝.node v✝ r✝
+InductionReal.lean:130:19: error: Tactic `rfl` failed: The left-hand side
+  k + 1
+is not definitionally equal to the right-hand side
+  0
+
+case a.succ
+h : ∀ (a b c : Nat), a = b → b = c → a = c
+k : Nat
+ih : k = 0
+⊢ k + 1 = 0
+InductionReal.lean:131:4: error: Tactic `rfl` failed: The left-hand side
+  0
+is not definitionally equal to the right-hand side
+  n
+
+case a
+n : Nat
+h : ∀ (a b c : Nat), a = b → b = c → a = c
+⊢ 0 = n
+case step
+n m : Nat
+h : Even m
+ih : ∃ k, m = 2 * k
+⊢ ∃ k, m + 2 = 2 * k
+InductionReal.lean:140:35: error: Invalid target: Index in target's type is not a variable (consider using the `cases` tactic instead)
+  1
+InductionReal.lean:145:28: error: Application type mismatch: The argument
+  ih
+has type
+  P k → Q k
+but is expected to have type
+  Q k
+in the application
+  hs k ih
+case zero
+P Q : Nat → Prop
+a b : Nat
+hP : P (a + b)
+h : a + b = 0
+⊢ Q 0
+case succ
+P Q : Nat → Prop
+a b : Nat
+hP : P (a + b)
+k : Nat
+ih : a + b = k → Q k
+h : a + b = k + 1
+⊢ Q (k + 1)
+InductionReal.lean:154:0: warning: declaration uses `sorry`
+case ind
+P : Nat → Prop
+hs : ∀ (n : Nat), (∀ (m : Nat), m < n → P m) → P n
+n : Nat
+ih : ∀ (m : Nat), m < n → P m
+⊢ P n
+InductionReal.lean:164:33: error: The `induction` tactic does not support the type `Rose` because it is a nested inductive type
+
+Hint: Consider using the `cases` tactic instead
+InductionReal.lean:169:34: error: The `induction` tactic does not support the type `EvenT` because it is mutually inductive
+
+Hint: Consider using the `cases` tactic instead
+case zero
+T : Nat → Type
+G : Nat → Prop
+R : T 0 → Prop
+v : T 0
+h : R v
+⊢ G 0
+case succ
+T : Nat → Type
+G : Nat → Prop
+k : Nat
+ih : ∀ (R : T k → Prop) (v : T k), R v → G k
+R : T (k + 1) → Prop
+v : T (k + 1)
+h : R v
+⊢ G (k + 1)
+InductionReal.lean:171:0: warning: declaration uses `sorry`
+case succ
+b : Nat
+Q : Nat → Prop
+k : Nat
+ih : ∀ (a : Nat), a + b = k → Q k
+a : Nat
+e : a + b = k + 1
+⊢ Q (k + 1)
+InductionReal.lean:176:0: warning: declaration uses `sorry`
+case succ
+P Q : Nat → Prop
+b k : Nat
+ih : ∀ (a : Nat), P (a + b) → a + b = k → Q k
+a : Nat
+hP : P (a + b)
+e : a + b = k + 1
+⊢ Q (k + 1)
+InductionReal.lean:181:0: warning: declaration uses `sorry`
+case node
+l : Tree
+v : Nat
+r : Tree
+ihl : ∀ (n : Nat), sizeAcc l n = size l + n
+ihr : ∀ (n : Nat), sizeAcc r n = size r + n
+⊢ ∀ (n : Nat), sizeAcc (l.node v r) n = size (l.node v r) + n

@@ -1,0 +1,228 @@
+1. 木を 2 回ひっくり返すと元の木
+  ▶ intro t
+  ▶ induction t with | leaf | node l v r ihl ihr
+    直前のゴール: t : Tree、⊢ (LEq Tree (mirror (mirror t)) t)
+    ゴール 1（全部で 2）: t✝ : Tree、⊢ (LEq Tree (mirror (mirror leaf)) leaf)
+    ゴール 2（全部で 2）: t✝ : Tree、l : Tree、v : Nat、r : Tree、ihl : (LEq Tree (mirror (mirror l)) l)、ihr : (LEq Tree (mirror (mirror r)) r)、⊢ (LEq Tree (mirror (mirror (node l v r))) (node l v r))
+  ▶ intro P
+    ゴール 1（全部で 2）: t✝ : Tree、P : (Tree → Prop)、⊢ ((P (mirror (mirror leaf))) → (P leaf))
+  ▶ intro h
+    ゴール 1（全部で 2）: t✝ : Tree、P : (Tree → Prop)、h : (P (mirror (mirror leaf)))、⊢ (P leaf)
+  ▶ exact h
+    ゴール 1（全部で 1）: t✝ : Tree、l : Tree、v : Nat、r : Tree、ihl : (LEq Tree (mirror (mirror l)) l)、ihr : (LEq Tree (mirror (mirror r)) r)、⊢ (LEq Tree (mirror (mirror (node l v r))) (node l v r))
+  ▶ simp [mirror_node, ihl, ihr]
+      1 歩: (LEq Tree (mirror (node (mirror r) v (mirror l))) (node l v r))
+      2 歩: (LEq Tree (node (mirror (mirror l)) v (mirror (mirror r))) (node l v r))
+      3 歩: (LEq Tree (node l v (mirror (mirror r))) (node l v r))
+      4 歩: (LEq Tree (node l v r) (node l v r))
+    ゴールは無い
+1'. induction を使わずに、計算だけで示そうとする
+  ▶ intro t
+    ゴール 1（全部で 1）: t : Tree、⊢ (LEq Tree (mirror (mirror t)) t)
+  ▶ intro P
+    ゴール 1（全部で 1）: t : Tree、P : (Tree → Prop)、⊢ ((P (mirror (mirror t))) → (P t))
+  ▶ intro h
+    ゴール 1（全部で 1）: t : Tree、P : (Tree → Prop)、h : (P (mirror (mirror t)))、⊢ (P t)
+  ▶ exact h
+    失敗: 型が合わない
+1''. 帰納法の仮定を使わない（場合分けだけ）
+  ▶ intro t
+  ▶ induction t with | leaf | node l v r ihl ihr
+    直前のゴール: t : Tree、⊢ (LEq Tree (mirror (mirror t)) t)
+    ゴール 1（全部で 2）: t✝ : Tree、⊢ (LEq Tree (mirror (mirror leaf)) leaf)
+    ゴール 2（全部で 2）: t✝ : Tree、l : Tree、v : Nat、r : Tree、ihl : (LEq Tree (mirror (mirror l)) l)、ihr : (LEq Tree (mirror (mirror r)) r)、⊢ (LEq Tree (mirror (mirror (node l v r))) (node l v r))
+  ▶ intro P
+    ゴール 1（全部で 2）: t✝ : Tree、P : (Tree → Prop)、⊢ ((P (mirror (mirror leaf))) → (P leaf))
+  ▶ intro h
+    ゴール 1（全部で 2）: t✝ : Tree、P : (Tree → Prop)、h : (P (mirror (mirror leaf)))、⊢ (P leaf)
+  ▶ exact h
+    ゴール 1（全部で 1）: t✝ : Tree、l : Tree、v : Nat、r : Tree、ihl : (LEq Tree (mirror (mirror l)) l)、ihr : (LEq Tree (mirror (mirror r)) r)、⊢ (LEq Tree (mirror (mirror (node l v r))) (node l v r))
+  ▶ simp [mirror_node]
+      1 歩: (LEq Tree (mirror (node (mirror r) v (mirror l))) (node l v r))
+      2 歩: (LEq Tree (node (mirror (mirror l)) v (mirror (mirror r))) (node l v r))
+    ゴール 1（全部で 1）: t✝ : Tree、l : Tree、v : Nat、r : Tree、ihl : (LEq Tree (mirror (mirror l)) l)、ihr : (LEq Tree (mirror (mirror r)) r)、⊢ (LEq Tree (node (mirror (mirror l)) v (mirror (mirror r))) (node l v r))
+    終わらない: ゴールが残っている
+2. 変数に関係する仮定 h がある
+  ▶ intro t
+  ▶ intro h
+  ▶ induction t with | leaf | node l v r ihl ihr
+    直前のゴール: t : Tree、h : (AllZ t)、⊢ (AllZ (mirror t))
+    ゴール 1（全部で 2）: t✝ : Tree、h✝ : (AllZ t✝)、h : (AllZ leaf)、⊢ (AllZ (mirror leaf))
+    ゴール 2（全部で 2）: t✝ : Tree、h✝ : (AllZ t✝)、l : Tree、v : Nat、r : Tree、ihl : ((AllZ l) → (AllZ (mirror l)))、ihr : ((AllZ r) → (AllZ (mirror r)))、h : (AllZ (node l v r))、⊢ (AllZ (mirror (node l v r)))
+  ▶ exact h
+    ゴール 1（全部で 1）: t✝ : Tree、h✝ : (AllZ t✝)、l : Tree、v : Nat、r : Tree、ihl : ((AllZ l) → (AllZ (mirror l)))、ihr : ((AllZ r) → (AllZ (mirror r)))、h : (AllZ (node l v r))、⊢ (AllZ (mirror (node l v r)))
+  ▶ intro C
+    ゴール 1（全部で 1）: t✝ : Tree、h✝ : (AllZ t✝)、l : Tree、v : Nat、r : Tree、ihl : ((AllZ l) → (AllZ (mirror l)))、ihr : ((AllZ r) → (AllZ (mirror r)))、h : (AllZ (node l v r))、C : Prop、⊢ (((Tree.rec (fun (x : Tree) => Prop) TrueP (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Prop) => (fun (x4 : Prop) => ((x5 : Prop) → ((x3 → ((LEq Nat x1 zero) → (x4 → x5))) → x5))))))) (Tree.rec (fun (x : Tree) => Tree) leaf (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Tree) => (fun (x4 : Tree) => (node x4 x1 x3)))))) r)) → ((LEq Nat v zero) → ((Tree.rec (fun (x : Tree) => Prop) TrueP (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Prop) => (fun (x4 : Prop) => ((x5 : Prop) → ((x3 → ((LEq Nat x1 zero) → (x4 → x5))) → x5))))))) (Tree.rec (fun (x : Tree) => Tree) leaf (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Tree) => (fun (x4 : Tree) => (node x4 x1 x3)))))) l)) → C))) → C)
+  ▶ intro k
+    ゴール 1（全部で 1）: t✝ : Tree、h✝ : (AllZ t✝)、l : Tree、v : Nat、r : Tree、ihl : ((AllZ l) → (AllZ (mirror l)))、ihr : ((AllZ r) → (AllZ (mirror r)))、h : (AllZ (node l v r))、C : Prop、k : ((Tree.rec (fun (x : Tree) => Prop) TrueP (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Prop) => (fun (x4 : Prop) => ((x5 : Prop) → ((x3 → ((LEq Nat x1 zero) → (x4 → x5))) → x5))))))) (Tree.rec (fun (x : Tree) => Tree) leaf (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Tree) => (fun (x4 : Tree) => (node x4 x1 x3)))))) r)) → ((LEq Nat v zero) → ((Tree.rec (fun (x : Tree) => Prop) TrueP (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Prop) => (fun (x4 : Prop) => ((x5 : Prop) → ((x3 → ((LEq Nat x1 zero) → (x4 → x5))) → x5))))))) (Tree.rec (fun (x : Tree) => Tree) leaf (fun (x : Tree) => (fun (x1 : Nat) => (fun (x2 : Tree) => (fun (x3 : Tree) => (fun (x4 : Tree) => (node x4 x1 x3)))))) l)) → C)))、⊢ C
+  ▶ exact h C (fun (hl : AllZ l) (hv : LEq Nat v zero) (hr : AllZ r) => k (ihr hr) hv (ihl hl))
+    ゴールは無い
+2'. 同じものを、h を戻さずに（noRevert）
+  ▶ intro t
+  ▶ intro h
+  ▶ induction t with | leaf | node l v r ihl ihr
+    直前のゴール: t : Tree、h : (AllZ t)、⊢ (AllZ (mirror t))
+    ゴール 1（全部で 2）: t✝ : Tree、h : (AllZ t✝)、⊢ (AllZ (mirror leaf))
+    ゴール 2（全部で 2）: t✝ : Tree、h : (AllZ t✝)、l : Tree、v : Nat、r : Tree、ihl : (AllZ (mirror l))、ihr : (AllZ (mirror r))、⊢ (AllZ (mirror (node l v r)))
+  ▶ exact h
+    失敗: 型が合わない
+3. generalizing x
+  ▶ intro t
+  ▶ intro x
+  ▶ induction t generalizing x with | leaf | node l v r ihl ihr
+    直前のゴール: t : Tree、x : Nat、⊢ (LEq Nat (sizeAcc t x) (add (size t) x))
+    ゴール 1（全部で 2）: t✝ : Tree、x✝ : Nat、x : Nat、⊢ (LEq Nat (sizeAcc leaf x) (add (size leaf) x))
+    ゴール 2（全部で 2）: t✝ : Tree、x✝ : Nat、l : Tree、v : Nat、r : Tree、ihl : ((x : Nat) → (LEq Nat (sizeAcc l x) (add (size l) x)))、ihr : ((x : Nat) → (LEq Nat (sizeAcc r x) (add (size r) x)))、x : Nat、⊢ (LEq Nat (sizeAcc (node l v r) x) (add (size (node l v r)) x))
+  ▶ simp [acc_leaf, size_leaf, zero_add]
+      1 歩: (LEq Nat x (add (size leaf) x))
+      2 歩: (LEq Nat x (add zero x))
+      3 歩: (LEq Nat x x)
+    ゴール 1（全部で 1）: t✝ : Tree、x✝ : Nat、l : Tree、v : Nat、r : Tree、ihl : ((x : Nat) → (LEq Nat (sizeAcc l x) (add (size l) x)))、ihr : ((x : Nat) → (LEq Nat (sizeAcc r x) (add (size r) x)))、x : Nat、⊢ (LEq Nat (sizeAcc (node l v r) x) (add (size (node l v r)) x))
+  ▶ simp [acc_node, size_node, ihl, ihr, succ_add, add_succ, add_assoc]
+      1 歩: (LEq Nat (sizeAcc l (succ (sizeAcc r x))) (add (size (node l v r)) x))
+      2 歩: (LEq Nat (sizeAcc l (succ (sizeAcc r x))) (add (succ (add (size l) (size r))) x))
+      3 歩: (LEq Nat (add (size l) (succ (sizeAcc r x))) (add (succ (add (size l) (size r))) x))
+      4 歩: (LEq Nat (add (size l) (succ (add (size r) x))) (add (succ (add (size l) (size r))) x))
+      5 歩: (LEq Nat (add (size l) (succ (add (size r) x))) (succ (add (add (size l) (size r)) x)))
+      6 歩: (LEq Nat (succ (add (size l) (add (size r) x))) (succ (add (add (size l) (size r)) x)))
+      7 歩: (LEq Nat (succ (add (size l) (add (size r) x))) (succ (add (size l) (add (size r) x))))
+    ゴールは無い
+3'. generalizing を付けない
+  ▶ intro t
+  ▶ intro x
+  ▶ induction t with | leaf | node l v r ihl ihr
+    直前のゴール: t : Tree、x : Nat、⊢ (LEq Nat (sizeAcc t x) (add (size t) x))
+    ゴール 1（全部で 2）: t✝ : Tree、x : Nat、⊢ (LEq Nat (sizeAcc leaf x) (add (size leaf) x))
+    ゴール 2（全部で 2）: t✝ : Tree、x : Nat、l : Tree、v : Nat、r : Tree、ihl : (LEq Nat (sizeAcc l x) (add (size l) x))、ihr : (LEq Nat (sizeAcc r x) (add (size r) x))、⊢ (LEq Nat (sizeAcc (node l v r) x) (add (size (node l v r)) x))
+  ▶ simp [acc_leaf, size_leaf, zero_add]
+      1 歩: (LEq Nat x (add (size leaf) x))
+      2 歩: (LEq Nat x (add zero x))
+      3 歩: (LEq Nat x x)
+    ゴール 1（全部で 1）: t✝ : Tree、x : Nat、l : Tree、v : Nat、r : Tree、ihl : (LEq Nat (sizeAcc l x) (add (size l) x))、ihr : (LEq Nat (sizeAcc r x) (add (size r) x))、⊢ (LEq Nat (sizeAcc (node l v r) x) (add (size (node l v r)) x))
+  ▶ simp [acc_node, size_node, ihl, ihr, succ_add, add_succ, add_assoc]
+      1 歩: (LEq Nat (sizeAcc l (succ (sizeAcc r x))) (add (size (node l v r)) x))
+      2 歩: (LEq Nat (sizeAcc l (succ (sizeAcc r x))) (add (succ (add (size l) (size r))) x))
+      3 歩: (LEq Nat (sizeAcc l (succ (add (size r) x))) (add (succ (add (size l) (size r))) x))
+      4 歩: (LEq Nat (sizeAcc l (succ (add (size r) x))) (succ (add (add (size l) (size r)) x)))
+      5 歩: (LEq Nat (sizeAcc l (succ (add (size r) x))) (succ (add (size l) (add (size r) x))))
+    ゴール 1（全部で 1）: t✝ : Tree、x : Nat、l : Tree、v : Nat、r : Tree、ihl : (LEq Nat (sizeAcc l x) (add (size l) x))、ihr : (LEq Nat (sizeAcc r x) (add (size r) x))、⊢ (LEq Nat (sizeAcc l (succ (add (size r) x))) (succ (add (size l) (add (size r) x))))
+    終わらない: ゴールが残っている
+4. b = 0 から a = 0（correct）
+  文脈の番号: a 3、b 2、hb 1、n 0
+  ゴール: (LEq Nat #3 zero)  つまり (LEq Nat a zero)
+  motive: (fun Nat => (LEq Nat #4 zero))  つまり (fun (x : Nat) => (LEq Nat a zero))
+4'. 同じゴール（noShift）
+  文脈の番号: a 3、b 2、hb 1、n 0
+  ゴール: (LEq Nat #3 zero)  つまり (LEq Nat a zero)
+  motive: (fun Nat => (LEq Nat #3 zero))  つまり (fun (x : Nat) => (LEq Nat b zero))
+4''. 仮定 h を戻すとき（correct）
+  文脈の番号: t 1、h 0
+  ゴール: (AllZ (mirror #1))  つまり (AllZ (mirror t))
+  motive: (fun Tree => ((AllZ #0) → (AllZ (mirror #1))))  つまり (fun (x : Tree) => ((AllZ x) → (AllZ (mirror x))))
+5. b = 0 から a = 0 が、番号をずらし忘れると進んでしまう
+  ▶ intro a
+  ▶ intro b
+  ▶ intro hb
+  ▶ intro n
+  ▶ induction n with | zero | succ k ih
+    直前のゴール: a : Nat、b : Nat、hb : (LEq Nat b zero)、n : Nat、⊢ (LEq Nat a zero)
+    ゴール 1（全部で 2）: a : Nat、b : Nat、hb : (LEq Nat b zero)、n✝ : Nat、⊢ (LEq Nat b zero)
+    ゴール 2（全部で 2）: a : Nat、b : Nat、hb : (LEq Nat b zero)、n✝ : Nat、k : Nat、ih : (LEq Nat b zero)、⊢ (LEq Nat b zero)
+  ▶ exact hb
+    ゴール 1（全部で 1）: a : Nat、b : Nat、hb : (LEq Nat b zero)、n✝ : Nat、k : Nat、ih : (LEq Nat b zero)、⊢ (LEq Nat b zero)
+  ▶ exact hb
+    ゴールは無い
+6. 偽の主張。戻した仮定は、帰納法の仮定の条件になる
+  ▶ intro P
+  ▶ intro Q
+  ▶ intro h0
+  ▶ intro hs
+  ▶ intro n
+  ▶ intro h
+  ▶ induction n with | zero | succ k ih
+    直前のゴール: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n : Nat、h : (P n)、⊢ (Q n)
+    ゴール 1（全部で 2）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n✝ : Nat、h✝ : (P n✝)、h : (P zero)、⊢ (Q zero)
+    ゴール 2（全部で 2）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n✝ : Nat、h✝ : (P n✝)、k : Nat、ih : ((P k) → (Q k))、h : (P (succ k))、⊢ (Q (succ k))
+  ▶ exact h0 h
+    ゴール 1（全部で 1）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n✝ : Nat、h✝ : (P n✝)、k : Nat、ih : ((P k) → (Q k))、h : (P (succ k))、⊢ (Q (succ k))
+  ▶ exact hs k ih h
+    失敗: 引数の型が合わない
+6'. 同じものを、仮定の型だけ書き換える版で
+  ▶ intro P
+  ▶ intro Q
+  ▶ intro h0
+  ▶ intro hs
+  ▶ intro n
+  ▶ intro h
+  ▶ induction n with | zero | succ k ih
+    直前のゴール: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n : Nat、h : (P n)、⊢ (Q n)
+    ゴール 1（全部で 2）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n✝ : Nat、h✝ : (P n✝)、h : (P zero)、⊢ (Q zero)
+    ゴール 2（全部で 2）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n✝ : Nat、h✝ : (P n✝)、k : Nat、ih : (Q k)、h : (P (succ k))、⊢ (Q (succ k))
+  ▶ exact h0 h
+    ゴール 1（全部で 1）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : ((P zero) → (Q zero))、hs : ((x : Nat) → ((Q x) → ((P (succ x)) → (Q (succ x)))))、n✝ : Nat、h✝ : (P n✝)、k : Nat、ih : (Q k)、h : (P (succ k))、⊢ (Q (succ k))
+  ▶ exact hs k ih h
+    ゴールは無い
+7. 使わない仮定 h も戻されて、帰納法の仮定に条件が付く
+  ▶ intro P
+  ▶ intro Q
+  ▶ intro h0
+  ▶ intro hs
+  ▶ intro n
+  ▶ intro h
+  ▶ induction n with | zero | succ k ih
+    直前のゴール: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : (Q zero)、hs : ((x : Nat) → ((Q x) → (Q (succ x))))、n : Nat、h : (P n)、⊢ (Q n)
+    ゴール 1（全部で 2）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : (Q zero)、hs : ((x : Nat) → ((Q x) → (Q (succ x))))、n✝ : Nat、h✝ : (P n✝)、h : (P zero)、⊢ (Q zero)
+    ゴール 2（全部で 2）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : (Q zero)、hs : ((x : Nat) → ((Q x) → (Q (succ x))))、n✝ : Nat、h✝ : (P n✝)、k : Nat、ih : ((P k) → (Q k))、h : (P (succ k))、⊢ (Q (succ k))
+  ▶ exact h0
+    ゴール 1（全部で 1）: P : (Nat → Prop)、Q : (Nat → Prop)、h0 : (Q zero)、hs : ((x : Nat) → ((Q x) → (Q (succ x))))、n✝ : Nat、h✝ : (P n✝)、k : Nat、ih : ((P k) → (Q k))、h : (P (succ k))、⊢ (Q (succ k))
+  ▶ exact hs k ih
+    失敗: 引数の型が合わない
+8. step6 の apply は、穴に入れた項の番号を → の中で直さない（induction とは別の、前からあるバグ）
+  exact で書く: 通った
+  apply で書く: 型が合わない
+  apply で書いたときのゴール
+  ▶ intro A
+    ゴール 1（全部で 1）: A : Prop、⊢ (((x : Prop) → ((A → x) → x)) → A)
+  ▶ intro h
+    ゴール 1（全部で 1）: A : Prop、h : ((x : Prop) → ((A → x) → x))、⊢ A
+  ▶ apply h
+    ゴール 1（全部で 1）: A : Prop、h : ((x : Prop) → ((A → x) → x))、⊢ (A → h)
+  ▶ intro a
+    ゴール 1（全部で 1）: A : Prop、h : ((x : Prop) → ((A → x) → x))、a : A、⊢ h
+  ▶ exact a
+    失敗: 型が合わない
+  このバグで進む偽の主張: カーネルあり: 引数の型が合わない / カーネルなし: 通った
+9. 仮定が芋づるで関係する。h の型 R v に n は出ない
+  ▶ intro T
+  ▶ intro G
+  ▶ intro g0
+  ▶ intro gs
+  ▶ intro n
+  ▶ intro R
+  ▶ intro v
+  ▶ intro h
+  ▶ induction n with | zero | succ k ih
+    直前のゴール: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n : Nat、R : ((T n) → Prop)、v : (T n)、h : (R v)、⊢ (G n)
+    ゴール 1（全部で 2）: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n✝ : Nat、R✝ : ((T n✝) → Prop)、v✝ : (T n✝)、h✝ : (R✝ v✝)、R : ((T zero) → Prop)、v : (T zero)、h : (R v)、⊢ (G zero)
+    ゴール 2（全部で 2）: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n✝ : Nat、R✝ : ((T n✝) → Prop)、v✝ : (T n✝)、h✝ : (R✝ v✝)、k : Nat、ih : ((x : ((T k) → Prop)) → ((x1 : (T k)) → ((x x1) → (G k))))、R : ((T (succ k)) → Prop)、v : (T (succ k))、h : (R v)、⊢ (G (succ k))
+  ▶ exact g0
+    ゴール 1（全部で 1）: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n✝ : Nat、R✝ : ((T n✝) → Prop)、v✝ : (T n✝)、h✝ : (R✝ v✝)、k : Nat、ih : ((x : ((T k) → Prop)) → ((x1 : (T k)) → ((x x1) → (G k))))、R : ((T (succ k)) → Prop)、v : (T (succ k))、h : (R v)、⊢ (G (succ k))
+    終わらない: ゴールが残っている
+9'. n が型に出てくるものだけを戻すと、h が古い R と v の話のまま残る
+  ▶ intro T
+  ▶ intro G
+  ▶ intro g0
+  ▶ intro gs
+  ▶ intro n
+  ▶ intro R
+  ▶ intro v
+  ▶ intro h
+  ▶ induction n with | zero | succ k ih
+    直前のゴール: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n : Nat、R : ((T n) → Prop)、v : (T n)、h : (R v)、⊢ (G n)
+    ゴール 1（全部で 2）: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n✝ : Nat、R✝ : ((T n✝) → Prop)、v✝ : (T n✝)、h : (R✝ v✝)、R : ((T zero) → Prop)、v : (T zero)、⊢ (G zero)
+    ゴール 2（全部で 2）: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n✝ : Nat、R✝ : ((T n✝) → Prop)、v✝ : (T n✝)、h : (R✝ v✝)、k : Nat、ih : (((T k) → Prop) → ((T k) → (G k)))、R : ((T (succ k)) → Prop)、v : (T (succ k))、⊢ (G (succ k))
+  ▶ exact g0
+    ゴール 1（全部で 1）: T : (Nat → Type)、G : (Nat → Prop)、g0 : (G zero)、gs : ((x : Nat) → ((G x) → (G (succ x))))、n✝ : Nat、R✝ : ((T n✝) → Prop)、v✝ : (T n✝)、h : (R✝ v✝)、k : Nat、ih : (((T k) → Prop) → ((T k) → (G k)))、R : ((T (succ k)) → Prop)、v : (T (succ k))、⊢ (G (succ k))
+    終わらない: ゴールが残っている
+10. 番号の付け替えの 3 通り: 古い順に c 2、n 1、h : P n 0 と置き、h を戻す（P は定数、ゴールは Q c n h）
+  motive: (fun Nat => ((P #0) → (Q #4 #1 #0)))

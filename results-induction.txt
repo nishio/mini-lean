@@ -1,0 +1,76 @@
+correct
+  カーネルあり: 合格させるテストで落ちた: -
+  カーネルなし: 合格させるテストで落ちた: -
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: -
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: -
+noRevert
+  カーネルあり: 合格させるテストで落ちた: 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する
+  カーネルなし: 合格させるテストで落ちた: 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: -
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: -
+hypChanged
+  カーネルあり: 合格させるテストで落ちた: 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する / generalizing（木の数え上げ）
+  カーネルなし: 合格させるテストで落ちた: 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する / generalizing（木の数え上げ）
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: Q k を P k 抜きで使う
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: -
+noShift
+  カーネルあり: 合格させるテストで落ちた: 足し算の結合律（外に a と b） / 変数が文脈の途中にある / generalizing（木の数え上げ） / 枝が無限にある木 / 場合が 0 個の型
+  カーネルなし: 合格させるテストで落ちた: 枝が無限にある木
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: b = 0 から a = 0
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: -
+ihSelf
+  カーネルあり: 合格させるテストで落ちた: 0 + n = n / 足し算の結合律（外に a と b） / 変数が文脈の途中にある / 2 回ひっくり返すと元の木 / 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する / generalizing（木の数え上げ） / 枝が無限にある木
+  カーネルなし: 合格させるテストで落ちた: 0 + n = n / 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する / generalizing（木の数え上げ） / 枝が無限にある木
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: 全ての n が 0
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: -
+dropCase
+  カーネルあり: 合格させるテストで落ちた: 0 + n = n / 足し算の結合律（外に a と b） / 変数が文脈の途中にある / 2 回ひっくり返すと元の木 / 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する / generalizing（木の数え上げ） / 枝が無限にある木 / データを作る
+  カーネルなし: 合格させるテストで落ちた: 0 + n = n / 足し算の結合律（外に a と b） / 変数が文脈の途中にある / 2 回ひっくり返すと元の木 / 変数に関係する仮定（木の値が全部 0） / 仮定が芋づるで関係する / generalizing（木の数え上げ） / 枝が無限にある木 / データを作る
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: -
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: -
+noElimCheck
+  カーネルあり: 合格させるテストで落ちた: -
+  カーネルなし: 合格させるテストで落ちた: -
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: Prop の 2 択から 0 = 1
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: Prop の 2 択から数を作る
+propRec
+  カーネルあり: 合格させるテストで落ちた: 2 回ひっくり返すと元の木 / 変数に関係する仮定（木の値が全部 0） / generalizing（木の数え上げ） / データを作る
+  カーネルなし: 合格させるテストで落ちた: -
+  カーネルあり: 偽の主張で通った: -
+  カーネルなし: 偽の主張で通った: -
+  カーネルあり: 失敗するはずのもので通った: -
+  カーネルなし: 失敗するはずのもので通った: -
+拒まれ方（正しい版）
+  Q k を P k 抜きで使う: 引数の型が合わない
+  b = 0 から a = 0: 型が合わない
+  全ての n が 0: 型が合わない
+  Prop の 2 択から 0 = 1: TwoP は Prop なので、データは作れない
+  全ての木は leaf（節の場合を書かない）: ゴールが残っている: (LEq Tree (node l v r) leaf)
+  generalizing を忘れる: ゴールが残っている: (LEq Nat (sizeAcc l (succ (add (size r) x))) (succ (add (size l) (add (size r) x))))
+  変数でないもの: 変数でないものには使えない
+  帰納型でない変数: 帰納型の変数ではない
+  Prop の 2 択から数を作る: TwoP は Prop なので、データは作れない
+  ゴールに決まっていない穴がある: 決まっていない穴が残っている
+拒まれ方（壊した版で、カーネルなしなら通る偽の主張）
+  hypChanged: Q k を P k 抜きで使う: 引数の型が合わない
+  noShift: b = 0 から a = 0: bad2 の値の型が合わない
+  ihSelf: 全ての n が 0: 引数の型が合わない
+  noElimCheck: Prop の 2 択から 0 = 1: TwoP は Prop なので Sort 1 へは除去できない
+作られた項
+  mirror: (fun (x : Tree) => (Tree.rec (fun (x1 : Tree) => Tree) leaf (fun (x1 : Tree) => (fun (x2 : Nat) => (fun (x3 : Tree) => (fun (x4 : Tree) => (fun (x5 : Tree) => (node x5 x2 x4)))))) x))
+  zero_add: (fun (x : Nat) => (Nat.rec (fun (x1 : Nat) => (LEq Nat (add zero x1) x1)) (add_zero zero) (fun (x1 : Nat) => (fun (x2 : (LEq Nat (add zero x1) x1)) => (add_succ zero x1 (fun (x3 : Nat) => ((LEq Nat x3 (succ x1)) → (LEq Nat (add zero (succ x1)) (succ x1)))) (fun (x3 : (LEq Nat (add zero (succ x1)) (succ x1))) => x3) (x2 (fun (x3 : Nat) => ((LEq Nat (succ x3) (succ x1)) → (LEq Nat (succ (add zero x1)) (succ x1)))) (fun (x3 : (LEq Nat (succ (add zero x1)) (succ x1))) => x3) (fun (x3 : (Nat → Prop)) => (fun (x4 : (x3 (succ x1))) => x4)))))) x))
+  allZ_mirror: (fun (x : Tree) => (fun (x1 : (AllZ x)) => (Tree.rec (fun (x2 : Tree) => ((AllZ x2) → (AllZ (mirror x2)))) (fun (x2 : (AllZ leaf)) => x2) (fun (x2 : Tree) => (fun (x3 : Nat) => (fun (x4 : Tree) => (fun (x5 : ((AllZ x2) → (AllZ (mirror x2)))) => (fun (x6 : ((AllZ x4) → (AllZ (mirror x4)))) => (fun (x7 : (AllZ (node x2 x3 x4))) => (fun (x8 : Prop) => (fun (x9 : ((Tree.rec (fun (x9 : Tree) => Prop) TrueP (fun (x9 : Tree) => (fun (x10 : Nat) => (fun (x11 : Tree) => (fun (x12 : Prop) => (fun (x13 : Prop) => ((x14 : Prop) → ((x12 → ((LEq Nat x10 zero) → (x13 → x14))) → x14))))))) (Tree.rec (fun (x9 : Tree) => Tree) leaf (fun (x9 : Tree) => (fun (x10 : Nat) => (fun (x11 : Tree) => (fun (x12 : Tree) => (fun (x13 : Tree) => (node x13 x10 x12)))))) x4)) → ((LEq Nat x3 zero) → ((Tree.rec (fun (x9 : Tree) => Prop) TrueP (fun (x9 : Tree) => (fun (x10 : Nat) => (fun (x11 : Tree) => (fun (x12 : Prop) => (fun (x13 : Prop) => ((x14 : Prop) → ((x12 → ((LEq Nat x10 zero) → (x13 → x14))) → x14))))))) (Tree.rec (fun (x9 : Tree) => Tree) leaf (fun (x9 : Tree) => (fun (x10 : Nat) => (fun (x11 : Tree) => (fun (x12 : Tree) => (fun (x13 : Tree) => (node x13 x10 x12)))))) x2)) → x8)))) => (x7 x8 (fun (x10 : (AllZ x2)) => (fun (x11 : (LEq Nat x3 zero)) => (fun (x12 : (AllZ x4)) => (x9 (x6 x12) x11 (x5 x10)))))))))))))) x x1)))
