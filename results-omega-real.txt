@@ -1,0 +1,581 @@
+[omega] analyzing 6 hypotheses:
+    [Int, Int, Int, 4 * k < n, n ≤ 4 * m, ¬4 * k + 4 ≤ 4 * m]
+[omega] adding fact: Int
+[omega] adding fact: Int
+[omega] adding fact: Int
+[omega] adding fact: 4 * k < n
+[omega] adding fact: 4 * k + 1 ≤ n
+[omega] adding fact: 0 ≤ n - (4 * k + 1)
+[omega] processing n - (4 * k + 1)
+[omega] processing n
+[omega] New atom: n
+[omega] processing 4 * k + 1
+[omega] processing 4 * k
+[omega] processing 4
+[omega] processing k
+[omega] New atom: k
+[omega] processing 1
+[omega] Adding proof of -1 + 1 * x1 + -4 * x2 ≥ 0
+[omega] adding fact: n ≤ 4 * m
+[omega] adding fact: 0 ≤ 4 * m - n
+[omega] processing 4 * m - n
+[omega] processing 4 * m
+[omega] Found in cache: 4
+[omega] processing m
+[omega] New atom: m
+[omega] Found in cache: n
+[omega] Adding proof of 0 + -1 * x1 + 0 * x2 + 4 * x3 ≥ 0
+[omega] adding fact: ¬4 * k + 4 ≤ 4 * m
+[omega] pushing negation: 4 * k + 4 ≤ 4 * m
+[omega] adding fact: 4 * m < 4 * k + 4
+[omega] adding fact: 4 * m + 1 ≤ 4 * k + 4
+[omega] adding fact: 0 ≤ 4 * k + 4 - (4 * m + 1)
+[omega] processing 4 * k + 4 - (4 * m + 1)
+[omega] processing 4 * k + 4
+[omega] Found in cache: 4 * k
+[omega] Found in cache: 4
+[omega] processing 4 * m + 1
+[omega] Found in cache: 4 * m
+[omega] Found in cache: 1
+[omega] Adding proof of 3 + 0 * x1 + 4 * x2 + -4 * x3 ≥ 0
+[omega] Extracted linear arithmetic problem:
+    Atoms: [n, k, m]
+    [1, -4] ∈ [1, ∞)
+    [1, 0, -4] ∈ (-∞, 0]
+    [0, 1, -1] ∈ [0, ∞)
+[omega] Running Fourier-Motzkin elimination on:
+    [1, -4] ∈ [1, ∞)
+    [1, 0, -4] ∈ (-∞, 0]
+    [0, 1, -1] ∈ [0, ∞)
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(0, (1, true)), (1, (1, true)), (2, (1, true))]
+[omega] Selected variable 0.
+[omega] Running omega on:
+    impossible
+[omega] After elimination:
+    Atoms: [n, k, m]
+    impossible
+[omega] Justification:
+    [0, 1, -1] ∈ ∅: combination of:
+    • [0, 1, -1] ∈ (-∞, -1]: tidying up:
+      • [0, -4, 4] ∈ [1, ∞): 1 * x + -1 * y combo of:
+        • [1, -4] ∈ [1, ∞): assumption 0
+        • [1, 0, -4] ∈ (-∞, 0]: tidying up:
+          • [-1, 0, 4] ∈ [0, ∞): assumption 1
+    • [0, 1, -1] ∈ [0, ∞): tidying up:
+      • [0, 4, -4] ∈ [-3, ∞): assumption 2
+[omega] omega found a contradiction, proving False
+theorem boxes : ∀ (k n m : Int), 4 * k < n → n ≤ 4 * m → 4 * k + 4 ≤ 4 * m :=
+fun k n m h1 h2 => Decidable.byContradiction fun a => boxes._proof_1_1 k n m h1 h2 a
+theorem boxes._proof_1_1 : ∀ (k n m : Int), 4 * k < n → n ≤ 4 * m → ¬4 * k + 4 ≤ 4 * m → False :=
+fun k n m h1 h2 a =>
+  Lean.Omega.Constraint.not_sat'_of_isImpossible (of_decide_eq_true (id (Eq.refl true)))
+    (Lean.Omega.Constraint.combine_sat'
+      (Lean.Omega.tidy_sat
+        (Lean.Omega.combo_sat' { lowerBound := some 1, upperBound := none } { lowerBound := none, upperBound := some 0 }
+          1 [1, -4] (-1) [1, 0, -4] (Lean.Omega.Coeffs.ofList [n, k, m])
+          (Lean.Omega.Constraint.addInequality_sat
+            (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt h1))
+              (Eq.trans
+                (Lean.Omega.Int.sub_congr (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0)
+                  (Eq.trans
+                    (Lean.Omega.Int.add_congr
+                      (Eq.trans
+                        (Lean.Omega.Int.mul_congr (id (Eq.refl 4)) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1))
+                        (Eq.symm
+                          (Lean.Omega.LinearCombo.mul_eval { const := 4 } { coeffs := [0, 1] }
+                            (Lean.Omega.Coeffs.ofList [n, k, m]) (of_decide_eq_true (id (Eq.refl true))))))
+                      (id (Eq.refl 1)))
+                    (Eq.symm
+                      (Lean.Omega.LinearCombo.add_eval { coeffs := [0, 4] } { const := 1 }
+                        (Lean.Omega.Coeffs.ofList [n, k, m])))))
+                (Eq.symm
+                  (Lean.Omega.LinearCombo.sub_eval { coeffs := [1] } { const := 1, coeffs := [0, 4] }
+                    (Lean.Omega.Coeffs.ofList [n, k, m]))))))
+          (Lean.Omega.tidy_sat
+            (Lean.Omega.Constraint.addInequality_sat
+              (le_of_le_of_eq (Int.sub_nonneg_of_le h2)
+                (Eq.trans
+                  (Lean.Omega.Int.sub_congr
+                    (Eq.trans
+                      (Lean.Omega.Int.mul_congr (id (Eq.refl 4)) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_2))
+                      (Eq.symm
+                        (Lean.Omega.LinearCombo.mul_eval { const := 4 } { coeffs := [0, 0, 1] }
+                          (Lean.Omega.Coeffs.ofList [n, k, m]) (of_decide_eq_true (id (Eq.refl true))))))
+                    (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_0))
+                  (Eq.symm
+                    (Lean.Omega.LinearCombo.sub_eval { coeffs := [0, 0, 4] } { coeffs := [1] }
+                      (Lean.Omega.Coeffs.ofList [n, k, m])))))))))
+      (Lean.Omega.tidy_sat
+        (Lean.Omega.Constraint.addInequality_sat
+          (le_of_le_of_eq (Int.sub_nonneg_of_le (Int.add_one_le_of_lt (Lean.Omega.Int.lt_of_not_le a)))
+            (Eq.trans
+              (Lean.Omega.Int.sub_congr
+                (Eq.trans
+                  (Lean.Omega.Int.add_congr
+                    (Eq.trans
+                      (Lean.Omega.Int.mul_congr (id (Eq.refl 4)) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_1))
+                      (Eq.symm
+                        (Lean.Omega.LinearCombo.mul_eval { const := 4 } { coeffs := [0, 1] }
+                          (Lean.Omega.Coeffs.ofList [n, k, m]) (of_decide_eq_true (id (Eq.refl true))))))
+                    (id (Eq.refl 4)))
+                  (Eq.symm
+                    (Lean.Omega.LinearCombo.add_eval { coeffs := [0, 4] } { const := 4 }
+                      (Lean.Omega.Coeffs.ofList [n, k, m]))))
+                (Eq.trans
+                  (Lean.Omega.Int.add_congr
+                    (Eq.trans
+                      (Lean.Omega.Int.mul_congr (id (Eq.refl 4)) (Eq.symm Lean.Omega.LinearCombo.coordinate_eval_2))
+                      (Eq.symm
+                        (Lean.Omega.LinearCombo.mul_eval { const := 4 } { coeffs := [0, 0, 1] }
+                          (Lean.Omega.Coeffs.ofList [n, k, m]) (of_decide_eq_true (id (Eq.refl true))))))
+                    (id (Eq.refl 1)))
+                  (Eq.symm
+                    (Lean.Omega.LinearCombo.add_eval { coeffs := [0, 0, 4] } { const := 1 }
+                      (Lean.Omega.Coeffs.ofList [n, k, m])))))
+              (Eq.symm
+                (Lean.Omega.LinearCombo.sub_eval { const := 4, coeffs := [0, 4] } { const := 1, coeffs := [0, 0, 4] }
+                  (Lean.Omega.Coeffs.ofList [n, k, m]))))))))
+'boxes' depends on axioms: [propext, Quot.sound]
+OmegaReal.lean:16:59: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  a - c ≤ 0
+  4*a - b ≥ 0
+where
+ a := m
+ b := n
+ c := k
+OmegaReal.lean:17:59: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b - c ≥ 0
+  a - 4*b ≥ 1
+where
+ a := n
+ b := k
+ c := m
+OmegaReal.lean:19:74: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b - c ≥ -1
+  a - 4*b ≥ 1
+  a - 4*c ≤ 0
+where
+ a := n
+ b := k
+ c := m
+'noNeg' depends on axioms: [propext, Quot.sound]
+'Lean.Omega.combo_sat'' depends on axioms: [propext, Quot.sound]
+'Lean.Omega.tidy_sat' depends on axioms: [propext, Quot.sound]
+'Lean.Omega.Constraint.addInequality_sat' depends on axioms: [propext]
+'Lean.Omega.Constraint.combine_sat'' depends on axioms: [propext]
+'Lean.Omega.Constraint.not_sat'_of_isImpossible' depends on axioms: [propext]
+[omega] analyzing 3 hypotheses:
+    [Nat, Nat, ¬a ≤ a - b + b]
+[omega] adding fact: Nat
+[omega] adding fact: Nat
+[omega] adding fact: ¬a ≤ a - b + b
+[omega] pushing negation: a ≤ a - b + b
+[omega] adding fact: a - b + b < a
+[omega] adding fact: ↑(a - b + b) < ↑a
+[omega] adding fact: ↑(a - b + b) + 1 ≤ ↑a
+[omega] adding fact: 0 ≤ ↑a - (↑(a - b + b) + 1)
+[omega] processing ↑a - (↑(a - b + b) + 1)
+[omega] processing ↑a
+[omega] New atom: ↑a
+[omega] New facts: [0 ≤ ↑a]
+[omega] processing ↑(a - b + b) + 1
+[omega] processing ↑(a - b + b)
+[omega] rewriting ↑(a - b + b) via Int.natCast_add (a - b) b : ↑(a - b + b) = ↑(a - b) + ↑b
+[omega] processing ↑(a - b) + ↑b
+[omega] processing ↑(a - b)
+[omega] New atom: ↑(a - b)
+[omega] New facts: [b ≤ a ∧ ↑(a - b) = ↑a - ↑b ∨ a < b ∧ ↑(a - b) = 0, 0 ≤ ↑(a - b)]
+[omega] processing ↑b
+[omega] New atom: ↑b
+[omega] New facts: [0 ≤ ↑b]
+[omega] processing 1
+[omega] Adding proof of -1 + 1 * x1 + -1 * x2 + -1 * x3 ≥ 0
+[omega] adding fact: 0 ≤ ↑a
+[omega] Found in cache: ↑a
+[omega] Adding proof of 0 + 1 * x1 ≥ 0
+[omega] adding fact: b ≤ a ∧ ↑(a - b) = ↑a - ↑b ∨ a < b ∧ ↑(a - b) = 0
+[omega] adding fact: 0 ≤ ↑(a - b)
+[omega] Found in cache: ↑(a - b)
+[omega] Adding proof of 0 + 0 * x1 + 1 * x2 ≥ 0
+[omega] adding fact: 0 ≤ ↑b
+[omega] Found in cache: ↑b
+[omega] Adding proof of 0 + 0 * x1 + 0 * x2 + 1 * x3 ≥ 0
+[omega] Extracted linear arithmetic problem:
+    Atoms: [↑a, ↑(a - b), ↑b]
+    [1] ∈ [0, ∞)
+    [1, -1, -1] ∈ [1, ∞)
+    [0, 0, 1] ∈ [0, ∞)
+    [0, 1] ∈ [0, ∞)
+[omega] Running Fourier-Motzkin elimination on:
+    [1] ∈ [0, ∞)
+    [1, -1, -1] ∈ [1, ∞)
+    [0, 0, 1] ∈ [0, ∞)
+    [0, 1] ∈ [0, ∞)
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(0, (0, true)), (1, (1, true)), (2, (1, true))]
+[omega] Selected variable 0.
+[omega] Running omega on:
+    [0, 0, 1] ∈ [0, ∞)
+    [0, 1] ∈ [0, ∞)
+[omega] Running Fourier-Motzkin elimination on:
+    [0, 0, 1] ∈ [0, ∞)
+    [0, 1] ∈ [0, ∞)
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(1, (0, true)), (2, (0, true))]
+[omega] Selected variable 1.
+[omega] Running omega on:
+    [0, 0, 1] ∈ [0, ∞)
+[omega] Running Fourier-Motzkin elimination on:
+    [0, 0, 1] ∈ [0, ∞)
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(2, (0, true))]
+[omega] Selected variable 2.
+[omega] Running omega on:
+    trivial
+[omega] After elimination:
+    Atoms: [↑a, ↑(a - b), ↑b]
+    trivial
+[omega] Case splitting on b ≤ a ∧ ↑(a - b) = ↑a - ↑b ∨ a < b ∧ ↑(a - b) = 0
+[omega] ✅️ Assuming fact:
+      b ≤ a ∧ ↑(a - b) = ↑a - ↑b
+  [omega] adding fact: b ≤ a ∧ ↑(a - b) = ↑a - ↑b
+  [omega] adding fact: b ≤ a
+  [omega] adding fact: ↑b ≤ ↑a
+  [omega] adding fact: 0 ≤ ↑a - ↑b
+  [omega] processing ↑a - ↑b
+  [omega] Found in cache: ↑a
+  [omega] Found in cache: ↑b
+  [omega] Adding proof of 0 + 1 * x1 + 0 * x2 + -1 * x3 ≥ 0
+  [omega] adding fact: ↑(a - b) = ↑a - ↑b
+  [omega] adding fact: ↑(a - b) - (↑a - ↑b) = 0
+  [omega] processing ↑(a - b) - (↑a - ↑b)
+  [omega] Found in cache: ↑(a - b)
+  [omega] Found in cache: ↑a - ↑b
+  [omega] Adding proof of 0 + -1 * x1 + 1 * x2 + 1 * x3 = 0
+  [omega] Extracted linear arithmetic problem:
+      Atoms: [↑a, ↑(a - b), ↑b]
+      impossible
+  [omega] After elimination:
+      Atoms: [↑a, ↑(a - b), ↑b]
+      impossible
+  [omega] Justification:
+      [1, -1, -1] ∈ ∅: combination of:
+      • [1, -1, -1] ∈ {0}: tidying up:
+        • [-1, 1, 1] ∈ {0}: assumption 5
+      • [1, -1, -1] ∈ [1, ∞): assumption 0
+  [omega] omega found a contradiction, proving False
+[omega] ✅️ Assuming fact:
+      a < b ∧ ↑(a - b) = 0
+  [omega] adding fact: a < b ∧ ↑(a - b) = 0
+  [omega] adding fact: a < b
+  [omega] adding fact: ↑a < ↑b
+  [omega] adding fact: ↑a + 1 ≤ ↑b
+  [omega] adding fact: 0 ≤ ↑b - (↑a + 1)
+  [omega] processing ↑b - (↑a + 1)
+  [omega] Found in cache: ↑b
+  [omega] processing ↑a + 1
+  [omega] Found in cache: ↑a
+  [omega] Found in cache: 1
+  [omega] Adding proof of -1 + -1 * x1 + 0 * x2 + 1 * x3 ≥ 0
+  [omega] adding fact: ↑(a - b) = 0
+  [omega] Found in cache: ↑(a - b)
+  [omega] Adding proof of 0 + 0 * x1 + 1 * x2 = 0
+  [omega] Extracted linear arithmetic problem:
+      Atoms: [↑a, ↑(a - b), ↑b]
+      impossible
+  [omega] After elimination:
+      Atoms: [↑a, ↑(a - b), ↑b]
+      impossible
+  [omega] Justification:
+      [1, 0, -1] ∈ ∅: combination of:
+      • [1, 0, -1] ∈ [1, ∞): 1 * x + 1 * y combo of:
+        • [0, 1] ∈ {0}: assumption 5
+        • [1, -1, -1] ∈ [1, ∞): assumption 0
+      • [1, 0, -1] ∈ (-∞, -1]: tidying up:
+        • [-1, 0, 1] ∈ [1, ∞): assumption 4
+  [omega] omega found a contradiction, proving False
+OmegaReal.lean:33:42: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 1
+where
+ c := ↑b
+ d := ↑a
+OmegaReal.lean:35:42: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  e ≥ 0
+  d ≥ 0
+  c ≥ 0
+  c - d - e ≥ 1
+where
+ c := ↑a
+ d := ↑(a - b)
+ e := ↑b
+[omega] analyzing 3 hypotheses:
+    [Nat, n / 2 ≥ 3, ¬n ≥ 6]
+[omega] adding fact: Nat
+[omega] adding fact: 3 ≤ n / 2
+[omega] adding fact: ↑3 ≤ ↑(n / 2)
+[omega] adding fact: 0 ≤ ↑(n / 2) - ↑3
+[omega] processing ↑(n / 2) - ↑3
+[omega] processing ↑(n / 2)
+[omega] rewriting ↑(n / 2) via Int.natCast_ediv n 2 : ↑(n / 2) = ↑n / ↑2
+[omega] processing ↑n / ↑2
+[omega] New atom: ↑n / 2
+[omega] New facts: [2 * (↑n / 2) ≤ ↑n, ↑n < 2 * (↑n / 2) + 2]
+[omega] processing ↑3
+[omega] Adding proof of -3 + 1 * x1 ≥ 0
+[omega] adding fact: 2 * (↑n / 2) ≤ ↑n
+[omega] adding fact: 0 ≤ ↑n - 2 * (↑n / 2)
+[omega] processing ↑n - 2 * (↑n / 2)
+[omega] processing ↑n
+[omega] New atom: ↑n
+[omega] New facts: [0 ≤ ↑n]
+[omega] processing 2 * (↑n / 2)
+[omega] processing 2
+[omega] processing ↑n / 2
+[omega] Adding proof of 0 + -2 * x1 + 1 * x2 ≥ 0
+[omega] adding fact: 0 ≤ ↑n
+[omega] Found in cache: ↑n
+[omega] Adding proof of 0 + 0 * x1 + 1 * x2 ≥ 0
+[omega] adding fact: ↑n < 2 * (↑n / 2) + 2
+[omega] adding fact: ↑n + 1 ≤ 2 * (↑n / 2) + 2
+[omega] adding fact: 0 ≤ 2 * (↑n / 2) + 2 - (↑n + 1)
+[omega] processing 2 * (↑n / 2) + 2 - (↑n + 1)
+[omega] processing 2 * (↑n / 2) + 2
+[omega] Found in cache: 2 * (↑n / 2)
+[omega] Found in cache: 2
+[omega] processing ↑n + 1
+[omega] Found in cache: ↑n
+[omega] processing 1
+[omega] Adding proof of 1 + 2 * x1 + -1 * x2 ≥ 0
+[omega] adding fact: ¬n ≥ 6
+[omega] pushing negation: 6 ≤ n
+[omega] adding fact: n < 6
+[omega] adding fact: ↑n < ↑6
+[omega] adding fact: ↑n + 1 ≤ ↑6
+[omega] adding fact: 0 ≤ ↑6 - (↑n + 1)
+[omega] processing ↑6 - (↑n + 1)
+[omega] processing ↑6
+[omega] Found in cache: ↑n + 1
+[omega] Adding proof of 5 + 0 * x1 + -1 * x2 ≥ 0
+[omega] Extracted linear arithmetic problem:
+    Atoms: [↑n / 2, ↑n]
+    [1] ∈ [3, ∞)
+    [2, -1] ∈ [-1, 0]
+    [0, 1] ∈ [0, 5]
+[omega] Running Fourier-Motzkin elimination on:
+    [1] ∈ [3, ∞)
+    [2, -1] ∈ [-1, 0]
+    [0, 1] ∈ [0, 5]
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(0, (2, false)), (1, (4, true))]
+[omega] Selected variable 1.
+[omega] Running omega on:
+    [1] ∈ [3, ∞)
+    [1, 0] ∈ [0, 2]
+[omega] Running Fourier-Motzkin elimination on:
+    [1] ∈ [3, ∞)
+    [1, 0] ∈ [0, 2]
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(0, (2, true))]
+[omega] Selected variable 0.
+[omega] Running omega on:
+    impossible
+[omega] After elimination:
+    Atoms: [↑n / 2, ↑n]
+    impossible
+[omega] Justification:
+    [0, 0] ∈ ∅: tidying up:
+    • [0, 0] ∈ [1, ∞): 1 * x + -1 * y combo of:
+      • [1] ∈ [3, ∞): assumption 0
+      • [1, 0] ∈ [0, 2]: tidying up:
+        • [-2, 0] ∈ [-5, 1]: -1 * x + -1 * y combo of:
+          • [0, 1] ∈ [0, 5]: combination of:
+            • [0, 1] ∈ (-∞, 5]: tidying up:
+              • [0, -1] ∈ [-5, ∞): assumption 4
+            • [0, 1] ∈ [0, ∞): assumption 2
+          • [2, -1] ∈ [-1, 0]: combination of:
+            • [2, -1] ∈ [-1, ∞): assumption 3
+            • [2, -1] ∈ (-∞, 0]: tidying up:
+              • [-2, 1] ∈ [0, ∞): assumption 1
+[omega] omega found a contradiction, proving False
+OmegaReal.lean:45:38: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b ≥ 0
+  a - b ≥ 1
+where
+ a := ↑n / ↑k
+ b := ↑n
+OmegaReal.lean:46:50: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b ≥ 0
+  a ≥ 1
+  a - b ≤ 0
+where
+ a := ↑k
+ b := ↑n % ↑k
+OmegaReal.lean:52:57: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 1
+where
+ c := ↑(if a < b then a else b)
+ d := ↑a
+OmegaReal.lean:59:72: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - d ≥ 1
+where
+ c := ↑a
+ d := ↑b
+OmegaReal.lean:61:55: error: omega could not prove the goal:
+No usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.
+OmegaReal.lean:64:34: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b ≥ 0
+  a ≥ 0
+  a - b ≥ 0
+where
+ a := ↑n
+ b := ↑(f n)
+OmegaReal.lean:69:54: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  b ≤ 0
+  a ≥ 1
+where
+ a := x * y
+ b := y * x
+OmegaReal.lean:70:36: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  a ≤ -1
+where
+ a := x * x
+OmegaReal.lean:75:48: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  d ≥ 0
+  c ≥ 0
+  c - 2*d ≥ 0
+  c - d ≤ 0
+where
+ c := ↑b
+ d := ↑a
+OmegaReal.lean:77:54: error: omega could not prove the goal:
+No usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.
+OmegaReal.lean:84:89: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  a ≥ 0
+  2*a + 3*b ≥ 1
+  3*a + 2*b ≤ 1
+where
+ a := x
+ b := y
+[omega] analyzing 5 hypotheses:
+    [Int, Int, 3 * x + 2 * y ≤ 1, 2 * x + 3 * y ≥ 1, x ≥ 0]
+[omega] adding fact: Int
+[omega] adding fact: Int
+[omega] adding fact: 3 * x + 2 * y ≤ 1
+[omega] adding fact: 0 ≤ 1 - (3 * x + 2 * y)
+[omega] processing 1 - (3 * x + 2 * y)
+[omega] processing 1
+[omega] processing 3 * x + 2 * y
+[omega] processing 3 * x
+[omega] processing 3
+[omega] processing x
+[omega] New atom: x
+[omega] processing 2 * y
+[omega] processing 2
+[omega] processing y
+[omega] New atom: y
+[omega] Adding proof of 1 + -3 * x1 + -2 * x2 ≥ 0
+[omega] adding fact: 1 ≤ 2 * x + 3 * y
+[omega] adding fact: 0 ≤ 2 * x + 3 * y - 1
+[omega] processing 2 * x + 3 * y - 1
+[omega] processing 2 * x + 3 * y
+[omega] processing 2 * x
+[omega] Found in cache: 2
+[omega] Found in cache: x
+[omega] processing 3 * y
+[omega] Found in cache: 3
+[omega] Found in cache: y
+[omega] Found in cache: 1
+[omega] Adding proof of -1 + 2 * x1 + 3 * x2 ≥ 0
+[omega] adding fact: 0 ≤ x
+[omega] Found in cache: x
+[omega] Adding proof of 0 + 1 * x1 ≥ 0
+[omega] Extracted linear arithmetic problem:
+    Atoms: [x, y]
+    [1] ∈ [0, ∞)
+    [2, 3] ∈ [1, ∞)
+    [3, 2] ∈ (-∞, 1]
+[omega] Running Fourier-Motzkin elimination on:
+    [1] ∈ [0, ∞)
+    [2, 3] ∈ [1, ∞)
+    [3, 2] ∈ (-∞, 1]
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(0, (2, false)), (1, (1, false))]
+[omega] Selected variable 1.
+[omega] Running omega on:
+    [1] ∈ [0, ∞)
+    [1, 0] ∈ (-∞, 0]
+[omega] Running Fourier-Motzkin elimination on:
+    [1] ∈ [0, ∞)
+    [1, 0] ∈ (-∞, 0]
+[omega] Selecting variable to eliminate from (idx, size, exact) triples:
+    [(0, (1, true))]
+[omega] Selected variable 0.
+[omega] Running omega on:
+    trivial
+[omega] After elimination:
+    Atoms: [x, y]
+    trivial
+'noPoint' depends on axioms: [propext, Quot.sound]
+[omega] analyzing 5 hypotheses:
+    [Int, Int, a = 0 ∨ a = 2, a < b, b ≤ a]
+[omega] adding fact: Int
+[omega] adding fact: Int
+[omega] adding fact: a = 0 ∨ a = 2
+[omega] adding fact: a < b
+[omega] adding fact: a + 1 ≤ b
+[omega] adding fact: 0 ≤ b - (a + 1)
+[omega] processing b - (a + 1)
+[omega] processing b
+[omega] New atom: b
+[omega] processing a + 1
+[omega] processing a
+[omega] New atom: a
+[omega] processing 1
+[omega] Adding proof of -1 + 1 * x1 + -1 * x2 ≥ 0
+[omega] adding fact: b ≤ a
+[omega] adding fact: 0 ≤ a - b
+[omega] processing a - b
+[omega] Found in cache: a
+[omega] Found in cache: b
+[omega] Adding proof of 0 + -1 * x1 + 1 * x2 ≥ 0
+[omega] Extracted linear arithmetic problem:
+    Atoms: [b, a]
+    impossible
+[omega] After elimination:
+    Atoms: [b, a]
+    impossible
+[omega] Justification:
+    [1, -1] ∈ ∅: combination of:
+    • [1, -1] ∈ (-∞, 0]: tidying up:
+      • [-1, 1] ∈ [0, ∞): assumption 1
+    • [1, -1] ∈ [1, ∞): assumption 0
+[omega] omega found a contradiction, proving False
+OmegaReal.lean:103:48: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  0 ≤ b ≤ 2
+  a ≥ 1
+  -1 ≤ 2*a - b ≤ 0
+where
+ a := ↑n / 2
+ b := ↑n

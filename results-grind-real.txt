@@ -1,0 +1,333 @@
+theorem through : ∀ (f g : Nat → Nat) (a b c : Nat), f a = b → (∀ (x : Nat), g (f x) = c) → g b = c :=
+fun f g a b c h1 h2 =>
+  Classical.byContradiction fun h =>
+    id
+      (Eq.mp
+        (Eq.trans
+          (Eq.symm
+            (eq_true
+              (Eq.trans (eq_of_heq ((fun a a' e_1 => e_1 ▸ HEq.refl (g a)) b (f a) (Eq.symm h1)))
+                (Eq.mp (Eq.refl (g (f a) = c)) (h2 a)))))
+          (eq_false h))
+        True.intro)
+GrindReal.lean:36:95: error: `grind` failed
+case grind
+f g : Nat → Nat
+a b c : Nat
+h1 : f a = b
+h2 : ∀ (x : Nat), g (f x) = c
+h : ¬g b = c
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] f a = b
+    [prop] ∀ (x : Nat), g (f x) = c
+    [prop] ¬g b = c
+  [eqc] True propositions
+    [prop] ∀ (x : Nat), g (f x) = c
+  [eqc] False propositions
+    [prop] g b = c
+  [eqc] Equivalence classes
+    [eqc] {b, f a}
+  [ematch] E-matching patterns
+    [thm] h2: [g (f #0)]
+    [thm] h2: [f #0]
+  [limits] Thresholds reached
+    [limit] maximum number of E-matching rounds has been reached, threshold: `(ematch := 0)`
+[grind.assert] F a = b
+[grind.eqc] F a = b
+[grind.assert] ¬G b = C
+[grind.eqc] (G b = C) = False
+[grind.ematch.instance] GF: G (F a) = C
+[grind.assert] G (F a) = C
+[grind.debug.congr] G (F a) = G b
+[grind.eqc] G (F a) = C
+[grind.eqc] G (F a) = G b
+[grind.eqc] (G b = C) = True
+[grind.ematch.pattern] GF: [G (F #0)]
+theorem throughC : ∀ (a b : Nat), F a = b → G b = C :=
+fun a b h1 =>
+  Classical.byContradiction fun h =>
+    id
+      (Eq.mp
+        (Eq.trans (Eq.symm (eq_true (Eq.trans (congrArg G (Eq.symm h1)) (Eq.mp (Eq.refl (G (F a) = C)) (GF a)))))
+          (eq_false h))
+        True.intro)
+'throughC' depends on axioms: [GF, propext, Classical.choice, Quot.sound]
+GrindReal.lean:52:34: error: `grind` failed
+case grind
+b : Nat
+h : ¬G b = C
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] ¬G b = C
+  [eqc] False propositions
+    [prop] G b = C
+  [ematch] E-matching patterns
+    [thm] GF: [G (F #0)]
+Try these:
+  [apply] grind only [= GF]
+  [apply] grind => instantiate only [= GF]
+GrindReal.lean:54:51: error: `grind` failed
+case grind
+a b : Nat
+h1 : F a = b
+h : ¬G b = C
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] F a = b
+    [prop] ¬G b = C
+  [eqc] False propositions
+    [prop] G b = C
+  [eqc] Equivalence classes
+    [eqc] {b, F a}
+  [ematch] E-matching patterns
+    [thm] GF: [G (F #0)]
+  [limits] Thresholds reached
+    [limit] maximum number of E-matching rounds has been reached, threshold: `(ematch := 0)`
+GrindReal.lean:57:51: error: `simp` made no progress
+GrindReal.lean:58:51: error: simp_all made no progress
+theorem join : ∀ (a b c d : Nat), a = b → c = d → a = c → b = d :=
+fun a b c d h1 h2 h3 =>
+  Classical.byContradiction fun h =>
+    id (Eq.mp (Eq.trans (Eq.symm (eq_true (Eq.trans (Eq.trans (Eq.symm h1) h3) h2))) (eq_false h)) True.intro)
+GrindReal.lean:68:62: error: `simp` made no progress
+GrindReal.lean:71:85: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+GrindReal.lean:73:104: error: `simp` made no progress
+GrindReal.lean:86:50: error: `grind` failed
+case grind
+x e : Nat
+h : e = 0
+h_1 : ¬x ^ e = 1
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] e = 0
+    [prop] ¬x ^ e = 1
+  [eqc] False propositions
+    [prop] x ^ e = 1
+  [eqc] Equivalence classes
+    [eqc] {e, 0}
+    [eqc] others
+      [eqc] {↑e, ↑0}
+  [ematch] E-matching patterns
+    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]
+    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]
+  [cutsat] Assignment satisfying linear constraints
+    [assign] x := 0
+    [assign] e := 0
+    [assign] 「↑x ^ e」 := 0
+    [assign] 「x ^ e」 := 0
+[grind] Issues
+  [issue] ring term with unexpected instance
+        ↑x ^ e
+  [issue] ring term with unexpected instance
+        ↑x ^ e
+GrindReal.lean:87:57: error: invalid pattern(s) for `Nat.pow_zero`
+  [@OfNat.ofNat `[Nat] `[1] `[instOfNatNat 1]]
+the following theorem parameters cannot be instantiated:
+  n : Nat
+GrindReal.lean:89:57: error: `grind` failed
+case grind
+xs : List Nat
+h : ¬List.map (fun x => x) xs = xs
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] ¬List.map (fun x => x) xs = xs
+  [eqc] False propositions
+    [prop] List.map (fun x => x) xs = xs
+  [ematch] E-matching patterns
+    [thm] List.map_map: [@List.map #5 #4 #2 (@List.map #3 _ #1 #0)]
+GrindReal.lean:91:94: error: `grind` failed
+case grind
+f : Nat → Nat
+xs : List Nat
+h : ∀ (x : Nat), f x = x
+h_1 : ¬List.map (fun x => f x) xs = xs
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] ∀ (x : Nat), f x = x
+    [prop] ¬List.map (fun x => f x) xs = xs
+  [eqc] True propositions
+    [prop] ∀ (x : Nat), f x = x
+  [eqc] False propositions
+    [prop] List.map (fun x => f x) xs = xs
+  [eqc] Equivalence classes
+    [eqc] {f, fun x => f x}
+  [ematch] E-matching patterns
+    [thm] h: [f #0]
+    [thm] List.map_map: [@List.map #5 #4 #2 (@List.map #3 _ #1 #0)]
+GrindReal.lean:98:73: error: `grind` failed
+case grind
+T : (Nat → Nat) → Nat
+f g : Nat → Nat
+c : Nat
+h : ∀ (x : Nat), f x = g x
+h2 : (T fun x => g (x + 1)) = c
+h_1 : ¬(T fun x => f (x + 1)) = c
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] ∀ (x : Nat), f x = g x
+    [prop] (T fun x => g (x + 1)) = c
+    [prop] ¬(T fun x => f (x + 1)) = c
+  [eqc] True propositions
+    [prop] ∀ (x : Nat), f x = g x
+  [eqc] False propositions
+    [prop] (T fun x => f (x + 1)) = c
+  [eqc] Equivalence classes
+    [eqc] {c, T fun x => g (x + 1)}
+  [ematch] E-matching patterns
+    [thm] h: [f #0]
+    [thm] h: [g #0]
+[grind.ematch.instance] h: k a b = k b a
+[grind.ematch.instance] h: k (k a b) c = k c (k a b)
+[grind.ematch.instance] h: k b a = k a b
+[grind.ematch.instance] h: k c (k b a) = k (k b a) c
+[grind.ematch.instance] h: k c (k a b) = k (k a b) c
+[grind.ematch.instance] h: k (k b a) c = k c (k b a)
+GrindReal.lean:110:54: error: `grind` failed
+case grind
+f : Nat → Nat
+a b : Nat
+h : ¬f a = f b
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] ¬f a = f b
+  [eqc] False propositions
+    [prop] f a = f b
+GrindReal.lean:111:83: error: `grind` failed
+case grind
+k : Nat → Nat → Nat
+a b c : Nat
+h : ∀ (x : Nat), k x x = c
+h_1 : ¬k a b = c
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] ∀ (x : Nat), k x x = c
+    [prop] ¬k a b = c
+  [eqc] True propositions
+    [prop] ∀ (x : Nat), k x x = c
+  [eqc] False propositions
+    [prop] k a b = c
+  [ematch] E-matching patterns
+    [thm] h: [k #0 #0]
+theorem fff : ∀ (f : Nat → Nat) (a : Nat), f (f (f a)) = a → f (f (f (f (f a)))) = a → f a = a :=
+fun f a h1 h2 =>
+  Classical.byContradiction fun h =>
+    id
+      (Eq.mp
+        (Eq.trans
+          (Eq.symm
+            (eq_true
+              (Eq.trans
+                (eq_of_heq
+                  ((fun a a' e_1 => e_1 ▸ HEq.refl (f a)) a (f (f a))
+                    (Eq.trans (Eq.symm h2)
+                      (eq_of_heq
+                        ((fun a a' e_1 => e_1 ▸ HEq.refl (f a)) (f (f (f (f a)))) (f a)
+                          (eq_of_heq ((fun a a' e_1 => e_1 ▸ HEq.refl (f a)) (f (f (f a))) a h1)))))))
+                h1)))
+          (eq_false h))
+        True.intro)
+viaRw: 木 183、重なりを除くと 72
+viaSimp: 木 141、重なりを除くと 70
+throughC: 木 197、重なりを除くと 88
+commRw: 木 353、重なりを除くと 89
+commSimp: 木 265、重なりを除くと 82
+commGrind: 木 521、重なりを除くと 151
+fffRw: 木 157、重なりを除くと 67
+fff: 木 425、重なりを除くと 132
+GrindReal.lean:129:79: error: `grind` failed
+case grind
+f s : Nat → Nat
+a b : Nat
+h : ∀ (x : Nat), f x = f (s x)
+h_1 : ¬f a = b
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] ∀ (x : Nat), f x = f (s x)
+    [prop] ¬f a = b
+    [prop] f a = f (s a)
+    [prop] f (s a) = f (s (s a))
+    [prop] f (s (s a)) = f (s (s (s a)))
+    [prop] f (s (s (s a))) = f (s (s (s (s a))))
+    [prop] f (s (s (s (s a)))) = f (s (s (s (s (s a)))))
+  [eqc] True propositions
+    [prop] ∀ (x : Nat), f x = f (s x)
+  [eqc] False propositions
+    [prop] f a = b
+  [eqc] Equivalence classes
+    [eqc] {f a, f (s a), f (s (s a)), f (s (s (s a))), f (s (s (s (s a)))), f (s (s (s (s (s a)))))}
+  [ematch] E-matching patterns
+    [thm] h: [f #0]
+    [thm] h: [f (s #0)]
+    [thm] h: [s #0]
+  [limits] Thresholds reached
+    [limit] maximum number of E-matching rounds has been reached, threshold: `(ematch := 5)`
+[grind] Diagnostics
+  [ematch] E-matching Diagnostics
+    [thm] Theorem Instance Count
+      [thm] h ↦ 5
+[grind.ematch.instance] h: f a = f (s a)
+[grind.ematch.instance] h: f (s a) = f (s (s a))
+[grind.ematch.instance] h: f (s (s a)) = f (s (s (s a)))
+[grind.ematch.instance] h: f (s (s (s a))) = f (s (s (s (s a))))
+[grind.ematch.instance] h: f (s (s (s (s a)))) = f (s (s (s (s (s a)))))
+[grind.assert] b = pref.reverse
+[grind.eqc] b = pref.reverse
+[grind.assert] ¬cur :: b = (pref ++ [cur]).reverse
+[grind.eqc] (cur :: b = (pref ++ [cur]).reverse) = False
+[grind.assert] (pref ++ [cur]).reverse = cur :: pref.reverse
+[grind.eqc] (pref ++ [cur]).reverse = cur :: pref.reverse
+[grind.eqc] cur :: pref.reverse = cur :: b
+[grind.eqc] (cur :: b = (pref ++ [cur]).reverse) = True
+'goalFalse' depends on axioms: [propext]
+'goalFalse2' depends on axioms: [propext]
+'join' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem goalFalse2 : ∀ (f : Nat → Nat) (a b : Nat), a = b → f a ≠ f b → False :=
+fun f a b h1 h2 => goalFalse2._proof_1_1 f a b h1 h2
+[grind.ematch.pattern] Q0z: [Q0 #0 `[0]]
+GrindReal.lean:152:77: error: `grind` failed
+case grind
+x e : Nat
+h : e = 0
+H : ∀ (y : Nat), y ^ 0 = 1
+h_1 : ¬x ^ e = 1
+⊢ False
+[grind] Goal diagnostics
+  [facts] Asserted facts
+    [prop] e = 0
+    [prop] ¬x ^ e = 1
+  [eqc] False propositions
+    [prop] x ^ e = 1
+  [eqc] Equivalence classes
+    [eqc] {e, 0}
+    [eqc] others
+      [eqc] {↑e, ↑0}
+  [ematch] E-matching patterns
+    [thm] Nat.pow_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]
+    [thm] Nat.div_pow_of_pos: [@HPow.hPow `[Nat] `[Nat] `[Nat] `[instHPow] #2 #1]
+  [cutsat] Assignment satisfying linear constraints
+    [assign] x := 0
+    [assign] e := 0
+    [assign] 「↑x ^ e」 := 0
+    [assign] 「x ^ e」 := 0
+[grind] Issues
+  [issue] ring term with unexpected instance
+        ↑x ^ e
+  [issue] ring term with unexpected instance
+        ↑x ^ e
+[grind.ematch.instance] h: f (f a) = f (f (f a))
+[grind.ematch.instance] h: f (f (f a)) = f (f (f (f a)))
+[grind.ematch.instance] h: f a = f (f a)

@@ -1,0 +1,12 @@
+omega.py の証拠を、omega を使わない Lean の証明に書き出して、本物の Lean に検査させた（OmegaCert.lean）
+  正しい版の証拠 11 本: エラーの出たもの 0
+  壊した版が偽の主張に付けた証拠 7 本: エラーの出たもの 7
+    bad1_swapHyp: Expected type must not contain metavariables
+    bad2_swapHyp: Expected type must not contain metavariables
+    bad3_doubleStrict: Tactic `decide` proved that the proposition
+    bad4_doubleStrict: Tactic `decide` proved that the proposition
+    bad5_doubleStrict: Tactic `decide` proved that the proposition
+    bad6_negMul: Tactic `decide` proved that the proposition
+    bad7_divSome: Application type mismatch: The argument
+  そのほかのエラー: 0
+  'ok1' depends on axioms: [propext]
