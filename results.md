@@ -180,6 +180,7 @@
 - 1 回目に動かしたとき、正しい版で「通るはず」が 2 本落ちた。どちらも `induction` ではなく、テストの台本と前からある部分のせい。(1) `rw [mirror_node]` は、定義を開いて合わせるので `mirror (mirror (node l v r))` の外側の `mirror` に当たり、開いた形がゴールに残って次が見つからない。字面で合わせる `simp` に替えた。(2) `apply h` は、結論の形を決める穴が → の中に出ると、番号を直さずに入れる（`instM` がずらさない）。`exact` に替えた
 - (2) は step6 の前からあるバグ（`instM` がずらさないことは `Simp.lean` の 3 節のコメントにも書いてある。`apply` で害が出る例は、今回見つけた）。`results-induction-trace.txt` の 8 に小さい例がある。正しい主張が示せなくなり、カーネルなしでは偽の主張が 1 本通る。カーネルありでは拒む。直していない
 - `python3 induction_fuzz.py`（約 30 秒、出力は `results-induction-fuzz.txt`）は、でたらめな文脈とゴールで `induction` を動かし、場合ごとのゴールを公理で埋めて、できた項をカーネルに検査させる。正しい版は 3,000 個とも通った。壊した 5 版（各 500 個）では、どの版にも拒まれたものがあった
+- `python3 induction_norevert.py`（約 3 秒、出力は `results-induction-norevert.txt`、2026-12-25）は、戻し忘れの版（noRevert）が拒まれた 22 個の理由を分ける。22 個とも、戻し忘れた仮定が、示したいことか、`generalizing` で戻した仮定の型に出てくる。通った 478 個には、そういう問題は無い
 - 途中のゴールは `python3 induction_trace.py`（出力は `results-induction-trace.txt`）
 
 ## タクティク grind の小さい版（grind_mini.py、2026-12-24）
